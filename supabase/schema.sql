@@ -295,8 +295,8 @@ create or replace function open_purse_floor() returns int language sql immutable
 -- Links) on, so a quiet week pays the winner about $15,600; past 50 players the $1,000 a head takes over. Weeks before
 -- keep $25,000, as paid.
 create or replace function open_purse_floor(p_month text) returns int language sql immutable as $$
-  -- the Powder Bowl's two weeks pay double, $100,000 (Nov 24)
-  select case when p_month = '2026-11-29' then 100000 when p_month >= '2026-11-22' then 50000 else 25000 end
+  -- the Powder Bowl's two weeks: a $75,000 floor (Robbie, Nov 28)
+  select case when p_month = '2026-11-29' then 75000 when p_month >= '2026-11-22' then 50000 else 25000 end
 $$;
 create or replace function open_payouts()
 returns table (month text, player_id uuid, place int, tied boolean, payout int)
