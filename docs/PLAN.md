@@ -332,7 +332,7 @@ Last updated Nov 28, 2026 (five cards a day, snow weather on the mountain, the P
 
 ## Setup status
 
-- [ ] #431's `cards_a_day()` (five) applied live
+- [x] #431's `cards_a_day()` (five) applied live (Nov 28, checked: 5 a day)
 
 - [x] #429's `open_purse_floor` ($75,000 for the Powder Bowl) applied live (Nov 28, checked: 75000 for Nov 29, 50000 for Nov 22)
 
