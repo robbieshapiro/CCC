@@ -5,6 +5,7 @@ import { clubPurse, money, openFloor, openPurseOf, placeLabel, purseOf } from '.
 import type { Snapshot, CardToday } from '../api/types';
 import { portrait } from '../avatar';
 import { courseFor, nextCourse, practiceOpen, type Course } from '../golf3d/courses';
+import { SNOW_LINE, snowfallOn, snowsOn } from '../golf3d/snowfall';
 import { CALDERA_START, cardsOn, GAME_TZ, openPurseOn, periodClosesAt, periodName, span, todayInGameTz, CARDS_A_DAY, LONG_PERIODS, nextStart } from '../day';
 import { bindOpen } from './open';
 import { bindLive, liveCards, liveNow } from './live';
@@ -118,7 +119,7 @@ export function home(snap: Snapshot) {
   const host = !!snap.players.find((p) => p.id === snap.me)?.host;
   // daily cards: one counts a day; once today's is in, the course is open for practice
   const cards = cardsOn(snap.month) && !host;
-  // all of today's cards in (three a day, the best one counts)
+  // all of today's cards in (five a day, the best one counts)
   const todays = snap.rounds.filter((r) => r.playerId === snap.me && r.month === snap.month && todayInGameTz(new Date(r.createdAt)) === snap.today);
   const cardIn = cards && todays.length >= CARDS_A_DAY;
   const dayCards: CardToday | null = cardIn
@@ -161,10 +162,12 @@ export function home(snap: Snapshot) {
       ${playoffCard()}
       ${noticesStrip()}
       ${shoutStrip()}
-      <section class="play-hero${look(course)}"${lookAttrs(course)}>
+      <section class="play-hero${look(course)}${snowsOn(course.holes[0] ?? {}) ? ' snowy' : ''}"${lookAttrs(course)}>
+        ${snowsOn(course.holes[0] ?? {}) ? snowFlakes(18) : ''}
         <div class="play-main">
           <p class="eyebrow">${leaf(course)}${mine ? '' : 'Now open · '}${periodName(snap.month)}</p>
           <h1>${esc(course.name)}</h1>
+          ${snowsOn(course.holes[0] ?? {}) ? `<p class="snow-line${snowfallOn(snap.today) === 'heavy' ? ' heavy' : ''}">❄️ ${esc(SNOW_LINE[snowfallOn(snap.today)])}</p>` : ''}
           <p class="muted">${course.holes.length} holes · par ${course.par}${mine ? ` · your best <b>${toParLabel(mine.total - mine.par)}</b>` : ''}</p>
           ${
             !cards
@@ -337,6 +340,9 @@ const leaf = (c: Course) => (c.holes[0]?.theme === 'autumn' ? '🍁 ' : '');
 // Next week's course, under the nomination tile and above More to play: a warm band in the course's own colours (autumn leaves for
 // the Western Reserve), counting down to its first day, with its practice as the button
 const THEME_ICON: Record<string, string> = { autumn: '🍁', volcanic: '🌋', coastal: '🌊', chicago: '🏙️', linksland: '☘️' };
+// snow drifting across a band or the Play hero on the ski course (Nov 24 band; the hero once it's live, Nov 28)
+const snowFlakes = (n = 14) => `<span class="pb-snow" aria-hidden="true">${Array.from({ length: n }, (_, i) => `<i style="--x:${(i * 37) % 100}%;--d:${3 + (i % 5) * 0.7}s;--w:${(i * 0.53) % 3}s;--s:${3 + (i % 3) * 2}px"></i>`).join('')}</span>`;
+
 function previewBand(month: string) {
   const next = nextCourse(month);
   // not until Thursday (or the course's own early practice): the week's own course has the stage until then
@@ -349,7 +355,7 @@ function previewBand(month: string) {
   const long = LONG_PERIODS[first];
   const lead = long ? 'Two-week tournament · ' : "Next week's course · ";
   // the ski course: snow falling across the band (Nov 24)
-  const snow = theme === 'alpine' ? `<span class="pb-snow" aria-hidden="true">${Array.from({ length: 14 }, (_, i) => `<i style="--x:${(i * 37) % 100}%;--d:${3 + (i % 5) * 0.7}s;--w:${(i * 0.53) % 3}s;--s:${3 + (i % 3) * 2}px"></i>`).join('')}</span>` : '';
+  const snow = theme === 'alpine' ? snowFlakes() : '';
   return `<a class="preview-band${next.look ? looked(next) : ` ${esc(theme)}`}${theme === 'alpine' ? ' snowy' : ''}"${lookAttrs(next)} href="#/practice/${next.id}">
     ${snow}
     <span class="pb-icon" aria-hidden="true">${next.look?.icon ?? THEME_ICON[theme] ?? '⛳'}</span>

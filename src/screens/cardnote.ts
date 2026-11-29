@@ -41,7 +41,7 @@ const bestSoFar = (t: CardToday | null) => (t?.best != null ? ` (${toParLabel(t.
 export function cardTile(state: TileState, course: Course, t: CardToday | null, links: { play: string; practice: string }): string {
   if (state === 'elsewhere' && t) {
     const e = elsewhereLine(t);
-    return `<div class="card-going"><p class="eyebrow">Three cards a day, in any club</p><b>${e.head}</b></div>
+    return `<div class="card-going"><p class="eyebrow">Five cards a day, in any club</p><b>${e.head}</b></div>
       ${t.done ? `<a class="btn big" href="${links.practice}">Practice round</a>` : `<a class="btn big" href="#/" data-go-club="${esc(t.clubId ?? '')}">${e.go}</a>`}
       <p class="fine card-line">${e.line}${t.done ? '' : ` <a href="${links.practice}">Practise here</a>`}</p>`;
   }
@@ -55,7 +55,7 @@ export function cardTile(state: TileState, course: Course, t: CardToday | null, 
   // a card or two in: the next is waiting
   if (t?.n)
     return `<a class="btn big" href="${links.play}">Play card ${nth(t)} of ${t.of ?? CARDS_A_DAY}</a><p class="fine card-line">${t.n === 1 ? 'Card 1 is' : `${t.n} cards are`} in${bestSoFar(t)}. Your best card counts. <a href="${links.practice}">Practise first</a></p>`;
-  return `<a class="btn big" href="${links.play}" data-card-note>Play today's card</a><p class="fine card-line">Three cards a day. Your best one counts. <a href="${links.practice}">Practise first</a></p>`;
+  return `<a class="btn big" href="${links.play}" data-card-note>Play today's card</a><p class="fine card-line">Five cards a day. Your best one counts. <a href="${links.practice}">Practise first</a></p>`;
 }
 
 // The note before a fresh card: two choices that look nothing alike, so nobody starts the real thing by mistake.

@@ -167,7 +167,7 @@ function cardIn(snap: Snapshot, dry?: Course, at?: CardToday) {
   render(`<main class="narrow card-in">
     <p class="eyebrow">${esc((dry ?? courseFor(snap.month)).name)}${dry ? ' · rehearsal' : ''}</p>
     <h1>${away ? away.head : "Both of today's cards are in"}</h1>
-    ${hostChip(away ? 'Three cards a day, whichever clubs you play them in. Practice here is open, and nobody counts it.' : 'Three cards a day, and your best one is on the board. The course is open for practice until midnight. Nobody counts those.', 'dry')}
+    ${hostChip(away ? 'Five cards a day, whichever clubs you play them in. Practice here is open, and nobody counts it.' : 'Five cards a day, and your best one is on the board. The course is open for practice until midnight. Nobody counts those.', 'dry')}
     ${away && !at!.done ? `<div class="summary-actions"><a class="btn" href="#/" data-go-club="${esc(at!.clubId ?? '')}">${away.go}</a></div>` : ''}
     <div class="summary-actions"><a class="btn" href="${dry ? `#/preview/${dry.id}` : '#/round/practice'}">Practice round</a><a class="btn ghost" href="${dry ? '#/admin' : '#/'}">${dry ? 'Back to the Committee Room' : 'Back to the club'}</a></div>
     ${dry ? '<p class="fine">This is what a member sees after their card on Sunday. Nothing was posted. <button class="link" data-dry-reset>Deal a fresh card and rehearse again</button></p>' : ''}

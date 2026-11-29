@@ -10,6 +10,7 @@
 //     skip:   skip the flyover;  noCart: wave the drinks cart on if it comes
 //     finish: play out this many holes at par (sets the strokes and calls the engine's finish), waiting for each
 //     eval:   any script to run once the screen is up (the engine is window.__g3 in dev)
+//     now:    an ISO time the page's clock pretends it is, e.g. "2026-11-29T16:00:00Z" (a period before it opens)
 //
 // Prints anything useful the eval returns, and page errors.
 const { chromium } = require('playwright');
@@ -34,6 +35,22 @@ const db = { groups: { kel: { id: G, name: 'Kellogg' } }, players: [player('p1',
     localStorage.setItem('ccc-shout-tip', '1');
     sessionStorage.setItem('seeded', '1');
   }, [db]);
+  // now: pretend the clock says this (an ISO time), to see a day before it comes (a new period, a weather day)
+  if (o.now)
+    await ctx.addInitScript((iso) => {
+      const off = Date.parse(iso) - Date.now();
+      const D = Date;
+      class Faked extends D {
+        constructor(...a) {
+          if (a.length) super(...a);
+          else super(D.now() + off);
+        }
+        static now() {
+          return D.now() + off;
+        }
+      }
+      window.Date = Faked;
+    }, o.now);
   const p = await ctx.newPage();
   p.on('pageerror', (e) => console.log('PAGEERROR', e.message));
   // home first: a new period redirects the first visit there, which would swallow the route

@@ -9,7 +9,7 @@ export const TIPS = [
   'An Arnold Palmer halves the needle’s speed. Slow hands, steady card.',
   'Design a course at the Design Desk. Once it’s on, you earn $50 every time a challenger fails to beat you.',
   'Everyone plays the same pin and the same wind today. No excuses at the bar.',
-  'Three cards a day. Your best one counts.',
+  'Five cards a day. Your best one counts.',
   'An eagle pays $500, an ace $2,500. Aim accordingly.',
   'A chip-in from off the green pays $100.',
   'Holed from 60 feet? That’s a monster putt, and $200.',
