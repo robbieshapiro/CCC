@@ -1537,11 +1537,15 @@ td.who .nm .crown { display: inline; margin-left: 4px; }
 
 /* the ski course's band (Nov 24): snow drifting across it (the skier stays still) */
 .pb-text > .pb-when { font-weight: 800; opacity: 1; letter-spacing: 0.02em; }
-.preview-band.snowy .pb-snow { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
-.preview-band.snowy .pb-snow i { position: absolute; top: -10px; left: var(--x); width: var(--s); height: var(--s); border-radius: 50%; background: rgba(255, 255, 255, 0.85); box-shadow: 0 0 4px rgba(255, 255, 255, 0.6); animation: pb-snow var(--d) linear var(--w) infinite; }
-@keyframes pb-snow { from { transform: translate(0, -10px); } 50% { transform: translate(10px, 60px); } to { transform: translate(-6px, 140px); } }
+.play-hero.snowy { position: relative; overflow: hidden; --fall: 300px; }
+.play-hero.snowy > *:not(.pb-snow) { position: relative; z-index: 1; }
+.snow-line { margin: 2px 0 0; font-size: 13px; font-weight: 700; color: #dcefff; }
+.snow-line.heavy { color: #fff; text-shadow: 0 0 10px rgba(220, 240, 255, 0.8); }
+:is(.preview-band, .play-hero).snowy .pb-snow { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+:is(.preview-band, .play-hero).snowy .pb-snow i { position: absolute; top: -10px; left: var(--x); width: var(--s); height: var(--s); border-radius: 50%; background: rgba(255, 255, 255, 0.85); box-shadow: 0 0 4px rgba(255, 255, 255, 0.6); animation: pb-snow var(--d) linear var(--w) infinite; }
+@keyframes pb-snow { from { transform: translate(0, -10px); } 50% { transform: translate(10px, calc(var(--fall, 140px) * 0.45)); } to { transform: translate(-6px, var(--fall, 140px)); } }
 .preview-band.snowy .pb-text, .preview-band.snowy .pb-go, .preview-band.snowy .pb-icon { position: relative; }
-@media (prefers-reduced-motion: reduce) { .preview-band.snowy .pb-snow i { animation: none; } }
+@media (prefers-reduced-motion: reduce) { :is(.preview-band, .play-hero).snowy .pb-snow i { animation: none; } }
 
 /* what's new on a course, before its practice */
 

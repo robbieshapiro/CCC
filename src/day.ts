@@ -27,8 +27,8 @@ export const nextShown = (today: string) => {
 export const daysLeftIn = (period: string, today: string) =>
   Math.max(1, Math.round((Date.parse(`${nextStart(period)}T12:00:00Z`) - Date.parse(`${today}T12:00:00Z`)) / 86_400_000));
 
-// Three cards a day (from Nov 15; two from Nov 10). The best card is the day's score (cards_a_day() in SQL)
-export const CARDS_A_DAY = 3;
+// Five cards a day (from Nov 29, Robbie; three from Nov 15, two from Nov 10). The best card is the day's score (cards_a_day() in SQL)
+export const CARDS_A_DAY = 5;
 
 // Daily cards from the first week (see cards_on in supabase/schema.sql); two a day count from Nov 10, three from Nov 15 (CARDS_A_DAY)
 export const cardsOn = (period: string) => period >= FIRST_WEEK;

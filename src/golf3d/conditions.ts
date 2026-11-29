@@ -3,6 +3,7 @@
 import { CALDERA_START, periodOf, todayInGameTz } from '../day';
 import { makeRng } from '../seed';
 import type { Hole, V2 } from './types';
+import { snowfallOn, snowsOn, type Snowfall } from './snowfall';
 
 export type Conditions = {
   pin: V2;
@@ -12,13 +13,14 @@ export type Conditions = {
   gust?: number; // storm days: the wind swings by up to this share either way from shot to shot
   rain?: boolean; // storm days: it's raining (the same for every hole that day)
   cap?: number; // the Committee's wind cap on this hole, gusts included
+  snow?: Snowfall; // on the mountain: how hard it's snowing today (snowfall.ts)
 };
 
 // a 10 mph wind moves a mid-iron about 13 ft over its flight
 export const WIND_PER_MPH = 0.42;
 
 export function conditionsFor(h: Hole, day: string): Conditions {
-  const c = rawConditions(h, day);
+  const c = snowed(h, day, rawConditions(h, day));
   return h.windCap == null ? c : capped({ ...c, cap: h.windCap });
 }
 
@@ -74,8 +76,21 @@ export function gusted(c: Conditions, r: number): Conditions {
   return capped({ ...c, mph: Math.round(c.mph * k), accel: { x: c.accel.x * k, y: c.accel.y * k } });
 }
 
-// The hole as played today: the pin moved to today's spot, and wet if it's raining.
-export const withPin = (h: Hole, c: Conditions): Hole => ({ ...h, cup: c.pin, ...(c.rain ? { wet: true } : {}) });
+// The hole as played today: the pin moved to today's spot, and wet if it's raining (or fresh powder on a heavy snow day)
+export const withPin = (h: Hole, c: Conditions): Hole => ({ ...h, cup: c.pin, ...(c.rain || c.snow === 'heavy' ? { wet: true } : {}) });
+
+// On the mountain the day has its own weather (Nov 28): a calm day, a breezy one, and on a heavy snow day the wind
+// gusts from shot to shot and gets up a little
+function snowed(h: Hole, day: string, c: Conditions): Conditions {
+  if (!snowsOn(h)) return c;
+  const snow = snowfallOn(day);
+  // (a heavy day: a little more wind, gusting, but never past 18 mph before the gusts)
+  const k = snow === 'heavy' ? 1.1 : 0.7 + makeRng(`${day}:mountain-wind`).next() * 0.6;
+  const mph = snow === 'heavy' ? Math.min(18, Math.round(c.mph * k + 2)) : Math.round(c.mph * k);
+  const scale = c.mph ? mph / c.mph : 0;
+  const accel = c.mph ? { x: c.accel.x * scale, y: c.accel.y * scale } : { x: Math.sin(c.toward) * mph * WIND_PER_MPH, y: Math.cos(c.toward) * mph * WIND_PER_MPH };
+  return { ...c, mph, accel, snow, ...(snow === 'heavy' ? { gust: Math.max(c.gust ?? 0, 0.15) } : {}) };
+}
 
 // The Caldera challenge's last days: a storm rolls over the volcano. Looks and sounds only (the sky, rain, lightning,
 // thunder). It cleared on Nov 6, two days early: sunny daylight for the finish.

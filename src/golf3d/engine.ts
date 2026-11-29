@@ -10,6 +10,7 @@ import { ask, type AskOpts } from '../dialog';
 import { CartGirl, type Visitor } from './cartgirl';
 import { ReginaldTray } from './reginaldtray';
 import { conditionsFor, gusted, tempestOn, WIND_PER_MPH, withPin, type Conditions } from './conditions';
+import { SNOW_LOOK } from './snowfall';
 import { bagFor, carryOf, CLUBS, drinksOn, ironIn, isIron, SCALE, type ClubId, type Drink } from './clubs';
 import { MAGNET_FT } from '../powerups';
 import { pour } from './drinks';
@@ -976,8 +977,18 @@ export class Course3D {
       this.snow.geometry.dispose();
       this.snow = null;
     }
-    const d = h.theme ? KITS[h.theme]?.drift : undefined;
-    if (!d) return;
+    const base = h.theme ? KITS[h.theme]?.drift : undefined;
+    if (!base) return;
+    // the day's snowfall on the mountain (snowfall.ts): more of it, bigger and faster on a heavy day
+    const fx = this.dayWind?.snow ? SNOW_LOOK[this.dayWind.snow] : null;
+    const d = fx ? { ...base, count: Math.round(base.count * fx.count), size: base.size * fx.size, fall: base.fall * fx.fall } : base;
+    // and the fog closes in with it
+    if (fx && this.scene.fog instanceof THREE.Fog) {
+      const L = (this.look && (LOOKS[this.look as keyof typeof LOOKS] ?? KITS[this.look]?.light)) || LOOKS.day;
+      this.scene.fog.near = L.near * fx.near;
+      this.scene.fog.far = L.far * fx.far;
+      this.scene.fog.color.set(fx.fogColor ?? L.fog);
+    }
     const arr = new Float32Array(d.count * 3);
     const col = new Float32Array(d.count * 3);
     const c = new THREE.Color();
