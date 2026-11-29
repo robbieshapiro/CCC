@@ -111,6 +111,10 @@ const COURSES: Course[] = [
   },
   {
     id: 'pacificbluffs',
+    // a draft again (Nov 29, Robbie): on the back burner since Nov 22, its week went to the Atlantic Links. Off the
+    // calendar, the practice band and the classics; the Committee can play it, and it goes live only when Robbie picks
+    // it a week in Admin > Course > "The weeks ahead" (a pick plays even a draft)
+    draft: true,
     // golden hour on the California cliffs: dusk blue into a coral sunset, a poppy-orange light, the Pacific's swell
     look: { colors: ['#1c2747', '#7a3b4a', '#e07a4a'], glow: 'rgba(255, 190, 110, 0.5)', accent: '#ffb347', ink: '#2a1a2e', soft: '#ffe2c4', icon: '🌅', pattern: 'waves' },
     // the California coast at golden hour. Robbie's pick for the week of Nov 22; grown from three holes to seven on
@@ -284,12 +288,15 @@ export function nextCourse(period: string): Course | undefined {
     .sort((a, b) => a.opens.localeCompare(b.opens))[0];
 }
 
-// Classic courses: the ones of weeks gone by, newest first, open to anyone any time for the course record
+// Classic courses: the ones of weeks gone by, newest first, open to anyone any time for the course record. Only a
+// course that really had a period counts (Nov 29: the Pacific Bluffs, whose week went to the Atlantic Links, showed as
+// a classic it had never been); periods walked from the first, '2026-10'.
 export const classics = (period: string) => {
   const now = courseFor(period);
-  const past = new Set(Object.entries(schedule).filter(([p]) => p < period).map(([, id]) => id));
+  const played = new Set<string>();
+  for (let p = '2026-10'; p < period; p = nextStart(p)) played.add(courseFor(p).id);
   return playable()
-    .filter((c) => c.id !== now.id && ((!c.draft && c.opens < period) || past.has(c.id)))
+    .filter((c) => c.id !== now.id && played.has(c.id))
     .sort((a, b) => b.opens.localeCompare(a.opens));
 };
 
