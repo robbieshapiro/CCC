@@ -37,6 +37,13 @@ import { thelodge } from './holes/powder/thelodge';
 import { thebowl } from './holes/powder/thebowl';
 import { blueridge } from './holes/powder/blueridge';
 import { doubleblack } from './holes/powder/doubleblack';
+import { slickrock } from './holes/redrock/slickrock';
+import { theslot } from './holes/redrock/theslot';
+import { riverbend } from './holes/redrock/riverbend';
+import { hoodoogarden } from './holes/redrock/hoodoogarden';
+import { themesa } from './holes/redrock/themesa';
+import { therim } from './holes/redrock/therim';
+import { thearch } from './holes/redrock/thearch';
 import { lakefront } from './holes/chicago/lakefront';
 import { lincolnpark } from './holes/chicago/lincolnpark';
 import { millennium } from './holes/chicago/millennium';
@@ -206,6 +213,27 @@ const COURSES: Course[] = [
     holes: [bunnyhill, blueridge, thebowl, blackdiamond, chairlift, iceberg, doubleblack, thelodge],
     par: par([bunnyhill, blueridge, thebowl, blackdiamond, chairlift, iceberg, doubleblack, thelodge]),
     playoff: { hole: thelodge, from: { x: -4, y: 530 }, label: 'Down to the lodge' },
+  },
+  {
+    id: 'redrock',
+    look: { colors: ['#3a1416', '#9a3a24', '#e2894a'], glow: 'rgba(255, 200, 120, 0.5)', accent: '#3fc7c2', ink: '#1c2a2a', soft: '#ffe0c2', icon: '🏜️', pattern: 'dunes' },
+    // southern Utah in December, built by the Architect for the week of Dec 13: red rock canyon country late on a clear
+    // afternoon, in the Hole Lab's canyon look. Seven holes, each a trail (easy, moderate, strenuous): off mesas, over a
+    // slot canyon, along the Colorado and the rim, through a hoodoo garden and a great arch to a waterfall. Bighorn,
+    // coyotes, ravens and hikers about, and a hidden river camp.
+    opens: '2026-12-13',
+    whatsNew: [
+      'Seven holes in the Utah canyons, late on a December afternoon.',
+      'Off the scrub costs. Slickrock bounces hard.',
+      'Cliffs on the Mesa and the Rim. Over the edge is out of bounds.',
+      'The Rim is the hard one. Take your bogey.',
+      'The rafters camp somewhere on the river.',
+    ],
+    name: 'The Red Rock Canyons',
+    tagline: 'Seven holes in the Utah canyons: off the mesa, over a slot, along the Colorado and the rim, through the hoodoos and a great arch to a waterfall.',
+    holes: [slickrock, theslot, riverbend, hoodoogarden, themesa, therim, thearch],
+    par: par([slickrock, theslot, riverbend, hoodoogarden, themesa, therim, thearch]),
+    playoff: { hole: thearch, from: { x: 0, y: 600 }, label: 'Through the arch' },
   },
   // ---------- the Hole Lab: one test hole in each new look, for the Committee to play (Admin > Course) ----------
   ...(
