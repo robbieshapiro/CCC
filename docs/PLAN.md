@@ -22,7 +22,7 @@ Last updated Nov 29, 2026 (the Architect: the Red Rock Canyons for the week of D
 
 | PR | What |
 |---|---|
-| #PRNUM | The Red Rock Canyons, the course for the week of Dec 13, built by the Architect: seven holes in southern Utah late on a clear December afternoon, in the Hole Lab's canyon look (par 28). Each tee has a trail sign (easy, moderate, strenuous). Slickrock (par 4, off the mesa), The Slot (par 3, over a slot canyon and the river), River Bend (par 5, along the Colorado, with an old stone bridge and a hidden river camp to tap for a cold one), The Hoodoo Garden (par 4, a dogleg round a field of spires), The Mesa (par 3, up onto a lone mesa in the wind, cliffs right and long), The Rim (par 4, 520 yd: along the canyon's edge, the right side off the rim, then over a side canyon) and The Arch (par 5, 100 ft off the rim, through a great natural arch and over a creek to a green under a waterfall). A gusting canyon wind on every hole. CCC Rating (8 seeds): member +1.07 a hole, strong +0.39 (River Bend +2.0, the Hoodoo Garden +1.6, Slickrock 0.0); a touch under the +1.2 floor, so it waited as a draft for Robbie. Desert scrub that grabs a ball, bighorn, coyotes, jackrabbits, lizards and ravens, hikers and a jeep, red dust in the low sun, snow on the high buttes, and its own drinks (prickly pear margaritas, cowboy coffee). |
+| #435 | The Red Rock Canyons, the course for the week of Dec 13, built by the Architect: seven holes in southern Utah late on a clear December afternoon, in the Hole Lab's canyon look (par 28). Each tee has a trail sign (easy, moderate, strenuous). Slickrock (par 4, off the mesa), The Slot (par 3, over a slot canyon and the river), River Bend (par 5, along the Colorado, with an old stone bridge and a hidden river camp to tap for a cold one), The Hoodoo Garden (par 4, a dogleg round a field of spires), The Mesa (par 3, up onto a lone mesa in the wind, cliffs right and long), The Rim (par 4, 520 yd: along the canyon's edge, the right side off the rim, then over a side canyon) and The Arch (par 5, 100 ft off the rim, through a great natural arch and over a creek to a green under a waterfall). A gusting canyon wind on every hole. CCC Rating (8 seeds): member +1.07 a hole, strong +0.39 (River Bend +2.0, the Hoodoo Garden +1.6, Slickrock 0.0); a touch under the +1.2 floor, so it waited as a draft for Robbie. Desert scrub that grabs a ball, bighorn, coyotes, jackrabbits, lizards and ravens, hikers and a jeep, red dust in the low sun, snow on the high buttes, and its own drinks (prickly pear margaritas, cowboy coffee). |
 | #434 | The Pacific Bluffs no longer shows as a classic (Robbie: it was never played). It's a draft again: off the calendar, next week's practice band and the classics; the Committee can play it from Admin, and it goes live only when Robbie picks it a week in "The weeks ahead". Classics now list only courses that really had a week (walking the periods), so a course whose week went to a pick never shows as one. |
 | #433 | The Lodge (Powder Bowl 8th): a ball landing on the climb to the green crept back down it for ages (Robbie). The climb was 1 in 5, where gravity just matches the snow fairway's grip, so 11 of 18 test approaches crept until the 24-second cutoff. The lodge's bench is now 46 ft (from 50), the climb 1 in 6, and every approach stops in 2 to 5 s. Swept the whole course: no other hole runs to the cutoff. |
 | #431 | Five cards a day for everyone from now on (Robbie; `CARDS_A_DAY`, `cards_a_day()`), the best one still counts. Snow weather on the mountain (src/golf3d/snowfall.ts): each day light or steady, with two heavy snow days in the Powder Bowl's two weeks (Dec 2 and Dec 11; later, about one day in twelve). A heavy day: thick snow, the fog closing in, the wind up a little and gusting (never past 18 mph before gusts), and fairways and greens playing slower, as a wet day. The mountain's wind also varies by the day. Home's Play hero on the Powder Bowl has the falling snow from the practice band and today's snow line. browser-check takes a `now` to see a day before it comes. |
@@ -335,7 +335,7 @@ Last updated Nov 29, 2026 (the Architect: the Red Rock Canyons for the week of D
 
 ## Setup status
 
-- [ ] #PRNUM: the Red Rock Canyons' `course_pars` row (`redrock`, `{4,3,5,4,3,4,5}`), applied on merge as `pr_PRNUM_redrock_pars`
+- [ ] #435: the Red Rock Canyons' `course_pars` row (`redrock`, `{4,3,5,4,3,4,5}`), applied on merge as `pr_435_redrock_pars`
 
 - [x] #431's `cards_a_day()` (five) applied live (Nov 28, checked: 5 a day)
 
@@ -526,7 +526,7 @@ The problem with the new members: once your best round is in, there's no reason 
 - **Week of Sun Nov 15:** The Windy City Classic, six holes.
 - **Week of Sun Nov 22:** The Atlantic Links, the west coast of Ireland, six holes (#302, Robbie's pick). The Pacific Bluffs (#309) is on the back burner.
 - **Weeks of Sun Nov 29 and Dec 6:** The Powder Bowl, eight holes down a Colorado mountain (#396, taken up the mountain in #397).
-- **Week of Sun Dec 13:** The Red Rock Canyons, seven holes in the Utah canyons (#PRNUM, the Architect).
+- **Week of Sun Dec 13:** The Red Rock Canyons, seven holes in the Utah canyons (#435, the Architect).
 - **From Nov 15:** agent-built courses every week.
 - **A tie at the top** goes to a sudden-death playoff on the Sunday (#87).
 
