@@ -333,6 +333,28 @@ export async function round(snap: Snapshot, opts: { course?: Course; holes?: num
       /* no log kept: the card posts what's played from here */
     }
   else if (shotsFor) store.remove(SHOTS_KEY);
+  // and where the ball lies between shots, so a card picked up mid-hole (the phone put down long enough for the browser
+  // to drop the page) carries on from there, not from the tee with the strokes still counted (Eli, Nov 29)
+  const BALL_KEY = 'ccc-card-ball';
+  type KeptBall = { card: string; h: number; strokes: number; pos: { x: number; y: number }; spot: { x: number; y: number } | null };
+  let keptBall: KeptBall | null = null;
+  if (shotsFor && resume)
+    try {
+      const k = JSON.parse(store.get(BALL_KEY) ?? 'null') as KeptBall | null;
+      // only if it's this card, this hole, and the stroke the server has: a ball still in the air when the page went
+      // has no resting place yet, so that one goes back to the tee as before
+      if (k?.card === shotsFor && k.h === resume.scores.length && k.strokes === resume.shots && k.strokes > 0 && Number.isFinite(k.pos?.x) && Number.isFinite(k.pos?.y)) keptBall = k;
+    } catch {
+      /* nothing kept */
+    }
+  if (shotsFor) {
+    if (!keptBall) store.remove(BALL_KEY);
+    game.onAimStart = (k) => {
+      if (!game) return;
+      if (k > 0) store.set(BALL_KEY, JSON.stringify({ card: shotsFor, h: holeAt, strokes: k, ...game.ballAt() }));
+      else store.remove(BALL_KEY);
+    };
+  }
   let holeAt = 0;
   // the Committee's preview is a rehearsal of next week: the reward moments fire as they will on a card, but nothing's paid
   const rehearsal = preview && !opts.practice && !opts.classic;
@@ -458,9 +480,12 @@ export async function round(snap: Snapshot, opts: { course?: Course; holes?: num
     holeAt = i;
     const par = course.holes.reduce((a, x, j) => a + (scores[j] === undefined ? 0 : x.par), 0);
     const jumped = new Promise<number>((res) => (jump = res));
-    // picking a card up mid-hole: back to the tee, with the strokes already played on it
-    const played = game.play(h, i + 1, { strokes: scores.reduce((a, b) => a + b, 0), par }, { cart: visits[i], of: course.holes.length, strokes: carry, cooler: i === 0 && !carry && !(opts.practice && !livePractice) });
+    // picking a card up mid-hole: the strokes already played on it, from where the ball lay (or the tee, if this device
+    // didn't keep that)
+    const from = carry && keptBall ? { pos: keptBall.pos, spot: keptBall.spot } : undefined;
+    const played = game.play(h, i + 1, { strokes: scores.reduce((a, b) => a + b, 0), par }, { cart: visits[i], of: course.holes.length, strokes: carry, from, cooler: i === 0 && !carry && !(opts.practice && !livePractice) });
     carry = 0;
+    keptBall = null;
     const r = await Promise.race([played, jumped]);
     if (quit || !game) return;
     if (typeof r === 'number') {

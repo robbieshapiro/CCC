@@ -707,8 +707,14 @@ export class Course3D {
   }
 
   // Plays one hole to completion. The beverage cart may stop by on the tee.
-  // opts.strokes: a card picked up mid-hole starts again from the tee, keeping the strokes already played on it
-  play(hole: Hole, number: number, total: { strokes: number; par: number }, opts: { cart?: Visit; of?: number; strokes?: number; cooler?: boolean } = {}): Promise<HoleResult> {
+  // opts.strokes: a card picked up mid-hole keeps the strokes already played on it, and opts.from puts the ball back where
+  // it lay (with the tee shot's resting spot), or it starts again from the tee when the device didn't keep that
+  play(
+    hole: Hole,
+    number: number,
+    total: { strokes: number; par: number },
+    opts: { cart?: Visit; of?: number; strokes?: number; cooler?: boolean; from?: { pos: V2; spot: V2 | null } } = {},
+  ): Promise<HoleResult> {
     this.clearGhostBall();
     this.showcaseAnim = [];
     this.holesInRound = opts.of ?? this.holesInRound;
@@ -756,6 +762,10 @@ export class Course3D {
     this.practice = !!this.drill;
     this.zones = new Set();
     this.pos = this.drill ? { ...this.drill.stations[this.drill.at].at } : { ...hole.tee };
+    if (opts.from && this.strokes > 0 && !this.drill && inPoly(opts.from.pos, hole.border)) {
+      this.pos = { ...opts.from.pos };
+      this.spot = opts.from.spot ? { ...opts.from.spot } : null;
+    }
     // off the tee, the hole's own line; from anywhere else (a practice station, the Daily Shot's approach) at the pin
     const offTee = this.pos.x !== hole.tee.x || this.pos.y !== hole.tee.y;
     this.aim = offTee ? Math.atan2(hole.cup.x - this.pos.x, hole.cup.y - this.pos.y) : hole.aim;
@@ -2395,6 +2405,10 @@ export class Course3D {
   // ---------- the Members' Course duel (Nov 20): the designer's ghost ball, shot for shot, and their showcase ----------
   // called each time the golfer comes to address a ball, with the strokes taken on the hole so far
   onAimStart: ((stroke: number) => void) | null = null;
+  // where the ball lies now, and where the tee shot came to rest (a card keeps both so it can be picked up mid-hole)
+  ballAt(): { pos: V2; spot: V2 | null } {
+    return { pos: { ...this.pos }, spot: this.spot ?? null };
+  }
   // the ball has come to rest and the next shot is up (the round's fairway and green pops wait for this)
   onRest: (() => void) | null = null;
   private ghostBall: { ball: THREE.Mesh; tag: THREE.Sprite; line: THREE.Line; pts: THREE.Vector3[]; frames: Frame[]; holed: boolean; t: number } | null = null;
