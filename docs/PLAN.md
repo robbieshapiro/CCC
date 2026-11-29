@@ -331,7 +331,7 @@ Last updated Nov 28, 2026 (the Powder Bowl's purse floor at $75,000. Before that
 
 ## Setup status
 
-- [ ] #429's `open_purse_floor` ($75,000 for the Powder Bowl) applied live
+- [x] #429's `open_purse_floor` ($75,000 for the Powder Bowl) applied live (Nov 28, checked: 75000 for Nov 29, 50000 for Nov 22)
 
 - [x] #426's `extra_cards`, `cards_allowed`, `card_in`, `card_today` applied live, and Hunter's and Eli's three extra cards for Nov 26 granted (checked: Hunter 3 played of 6, Eli G 0 of 6)
 
