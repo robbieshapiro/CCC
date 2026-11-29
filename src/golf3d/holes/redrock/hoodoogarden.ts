@@ -42,6 +42,7 @@ export const hoodoogarden: Hole = {
   tour: true,
   turf: DESERT_TURF,
   windByHeight: true,
+  gusts: true,
   chipDrop: 0.7,
   greenFirm: 0.28,
   yards: 440,

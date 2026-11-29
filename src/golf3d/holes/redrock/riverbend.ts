@@ -46,8 +46,9 @@ export const riverbend: Hole = {
   tour: true,
   turf: DESERT_TURF,
   windByHeight: true,
+  gusts: true,
   chipDrop: 0.7,
-  greenFirm: 0.32,
+  greenFirm: 0.38,
   yards: 640,
   blurb: 'Moderate trail. A dogleg left along the Colorado. The river swings across at the bend; the green is on the far bank.',
   teeTip: 'Driver down the right bank. A big one can carry the river onto the far bank.',
@@ -65,8 +66,8 @@ export const riverbend: Hole = {
   base: 'rough',
   regions: [
     { poly: rect(-14, -14, 14, 14), surface: 'fairway' },
-    // the right bank: the landing, 76 ft across
-    { poly: blob(4, 470, 38, 100, 1, 0.05), surface: 'fairway' },
+    // the right bank: the landing, 70 ft across
+    { poly: blob(4, 470, 35, 100, 1, 0.05), surface: 'fairway' },
     // the far bank's strip, up the river
     { poly: band(BANK, 22), surface: 'fairway' },
     // over the bend and up the left to the green

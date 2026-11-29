@@ -224,9 +224,9 @@ const COURSES: Course[] = [
     opens: '2026-12-13',
     whatsNew: [
       'Seven holes in the Utah canyons, late on a December afternoon.',
-      'Off the scrub costs. Slickrock bounces hard.',
-      'Cliffs on the Mesa and the Rim. Over the edge is out of bounds.',
-      'The Rim is the hard one. Take your bogey.',
+      'The wind gusts down the canyons on every hole.',
+      'Off the grass is scrub and slickrock. Both cost.',
+      'Cliffs on the Mesa and the Rim: over the edge is out of bounds.',
       'The rafters camp somewhere on the river.',
     ],
     name: 'The Red Rock Canyons',

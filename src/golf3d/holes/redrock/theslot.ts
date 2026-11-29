@@ -21,7 +21,7 @@ const LEDGE: V2[] = [
   { x: -100, y: 150 },
   { x: -74, y: 206 },
 ];
-const traps = [greenside(GREEN, -30, 238, 8, 7, 1, 3.2, 0.4), greenside(GREEN, 34, 246, 7, 9, 2, 3.2, 0)];
+const traps = [greenside(GREEN, -30, 238, 8, 7, 1, 3.2, 0.4), greenside(GREEN, 34, 246, 7, 9, 2, 3.2, 0), greenside(GREEN, 8, 220, 10, 5, 3, 3.4, 0)];
 
 export const theslot: Hole = {
   id: 'theslot',
@@ -31,8 +31,9 @@ export const theslot: Hole = {
   tour: true,
   turf: DESERT_TURF,
   windByHeight: true,
+  gusts: true,
   chipDrop: 0.7,
-  greenFirm: 0.28,
+  greenFirm: 0.4,
   noCart: true,
   yards: 195,
   blurb: 'Moderate trail. All carry over the slot canyon, the river 70 feet down. A ledge swings round the left.',

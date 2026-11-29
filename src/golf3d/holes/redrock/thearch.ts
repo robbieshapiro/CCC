@@ -33,9 +33,9 @@ const CREEK: V2[] = [
 ];
 // the chute: smooth rock from the left of the crest, down toward the arch
 const CHUTE: V2[] = [
-  { x: -58, y: 540 },
-  { x: -50, y: 590 },
-  { x: -38, y: 640 },
+  { x: -60, y: 520 },
+  { x: -54, y: 580 },
+  { x: -40, y: 640 },
   { x: -24, y: 700 },
   { x: -12, y: 750 },
 ];
@@ -50,8 +50,9 @@ export const thearch: Hole = {
   tour: true,
   turf: DESERT_TURF,
   windByHeight: true,
+  gusts: true,
   chipDrop: 0.7,
-  greenFirm: 0.32,
+  greenFirm: 0.38,
   yards: 640,
   blurb: 'Strenuous trail, the finale. 100 feet off the rim, through the great arch, over the creek to a green under the falls.',
   teeTip: 'Driver down onto the climb. Then a wood through the arch.',
@@ -71,12 +72,12 @@ export const thearch: Hole = {
     { poly: rect(-14, -14, 14, 14), surface: 'fairway' },
     // the face of the rim below the tee: bare rock
     { poly: rect(-166, 40, 166, 190), surface: 'rock' },
-    // the climb to the crest, where the drive stops: 100 ft across
-    { poly: blob(0, 525, 50, 95, 1, 0.05), surface: 'fairway' },
+    // the climb to the crest, where the drive stops: 72 ft across
+    { poly: blob(0, 525, 36, 95, 1, 0.05), surface: 'fairway' },
     // over the crest, down and through the arch
     { poly: blob(0, 660, 36, 80, 2, 0.05), surface: 'fairway' },
     { poly: blob(8, 736, 30, 24, 3, 0.06), surface: 'fairway' },
-    { poly: band(CHUTE, 7), surface: 'rock' },
+    { poly: band(CHUTE, 10), surface: 'rock' },
     { poly: blob(GREEN.x, GREEN.y, GREEN.rx + 5, GREEN.ry + 5, 3, 0.06), surface: 'fringe' },
     { poly: blob(GREEN.x, GREEN.y, GREEN.rx, GREEN.ry, 3, 0.06), surface: 'green' },
     fw.region,
@@ -102,7 +103,7 @@ export const thearch: Hole = {
     ]),
     { kind: 'disc', x: 0, y: 0, r: 16, h: TOP + 1, edge: 8, op: 'set' },
     // the chute, worn into the rock
-    { kind: 'channel', pts: CHUTE, width: 12, depth: 1.6 },
+    { kind: 'channel', pts: CHUTE, width: 16, depth: 3.5 },
     // rollers on the far side of the crest
     { kind: 'hill', x: -10, y: 620, r: 26, h: 1.2 },
     { kind: 'hill', x: 20, y: 720, r: 24, h: 1 },
@@ -121,7 +122,7 @@ export const thearch: Hole = {
   ],
   movers: [],
   pushes: [],
-  zones: [{ id: 'chute', poly: band(CHUTE.slice(1), 7) }],
+  zones: [{ id: 'chute', poly: band(CHUTE.slice(1), 10) }],
   secret: { name: 'The Chute', zone: 'chute', hint: 'A smooth slickrock chute runs from the left of the crest down toward the arch. Land a big drive in it and it shoots on down.' },
   flyover: [
     { x: 0, y: -24 },

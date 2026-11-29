@@ -34,6 +34,19 @@ export const RATINGS: Record<string, Rated> = {
       { id: "lavatube", member: 1, strong: 0.8 },
     ],
   },
+  redrock: {
+    at: "2026-11-29",
+    seeds: 8,
+    holes: [
+      { id: "slickrock", member: 0, strong: 0.3 },
+      { id: "theslot", member: 0.8, strong: 0.3 },
+      { id: "riverbend", member: 2, strong: 0.4 },
+      { id: "hoodoogarden", member: 1.6, strong: 0.6 },
+      { id: "themesa", member: 0.8, strong: 0.6 },
+      { id: "therim", member: 0.8, strong: 0.8 },
+      { id: "thearch", member: 1.5, strong: 0.1 },
+    ],
+  },
   powderbowl: {
     at: "2026-11-24",
     seeds: 4,

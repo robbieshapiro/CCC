@@ -1,10 +1,11 @@
-// Hole 6, The Rim (par 4, 490 yd as shown), a strenuous trail and the hardest hole. Along the very edge of the
+// Hole 6, The Rim (par 4, 520 yd as shown), a strenuous trail. Along the very edge of the
 // canyon: the whole right side is the rim, with a thousand feet of air beyond it and the river far below, and the
 // ground leans that way off the rise on the left. Long and narrow, with the wind across it.
-// The play: a driver aimed up the left half (it will come back), then a long iron to a green set near the lip.
+// The play: a driver aimed up the left half (it will come back), then a long iron over the side canyon to a green
+// set near the lip.
 // The bail-out: the scrub on the left. Right of the fairway is bare slickrock that runs off the rim: played again.
-// The secret: the Jeep Road. The old road up the left of the hole is packed hard and runs downhill. Land a drive on it
-// and it rolls on and on.
+// The secret: the Jeep Road. The old road up the left of the hole is packed hard. Land a drive on it and it runs on,
+// clear of the scrub, where the fairway's slope would have fed it toward the rim.
 import { band, blob, rect } from '../../terrain';
 import type { Hole, V2 } from '../../types';
 import { bunker, greenComplex, greenside } from '../woods';
@@ -17,11 +18,17 @@ const GREEN = { x: 6, y: 690, rx: 25, ry: 21 };
 const LIP = 64;
 // the jeep road up the left
 const ROAD: V2[] = [
-  { x: -56, y: 360 },
-  { x: -64, y: 430 },
-  { x: -64, y: 490 },
-  { x: -54, y: 560 },
-  { x: -40, y: 610 },
+  { x: -54, y: 310 },
+  { x: -62, y: 380 },
+  { x: -64, y: 450 },
+  { x: -56, y: 530 },
+];
+// the side canyon: a slot that cuts right across the hole short of the green and falls away to the rim
+const GULLY: V2[] = [
+  { x: -180, y: 596 },
+  { x: -60, y: 604 },
+  { x: 20, y: 610 },
+  { x: 90, y: 620 },
 ];
 const traps = [greenside(GREEN, -26, 700, 8, 10, 2, 3.2, 0), greenside(GREEN, 2, 658, 12, 6, 3, 3.2, 0.2)];
 const fw = bunker(-30, 470, 9, 16, 4, 2.2, 0.1);
@@ -36,28 +43,30 @@ export const therim: Hole = {
   windByHeight: true,
   gusts: true,
   chipDrop: 0.7,
-  greenFirm: 0.3,
-  yards: 490,
-  blurb: 'Strenuous trail, the hardest hole. Along the edge of the canyon, the whole right side off the rim. Long, narrow and windy.',
-  teeTip: 'Driver up the left half. It will feed right. Right of the fairway is the rim.',
-  tee: { x: 0, y: 0 },
+  greenFirm: 0.38,
+  yards: 520,
+  blurb: 'Strenuous trail. Along the edge of the canyon, the right side off the rim, then over a side canyon to the green.',
+  teeTip: 'Driver up the left half. It will feed right. Then carry the side canyon.',
+  tee: { x: 0, y: -40 },
   cup: { x: 6, y: 693 },
   pins: [{ x: 6, y: 693 }, { x: -8, y: 684 }, { x: 20, y: 698 }, { x: 4, y: 704 }],
   aim: -0.03,
-  bounds: { x0: -170, y0: -50, x1: 160, y1: 790 },
+  bounds: { x0: -170, y0: -90, x1: 160, y1: 790 },
   border: [
-    { x: -166, y: -46 },
-    { x: 50, y: -46 },
+    { x: -166, y: -86 },
+    { x: 50, y: -86 },
     { x: LIP, y: 60 },
     { x: LIP, y: 786 },
     { x: -166, y: 786 },
   ],
   base: 'rough',
   regions: [
-    { poly: rect(-14, -14, 14, 14), surface: 'fairway' },
+    { poly: rect(-14, -54, 14, -26), surface: 'fairway' },
     // a ribbon of fairway along the rim: 60 ft across where the drive lands
     { poly: blob(-10, 410, 30, 150, 1, 0.05), surface: 'fairway' },
-    { poly: blob(-6, 620, 22, 40, 2, 0.06), surface: 'fairway' },
+    { poly: blob(-8, 520, 26, 40, 2, 0.06), surface: 'fairway' },
+    // the side canyon's walls: bare rock
+    { poly: band(GULLY, 22), surface: 'rock' },
     { poly: band(ROAD, 5), surface: 'path' },
     // bare slickrock between the fairway and the rim: a ball that lands there runs on, toward the edge
     { poly: rect(24, 120, LIP, 650), surface: 'rock' },
@@ -68,18 +77,21 @@ export const therim: Hole = {
     fw.region,
     ...traps.map((t) => t.region),
   ],
-  water: [],
+  // the bottom of the side canyon: a ball down there is gone, dropped short of it
+  water: [{ poly: band(GULLY, 9), level: -14, look: 'lake' }],
+  drop: { x: -10, y: 560 },
   terrain: [
     ...profile(-170, 160, [
-      [-50, TOP],
+      [-90, TOP],
       [24, TOP],
       [220, 20],
       [790, 6],
     ]),
-    { kind: 'disc', x: 0, y: 0, r: 16, h: TOP + 1, edge: 8, op: 'set' },
+    { kind: 'disc', x: 0, y: -40, r: 16, h: TOP + 1, edge: 8, op: 'set' },
     // the rise on the left: the fairway leans toward the rim
     { kind: 'hill', x: -190, y: 420, r: 180, h: 24 },
     { kind: 'channel', pts: ROAD, width: 14, depth: 3 },
+    { kind: 'channel', pts: GULLY, width: 20, depth: 26 },
     // rollers along the ribbon
     { kind: 'hill', x: 0, y: 360, r: 26, h: 1.2 },
     { kind: 'hill', x: -16, y: 450, r: 24, h: 1 },
@@ -100,18 +112,18 @@ export const therim: Hole = {
   movers: [],
   pushes: [],
   zones: [{ id: 'jeeproad', poly: band(ROAD.slice(1), 5) }],
-  secret: { name: 'The Jeep Road', zone: 'jeeproad', hint: 'The old road up the left is packed hard and runs downhill. Land a drive on it and it rolls on and on.' },
+  secret: { name: 'The Jeep Road', zone: 'jeeproad', hint: 'The old road up the left is packed hard. Land a drive on it and it runs on, safe from the rim.' },
   flyover: [
-    { x: 0, y: -24 },
+    { x: 0, y: -64 },
     { x: 0, y: 380 },
-    { x: -6, y: 610 },
+    { x: -6, y: 600 },
     { x: GREEN.x, y: GREEN.y },
   ],
   decor: [
-    { kind: 'teebox', x: 0, y: 0 },
-    { kind: 'sign', x: 22, y: -12, rot: 0 },
-    { kind: 'trailsign', x: -20, y: 12, rot: 0, label: 'strenuous' },
-    { kind: 'jeep', x: -84, y: 330, rot: 0.1 },
+    { kind: 'teebox', x: 0, y: -40 },
+    { kind: 'sign', x: 22, y: -52, rot: 0 },
+    { kind: 'trailsign', x: -20, y: -28, rot: 0, label: 'strenuous' },
+    { kind: 'jeep', x: -84, y: 290, rot: 0.1 },
     { kind: 'overlook', x: 60, y: 20, rot: -1.571 },
   ],
 };

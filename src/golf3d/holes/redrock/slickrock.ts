@@ -1,4 +1,4 @@
-// Hole 1, Slickrock (par 4, 420 yd as shown), the easy trail: the opener. Off a tee on the lip of the mesa, 50 ft
+// Hole 1, Slickrock (par 4, 455 yd as shown), the easy trail: the opener. Off a tee on the lip of the mesa, 50 ft
 // down to a fairway laid along the canyon floor, with bare slickrock and its hoodoos out left and a dry wash cutting
 // across short of the landing. The ground rises on the right, so a drive feeds left, toward the rock.
 // The play: a driver down the middle (the upslope stops it), then a short iron to a broad green.
@@ -35,29 +35,30 @@ export const slickrock: Hole = {
   tour: true,
   turf: DESERT_TURF,
   windByHeight: true,
+  gusts: true,
   chipDrop: 0.7,
-  greenFirm: 0.3,
-  yards: 420,
+  greenFirm: 0.38,
+  yards: 455,
   blurb: 'Easy trail. Off the mesa, 50 feet down to the canyon floor. The ground feeds left toward the slickrock.',
   teeTip: 'Driver down the middle, a touch right. Then a short iron.',
-  tee: { x: 0, y: 0 },
+  tee: { x: 0, y: -50 },
   cup: { x: 14, y: 622 },
   pins: [{ x: 14, y: 622 }, { x: 0, y: 612 }, { x: 28, y: 630 }, { x: 10, y: 634 }],
   aim: 0.0,
-  bounds: { x0: -160, y0: -50, x1: 180, y1: 760 },
+  bounds: { x0: -160, y0: -100, x1: 180, y1: 760 },
   border: [
-    { x: -156, y: -46 },
-    { x: 176, y: -46 },
+    { x: -156, y: -96 },
+    { x: 176, y: -96 },
     { x: 176, y: 756 },
     { x: -156, y: 756 },
   ],
   base: 'rough',
   regions: [
-    { poly: rect(-14, -14, 14, 14), surface: 'fairway' },
+    { poly: rect(-14, -64, 14, -36), surface: 'fairway' },
     // bare slickrock out left, all the way down
     { poly: blob(-120, 360, 40, 300, 2, 0.12), surface: 'rock' },
-    // the landing: 76 ft across, on the upslope
-    { poly: blob(-2, 460, 38, 100, 1, 0.05), surface: 'fairway' },
+    // the landing: 70 ft across, on the upslope
+    { poly: blob(-2, 460, 35, 100, 1, 0.05), surface: 'fairway' },
     { poly: blob(10, 556, 30, 34, 2, 0.06), surface: 'fairway' },
     // the dry wash across the front of the landing: soft red sand
     { poly: band([{ x: -150, y: 190 }, { x: -40, y: 176 }, { x: 60, y: 196 }, { x: 170, y: 184 }], 9), surface: 'sand' },
@@ -71,7 +72,7 @@ export const slickrock: Hole = {
   water: [],
   terrain: [
     ...profile(-160, 180, [
-      [-50, TOP],
+      [-100, TOP],
       [24, TOP],
       [130, 12],
       [250, 6],
@@ -81,7 +82,7 @@ export const slickrock: Hole = {
       [660, 15.6],
       [760, 17],
     ]),
-    { kind: 'disc', x: 0, y: 0, r: 16, h: TOP + 1, edge: 8, op: 'set' },
+    { kind: 'disc', x: 0, y: -50, r: 16, h: TOP + 1, edge: 8, op: 'set' },
     // the bench on the right: the ground rises off it, so the fairway tips left
     { kind: 'hill', x: 190, y: 440, r: 170, h: 16 },
     // the wash, worn a little into the ground
@@ -103,15 +104,15 @@ export const slickrock: Hole = {
   zones: [{ id: 'wash', poly: band(WASH.slice(1), 3.5) }],
   secret: { name: 'The Wash', zone: 'wash', hint: 'A little dry wash runs off the bench on the right all the way to the front of the green. Get a low one rolling in it.' },
   flyover: [
-    { x: 0, y: -24 },
+    { x: 0, y: -74 },
     { x: 0, y: 420 },
     { x: 10, y: 550 },
     { x: GREEN.x, y: GREEN.y },
   ],
   decor: [
-    { kind: 'teebox', x: 0, y: 0 },
-    { kind: 'sign', x: 22, y: -12, rot: 0 },
-    { kind: 'trailsign', x: -20, y: 12, rot: 0, label: 'easy' },
+    { kind: 'teebox', x: 0, y: -50 },
+    { kind: 'sign', x: 22, y: -62, rot: 0 },
+    { kind: 'trailsign', x: -20, y: -38, rot: 0, label: 'easy' },
     // the trading post behind the tee, its jeep out front
     { kind: 'tradingpost', x: 70, y: -34, rot: 0.2 },
     { kind: 'jeep', x: 110, y: -10, rot: 1.2 },

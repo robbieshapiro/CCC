@@ -18,8 +18,8 @@ const GREEN = { x: 0, y: 272, rx: 26, ry: 21 };
 const KICK = { x: -60, y: 270, rx: 22, ry: 30 };
 // the cliff lips, right and behind
 const RIGHT = 50;
-const BACK = 320;
-const traps = [greenside(GREEN, 30, 250, 8, 7, 2, 3.2, 0.4), greenside(GREEN, -6, 300, 12, 6, 3, 3.2, 0)];
+const BACK = 316;
+const traps = [greenside(GREEN, 30, 250, 8, 7, 2, 3.2, 0.4), greenside(GREEN, -6, 300, 12, 6, 3, 3.2, 0), greenside(GREEN, -8, 244, 10, 5, 4, 3.4, 0)];
 
 export const themesa: Hole = {
   id: 'themesa',
@@ -31,7 +31,7 @@ export const themesa: Hole = {
   windByHeight: true,
   gusts: true,
   chipDrop: 0.7,
-  greenFirm: 0.32,
+  greenFirm: 0.45,
   noCart: true,
   yards: 200,
   blurb: 'Strenuous trail. Up onto a lone mesa in the wind. Short runs back down the face; right and long are off the cliff.',

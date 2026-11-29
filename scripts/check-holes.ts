@@ -244,7 +244,7 @@ const SECRET_FROM: Record<string, { from: V2; clubs: ClubId[]; angles: [number, 
   riverbend: { from: { x: 0, y: 0 }, clubs: ['driver', 'wood'], angles: [-24, -10], near: 340 },
   hoodoogarden: { from: { x: 0, y: 0 }, clubs: ['driver', 'wood'], angles: [6, 18], near: 220 },
   themesa: { from: { x: 0, y: 0 }, clubs: ['iron', 'wood'], angles: [-18, -6] },
-  therim: { from: { x: 0, y: 0 }, clubs: ['driver', 'wood'], angles: [-16, -6], near: 260 },
+  therim: { from: { x: 0, y: -40 }, clubs: ['driver', 'wood'], angles: [-16, -6], near: 300 },
   thearch: { from: { x: 0, y: 0 }, clubs: ['driver'], angles: [-8, -3], near: 340 },
 };
 
