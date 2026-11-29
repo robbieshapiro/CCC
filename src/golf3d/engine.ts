@@ -1859,7 +1859,8 @@ export class Course3D {
     if (this.mode !== 'aim' || this.club === 'putter') return;
     const drink = this.drink ? drinksOn(this.hole?.id ?? '')[this.drink.kind] : null;
     this.mode = 'meter';
-    this.meter = { phase: 'power', p: 0, d: 0, x: barX(0), speed: drink?.needle ?? 1, half: 0 };
+    // a drink can slow the needle, never quicken it (Nov 28, Robbie)
+    this.meter = { phase: 'power', p: 0, d: 0, x: barX(0), speed: Math.min(1, drink?.needle ?? 1), half: 0 };
     const m = this.overlay.querySelector('[data-swing]') as HTMLElement;
     m.hidden = false;
     this.clearResult();
@@ -1899,7 +1900,7 @@ export class Course3D {
       m.phase = 'accuracy';
       const fire = (drink?.boost ?? 1) > 1;
       m.half = goldHalf(this.club, m.p, drink?.sweet ?? 1, this.style(), fire);
-      m.speed = returnSpeed(this.club, m.p, drink?.needle ?? 1, this.style(), fire);
+      m.speed = returnSpeed(this.club, m.p, Math.min(1, drink?.needle ?? 1), this.style(), fire);
       const box = this.overlay.querySelector('[data-swing]') as HTMLElement;
       box.classList.add('accuracy');
       this.span(this.overlay.querySelector('[data-gold]') as HTMLElement, IMPACT - m.half, m.half * 2);

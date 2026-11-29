@@ -67,12 +67,13 @@ export const DRINKS: Record<Drink, DrinkFx> = {
   // (about doubled on Nov 12, the day they came in: Robbie wanted them bolder)
   palmer: drink('Arnold Palmer', 'Slow hands: the needle moves at half speed', '12% shorter', { needle: 0.5, boost: 0.88 }),
   lager: drink('Clubhouse Lager', 'Long ball: 25% further', 'The wind moves it twice as much', { boost: 1.25, wind: 2 }),
-  espresso: drink('Espresso', 'Dialled in: the gold is twice as wide', 'The needle is half as fast again', { sweet: 2, needle: 1.5 }),
+  // (Nov 28, Robbie: no drink makes the needle quicker; the espresso and the fireball pay another way)
+  espresso: drink('Espresso', 'Dialled in: the gold is twice as wide', '8% shorter', { sweet: 2, boost: 0.92 }),
   // the golfer's recovery drink (grape juice, ginger ale, a splash of vodka)
   transfusion: drink('Transfusion', 'Clean lie: rough and sand play like fairway', '8% shorter', { clean: true, boost: 0.92 }),
   water: drink('Sparkling Water', 'Cuts the wind: it moves the ball a quarter as much', '10% shorter', { wind: 0.25, boost: 0.9 }),
   // on the cart's late visit, and the long drive's: one swing only (unchanged, so the long drive board plays the same)
-  fireball: drink('Fireball', 'One big one: 15% further', 'A quick needle', { boost: 1.15, needle: 1.2, swings: 1 }),
+  fireball: drink('Fireball', 'One big one: 15% further', 'The gold is narrower', { boost: 1.15, sweet: 0.8, swings: 1 }),
 };
 // The drinks as they were until Nov 12: a nudge to the meter for two swings. The Western Reserve keeps them until its
 // week closes (Nov 14), so the course in play doesn't change under the members mid-Open.
