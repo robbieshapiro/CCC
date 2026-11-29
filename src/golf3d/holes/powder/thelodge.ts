@@ -1,5 +1,5 @@
 // Hole 8, The Lodge (par 4, 440 yd as shown), a green circle: the home hole, and the walk-up finish (Robbie, Nov 23:
-// everything else went downhill). From a tee at the bottom of the run, 40 ft up the hill to a green on the lodge's
+// everything else went downhill). From a tee at the bottom of the run, 36 ft up the hill to a green on the lodge's
 // bench, with the fire lit and the deck full, and the whole hill a party. The mountain falls off a cliff down the right of the drive.
 // The play: a driver up onto the drive bench (the slope stops it where it lands), then a long iron up the climb to the
 // green. It plays longer than it looks.
@@ -13,7 +13,8 @@ import { slope } from '../atlantic/common';
 import { POWDER_PLAY, POWDER_TURF, cliff, firs, profile } from './common';
 
 const LOW = 10;
-const BENCH = 50;
+// (46 from Nov 29, Robbie: at 50 the climb was 1 in 5, and a ball landing on it crept back down for ages; at 1 in 6 it stops)
+const BENCH = 46;
 const GREEN = { x: -12, y: 600, rx: 27, ry: 21 };
 const BANK = { x: -12, y: 646, rx: 22, ry: 13 };
 // the cliff edge down the right
@@ -34,7 +35,7 @@ export const thelodge: Hole = {
   chipDrop: 0.7,
   greenFirm: 0.18, // a bit firmer (Nov 24, Robbie)
   yards: 440,
-  blurb: 'Green circle. The walk-up finish: 40 feet up the hill to the lodge, the fire lit and the deck full. It plays longer than it looks.',
+  blurb: 'Green circle. The walk-up finish: 36 feet up the hill to the lodge, the fire lit and the deck full. It plays longer than it looks.',
   teeTip: 'Driver up onto the bench. Take an extra club for the climb. Not right: the cliff.',
   tee: { x: 0, y: 0 },
   cup: { x: -12, y: 603 },
