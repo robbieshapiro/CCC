@@ -1764,10 +1764,15 @@ language sql stable security definer set search_path = public, extensions as $$
   order by rs.started_at desc limit 1
 $$;
 revoke all on function card_of(players) from public, anon, authenticated;
--- how many of today's cards are in
+-- a card given up partway (from Nov 30, Marc): finished, so it's no longer the card in progress, and it uses up one of
+-- the day's cards without posting a score
+alter table round_starts add column if not exists forfeited_at timestamptz;
+-- how many of today's cards are in: those posted, and those forfeited
 create or replace function cards_today(me players) returns int
 language sql stable security definer set search_path = public, extensions as $$
-  select count(*)::int from rounds r where r.player_id in (select person_seats(me)) and (r.created_at at time zone 'America/New_York')::date = game_today() and r.month = game_month()
+  select (select count(*) from rounds r where r.player_id in (select person_seats(me)) and (r.created_at at time zone 'America/New_York')::date = game_today() and r.month = game_month())::int
+    + (select count(*) from round_starts rs where rs.player_id in (select person_seats(me)) and rs.card and rs.forfeited_at is not null
+        and (rs.started_at at time zone 'America/New_York')::date = game_today() and rs.period = game_month())::int
 $$;
 revoke all on function cards_today(players) from public, anon, authenticated;
 -- Extra cards for one person on one day, a make-good the Committee gives (Nov 26: Hunter and Eli, after the aim and
@@ -1865,6 +1870,19 @@ begin
     and (rs.started_at at time zone 'America/New_York')::date = game_today()
     and (n > coalesce(array_length(rs.scores, 1), 0) or (n = coalesce(array_length(rs.scores, 1), 0) and p_shots >= rs.shots));
 end $$;
+
+-- Forfeit today's card in progress (from Nov 30, Marc): it's over, it counts as one of the day's cards, and no score is
+-- posted, so the next card can start straight away instead of playing out a round that won't be the best
+create or replace function forfeit_card(p_token uuid, p_id bigint) returns void
+language plpgsql security definer set search_path = public, extensions as $$
+declare me players := play_seat(player_for(p_token));
+begin
+  update round_starts rs set finished = true, finished_at = now(), forfeited_at = now()
+  where rs.id = p_id and rs.player_id = me.id and rs.card and not rs.finished
+    and (rs.started_at at time zone 'America/New_York')::date = game_today();
+  if not found then raise exception 'That card isn''t going any more.'; end if;
+end $$;
+grant execute on function forfeit_card(uuid, bigint) to anon;
 
 -- the furthest hole reached, and finished once the card is in
 create or replace function round_progress(p_token uuid, p_id bigint, p_hole int, p_finished boolean) returns void

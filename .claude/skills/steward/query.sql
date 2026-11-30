@@ -16,7 +16,9 @@ select json_build_object(
   'rounds', (select coalesce(json_agg(json_build_object('name', m.name, 'club', g.name, 'course', r.course, 'to_par', r.total - r.par, 'feats', r.feats) order by r.created_at), '[]')
     from rounds r join mem m on m.id = r.player_id join groups g on g.id = r.group_id, w where r.created_at > w.since),
   'starts', (select count(*) from starts),
-  'finished', (select count(*) from starts where finished),
+  'finished', (select count(*) from starts where finished and forfeited_at is null),
+  -- cards given up partway to start the next (from Nov 30)
+  'forfeits', (select count(*) from starts where forfeited_at is not null),
   -- quits split the way the plan asks: a restart is a quit on hole 1, a real abandon is a quit later on
   'restarts_hole1', (select count(*) from starts s where round_abandoned(s) and s.hole = 1),
   'abandons_later', (select count(*) from starts s where round_abandoned(s) and s.hole > 1),

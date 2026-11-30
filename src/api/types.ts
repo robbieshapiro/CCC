@@ -411,6 +411,8 @@ export interface Api {
   // daily cards (from Nov 8): null before they start
   cardToday(session: Session): Promise<CardToday | null>;
   cardProgress(session: Session, id: number, c: CardProgress): Promise<void>;
+  // give up today's card in progress: it uses up one of the day's cards, posts no score, and the next can start
+  forfeitCard(session: Session, id: number): Promise<void>;
   // the playoff: one hole, once, then one shot at the pin
   playoffState(session: Session): Promise<PlayoffState | null>;
   playoffStart(session: Session): Promise<void>;

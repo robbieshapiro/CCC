@@ -1601,6 +1601,7 @@ td.who .nm .crown { display: inline; margin-left: 4px; }
 .dlg-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 4px; }
 .dlg-btns .btn { text-align: center; padding: 12px 10px; }
 .dlg-btns .btn:only-child { grid-column: 1 / -1; }
+.dlg-alt { justify-self: center; background: none; border: 0; padding: 6px 10px; color: var(--bad); font: inherit; font-size: 14px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .btn.danger { background: var(--bad); border-color: var(--bad); }
 .btn.danger:hover { background: #8a3826; }
 .dlg-copy { width: 100%; box-sizing: border-box; font: 500 14px/1.4 ui-monospace, monospace; padding: 10px; border-radius: 4px; border: 1px solid var(--line); background: #fff; color: var(--ink); resize: none; }
