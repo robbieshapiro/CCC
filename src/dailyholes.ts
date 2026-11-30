@@ -4,7 +4,7 @@
 // (src/designer/worlds.ts). One try on each hole; the lowest total distance from the pin wins the day, and a hole in
 // one on any of them takes the Ace Pot. A new three at midnight, Eastern.
 import { conditionsFor, type Conditions } from './golf3d/conditions';
-import { SCALE } from './golf3d/clubs';
+import { bagFor, CLUB_SWING, SCALE } from './golf3d/clubs';
 import type { Hole, V2 } from './golf3d/types';
 import { buildHole, type HoleSpec } from './designer/hole';
 import { surfaceAt } from './golf3d/terrain';
@@ -54,7 +54,19 @@ const MID_STEPS = [
   { yards: [106, 114], green: 'large', bunkers: 1, carry: false, pin: 'side', tilt: 0, wind: 1, cap: 11 },
   { yards: [144, 154], green: 'large', bunkers: 2, carry: false, pin: 'side', tilt: 0, wind: 1, cap: 13 },
 ] as const;
-const stepsFor = (day: string) => (day >= MID_FROM ? MID_STEPS : day >= STEPS_FROM ? LONG_STEPS : STEPS);
+// From Tuesday Dec 1 (Robbie, Nov 30): the club's swing (CLUB_SWING: the Powder Bowl's slower, redrawn meter and its long
+// and short irons) on the Daily Shot too, at the same difficulty. The forgiving short iron made the mid steps play far
+// easier (median 46 ft to 32 over the three holes, aces 1 in 200 shots to 1 in 80), so the holes are longer, to keep
+// the misses and the Ace Pot's odds where they were. Days before keep the old swing and steps exactly.
+export const SWING_FROM = '2026-12-01';
+const SWING_STEPS = [
+  { yards: [122, 130], green: 'large', bunkers: 1, carry: false, pin: 'side', tilt: 0, wind: 1, cap: 9 },
+  { yards: [134, 142], green: 'large', bunkers: 1, carry: false, pin: 'side', tilt: 0, wind: 1, cap: 11 },
+  { yards: [168, 180], green: 'large', bunkers: 2, carry: false, pin: 'side', tilt: 0, wind: 1, cap: 15 },
+] as const;
+const stepsFor = (day: string) => (day >= SWING_FROM ? SWING_STEPS : day >= MID_FROM ? MID_STEPS : day >= STEPS_FROM ? LONG_STEPS : STEPS);
+// the swing a day's holes play: the club's from Dec 1, else the old one (the single iron, the meter at full speed)
+const swingFor = (day: string): Pick<Hole, 'bag' | 'meterPace' | 'meterLook'> => (day >= SWING_FROM ? CLUB_SWING : { bag: bagFor(true), meterPace: 1, meterLook: 'plain' });
 
 const NAMES = ['The Leap', 'Long Shadow', 'The Lantern', 'Last Light', 'The Steps', 'The Spire', 'Far Flag', 'The Gate', 'Hollow Point', 'The Edge', 'Skyfall', 'The Basin', 'Whisper', 'The Drop', 'High Wire', 'The Crown'];
 
@@ -195,7 +207,7 @@ export function dailyHoles(day: string): DailyHoles {
           : spots.reduce((b, q) => (trouble(q) < trouble(b) ? q : b), spots[0]);
     // greens that take spin (from Nov 23, Robbie: backspin barely did anything here): spin does half again as much, so a
     // full backspin iron checks and zips back, as on the Windy City's greens (1.35), a touch more
-    const h: Hole = { ...hole, cup: pin, pins: [pin], name: s.name, ...(day >= MID_FROM ? { greenSpin: 1.5 } : {}) };
+    const h: Hole = { ...hole, cup: pin, pins: [pin], name: s.name, ...(day >= MID_FROM ? { greenSpin: 1.5 } : {}), ...swingFor(day) };
     const base = conditionsFor(h, day);
     // the step's multiplier, then its cap (from Nov 23), keeping the direction
     const raw = base.mph * step.wind;

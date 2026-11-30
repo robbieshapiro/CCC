@@ -724,7 +724,8 @@ if (mode === 'daily' && !process.env.NO_SIM) {
   const aimAt = (h: Hole, from: V2, wind: V2) => {
     const toCup = Math.atan2(h.cup.x - from.x, h.cup.y - from.y);
     let best: { shot: Shot; d: number } | null = null;
-    for (const club of bagFor(!!h.tour).filter((c) => c !== 'putter'))
+    // the day's own bag (the split irons from Dec 1)
+    for (const club of bagOf(h).filter((c) => c !== 'putter'))
       for (const power of POWERS[club])
         for (let a = -12; a <= 12; a += 1.5) {
           const shot: Shot = { angle: toCup + (a * Math.PI) / 180, power, club, error: 0, clock: 0, wind };
@@ -773,8 +774,9 @@ if (mode === 'daily' && !process.env.NO_SIM) {
     for (const d of dailyDays)
       for (const x of dailyHoles(d).holes) {
         const h = x.hole;
-        // hole 3 can be either: a wood, or a full iron with backspin
-        const clubs: ClubId[] = x.n === 3 ? ['wood', 'iron'] : ['iron'];
+        // hole 3 can be either: a wood, or a full iron with backspin (the split irons from Dec 1: either of them)
+        const irons: ClubId[] = x.hole.bag?.includes('longiron') ? ['shortiron', 'longiron'] : ['iron'];
+        const clubs: ClubId[] = x.n === 3 ? ['wood', ...irons] : irons;
         const toCup = Math.atan2(h.cup.x - x.from.x, h.cup.y - x.from.y);
         const ft = (r: ReturnType<typeof simulate>) => (r.penalty ? Infinity : Math.hypot(r.end.x - h.cup.x, r.end.y - h.cup.y));
         let ok2 = false;

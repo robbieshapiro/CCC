@@ -15,7 +15,7 @@ import { BONUS, FIR_GIR_FROM, MONSTER_PUTT_FT, puttBonus, SECRET_FEATS, shotBonu
 import type { CardToday, RoundShot, Spot } from '../api/types';
 import { courseFor, type Course } from '../golf3d/courses';
 import { conditionsFor, WIND_PER_MPH } from '../golf3d/conditions';
-import { SCALE } from '../golf3d/clubs';
+import { CLUB_SWING, SCALE } from '../golf3d/clubs';
 import { shoutSheet } from './shoutouts';
 import { store } from '../storage';
 import { payTrophies } from './trophyroom';
@@ -1086,6 +1086,7 @@ export async function membersDuel(snap: Snapshot) {
   game = g;
   g.leaveText = 'Leave';
   g.howTo = 'members';
+  g.clubSwing = CLUB_SWING;
   g.starter = live.mine ? `Your own course, ${me.name}. Can you beat your ${mark.total}?` : `${course.name}. ${live.by} went round in ${mark.total}. Beat it and it's $300.`;
   const faceUrl = golferThumb(specOf(live.avatar), 128);
   // the match, shown all the way round
@@ -1206,6 +1207,7 @@ export function designerRound(snap: Snapshot, holes: Hole[], done: (mark: Design
   game = g;
   g.leaveText = 'Leave';
   g.howTo = 'round';
+  g.clubSwing = CLUB_SWING;
   g.starter = `Your course, ${me.name}. Whatever you score is the mark the members have to beat.`;
   const scores: number[] = [];
   const shots: ReplayData[][] = holes.map(() => []);
@@ -1250,7 +1252,10 @@ export function testHole(snap: Snapshot, hole: Hole, back: () => void) {
   g.leaveText = 'Back';
   g.howTo = hole.putterOnly ? 'minigolf' : 'round';
   // trying a hole from the Design Desk: the same meter it'll be played on
-  if (!hole.putterOnly) g.meterStyle = 'vertical';
+  if (!hole.putterOnly) {
+    g.meterStyle = 'vertical';
+    g.clubSwing = CLUB_SWING;
+  }
   const go = async () => {
     const r = await g.play(hole, 1, { strokes: 0, par: 0 }, { of: 1 });
     if (game !== g) return;
@@ -1478,7 +1483,10 @@ export function barRound(snap: Snapshot, kind: BarGame) {
     // six holes of Hollow Hills, the members' own holes (up to nine), or the Midway's three: fewest strokes counts
     g.howTo = kind === 'minigolf' ? 'minigolf' : kind;
     // the members' holes and the Midway swing on the weekly course's meter
-    if (kind !== 'minigolf') g.meterStyle = 'vertical';
+    if (kind !== 'minigolf') {
+      g.meterStyle = 'vertical';
+      g.clubSwing = CLUB_SWING;
+    }
     g.starter =
       kind === 'minigolf' ? `Six holes, ${me.name}. Mind the scythe.` : kind === 'midway' ? `Eli's Midway, ${me.name}. Three holes. Reginald is pretending this isn't happening.` : `Your fellow members built these, ${me.name}. Blame them.`;
     void (async () => {
