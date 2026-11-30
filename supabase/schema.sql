@@ -3858,29 +3858,12 @@ begin
   );
 end $$;
 
-create or replace function ace_swing(p_token uuid, p_day date, p_holed boolean, p_ft numeric) returns json
-language plpgsql security definer set search_path = public, extensions as $$
-declare me players := home_of(player_for(p_token)); pot int; n int; last timestamptz;
-begin
-  -- from Nov 20 the Ace Pot is played on the Daily Shot (daily_submit); this stays for old phones, and says so
-  raise exception 'The Ace Pot is part of the Daily Shot now.';
-  perform bar_gate(me, 'acepot');
-  if p_day <> game_today() then raise exception 'That''s not today''s hole.'; end if;
-  -- one pot for everyone: settle one swing at a time
-  perform pg_advisory_xact_lock(hashtext('acepot'));
-  select count(*), max(created_at) into n, last from ace_swings where day = game_today() and player_id in (select person_seats(me));
-  if n >= 3 then raise exception 'That''s your three swings today. The pot''s here tomorrow.'; end if;
-  if last is not null and now() - last < interval '5 seconds' then raise exception 'Easy. One swing at a time.'; end if;
-  pot := ace_pot();
-  insert into ace_swings (player_id, day, holed, ft, pot, payout)
-    values (me.id, game_today(), p_holed, case when p_holed then 0 when p_ft is null then null else round(least(greatest(p_ft, 0), 9999), 1) end,
-      pot, case when p_holed then pot else 0 end);
-  return json_build_object('holed', p_holed, 'payout', case when p_holed then pot else 0 end, 'pot', ace_pot(), 'swingsToday', n + 1, 'bank', person_bank(me));
-end $$;
+-- The Ace Pot's own game (its swing, ace_swing) went on Nov 30 (Robbie): it had been part of the Daily Shot since Nov 20,
+-- and ace_swing only said so. The pot (ace_pot, ace_swings) and ace_state stay: the Daily Shot plays for it.
+drop function if exists ace_swing(uuid, date, boolean, numeric);
 
 revoke all on function ace_pot() from public, anon, authenticated;
 grant execute on function ace_state(uuid) to anon;
-grant execute on function ace_swing(uuid, date, boolean, numeric) to anon;
 
 -- A try on the Daily Shot (three holes, from Nov 20). Today only, the holes in order, one try on each. The try is also
 -- a swing at the Ace Pot, settled under the pot's lock: a hole in one takes ace_pot() as its payout (paid through

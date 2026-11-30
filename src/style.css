@@ -2372,7 +2372,6 @@ details.jv-dials #jv-tweak { margin-top: 10px; display: grid; gap: 10px; }
 .bar-room .bar-game[data-game='targets'] { --a: #a874f0; --b: #5b2fae; --e: #d4b8ff; }
 .bar-room .bar-game[data-game='midway'] { --a: #2fbfa8; --b: #13756a; --e: #9fe8dc; }
 .bar-room .bar-game[data-game='book'] { --a: #8a5a1c; --b: #4a2c0c; --e: #e0b25a; }
-.bar-room .bar-game[data-game='acepot'] { --a: #f7d774; --b: #b8791a; --e: #ffe7a3; color: #2a1802; }
 .bar-room .bar-game[data-game] > i { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: rgba(255, 255, 255, 0.2); font-size: 22px; }
 .bar-room .bar-game[data-game] b { color: #fff; }
 .bar-room .bar-game[data-game] span, .bar-room .bar-game[data-game] .bar-empty { color: rgba(255, 255, 255, 0.85); }
@@ -2381,10 +2380,6 @@ details.jv-dials #jv-tweak { margin-top: 10px; display: grid; gap: 10px; }
 .bar-room .bar-game[data-game] .bar-top li b, .bar-room .bar-game[data-game] .bar-top a, .bar-room .bar-game[data-game] .bar-top em { color: #fff; }
 .bar-room .bar-game[data-game] .bar-top li.me b, .bar-room .bar-game[data-game] .bar-top li.me a { color: #fff3b0; }
 /* the gold one reads in dark ink */
-.bar-room .bar-game[data-game='acepot'] b, .bar-room .bar-game[data-game='acepot'] .bar-top li b, .bar-room .bar-game[data-game='acepot'] .bar-top a, .bar-room .bar-game[data-game='acepot'] .bar-top em { color: #2a1802; }
-.bar-room .bar-game[data-game='acepot'] span, .bar-room .bar-game[data-game='acepot'] .bar-empty, .bar-room .bar-game[data-game='acepot'] > p { color: #4a2f06; }
-.bar-room .bar-game[data-game='acepot'] .bar-top li { border-top-color: rgba(42, 24, 2, 0.2); }
-.bar-room .bar-game[data-game='acepot'] .bar-top li.me b { color: #7a3a00; }
 .bar-room .bar-game.closed[data-game] { opacity: 0.7; border-style: dashed; }
 
 /* the moments on a card (Nov 17, src/screens/moments.ts): the Target Range's pop, with the word big and the money under */

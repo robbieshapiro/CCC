@@ -31,7 +31,7 @@ import { range, TARGETS } from '../golf3d/practice/range';
 import { shortgame, STATIONS } from '../golf3d/practice/shortgame';
 import { scoreClass } from './home';
 import { DAILY_TRIES, dailyShot } from '../daily';
-import { ACE_ADD, ACE_SEED, ACE_SWINGS, aceShot } from '../acepot';
+import { aceShot } from '../acepot';
 import { HANK } from '../staff';
 import { askReginald } from '../reginald';
 import { DRIVES, driveYards, minigolfScore, type BarGame } from '../bar';
@@ -945,94 +945,6 @@ async function shotRound(snap: Snapshot) {
     });
   };
   playHole(Math.floor(done.length / SHOT_TRIES));
-}
-
-// The Ace Pot (src/acepot.ts): today's par 3, $50 a swing, three a day. Each swing is settled as it lands; an ace takes
-// the pot (the club puts the money up). After the last swing, how it went.
-export async function aceRound(snap: Snapshot) {
-  closeRound();
-  const day = snap.today;
-  const state = await api.aceState(requireSession()).catch(() => null);
-  const back = () => {
-    closeRound();
-    navigate('#/bar');
-  };
-  if (!state) return back();
-  if (state.swingsToday >= ACE_SWINGS) return void aceSummary(state.swingsToday, back);
-  const me = snap.players.find((p) => p.id === snap.me)!;
-  const shot = aceShot(day);
-  let swings = state.swingsToday;
-  let pot = state.pot;
-  render(`<div class="g3" id="g3"></div>`);
-  document.body.classList.add('court-open');
-  const el = document.getElementById('g3')!;
-  try {
-    game = new Course3D(el, me.avatar, back);
-  } catch {
-    closeRound();
-    render(`<main class="narrow"><h1>This device can't draw the course</h1><p class="muted">The club needs WebGL. Try a recent Safari or Chrome.</p><a class="btn" href="#/bar">Back to the bar</a></main>`);
-    return;
-  }
-  game.leaveText = 'Leave';
-  game.howTo = 'ace';
-  game.practiceArea(shot.hole, {
-    title: `The Ace Pot · ${money(pot)}`,
-    stations: [{ name: shot.label, at: shot.from }],
-    wind: shot.wind,
-    eyebrow: `Three swings · an ace takes the pot`,
-    tag: () => `Swing ${swings + 1} of ${ACE_SWINGS}`,
-    onResult: (r) => {
-      swings++;
-      if (r.holed && game) keepShot(game, 'ace', 1000, { kind: 'ace', day }, `Ace for ${money(pot)}`);
-      // an ace: the whole screen goes to it straight away, with the pot as it stood; the server's figure follows
-      const win = r.holed ? aceWin(pot, shot.hole.name) : null;
-      api
-        .aceSwing(requireSession(), day, { holed: r.holed, ft: r.lost ? null : r.ft })
-        .then((res) => {
-          pot = res.pot;
-          if (res.holed) {
-            win?.setPot(res.payout);
-            void refresh().catch(() => {});
-          }
-        })
-        .catch((e) => {
-          void tell("That swing didn't count", `<p>${esc((e as Error).message)}</p>`).then(back);
-        });
-      if (swings < ACE_SWINGS) return true;
-      // after the last swing, the summary (once they've taken in an ace)
-      void (win ? win.closed : Promise.resolve()).then(() => window.setTimeout(() => void aceSummary(swings, back), win ? 300 : 1900));
-      return false;
-    },
-  });
-}
-
-async function aceSummary(swings: number, back: () => void) {
-  const s = await api.aceState(requireSession()).catch(() => null);
-  closeRound();
-  const sheet = document.createElement('div');
-  sheet.className = 'practice-notes daily-summary';
-  const mine = s?.today.find((r) => r.mine);
-  sheet.innerHTML = `
-    <div class="notes-card">
-      <div class="notes-body">
-        <p class="eyebrow">The Ace Pot</p>
-        <h2>${money(s?.pot ?? ACE_SEED)} in the pot</h2>
-        <p>${swings >= ACE_SWINGS ? "That's your three swings today. Back tomorrow." : ''}${mine ? ` Your nearest: <b>${mine.holed ? 'in the hole' : mine.ft === null ? 'no ball' : `${mine.ft} ft`}</b>.` : ''}</p>
-        <p class="fine">A new hole tomorrow. The club adds ${money(ACE_ADD)} for every miss, and the pot carries over until someone aces it.</p>
-        ${s?.lastAce ? `<p class="fine">Last won by ${esc(s.lastAce.name)}, for ${money(s.lastAce.pot)}.</p>` : '<p class="fine">Nobody has won it yet.</p>'}
-        ${s?.today.length ? `<h3>Closest today</h3><ol class="daily-board">${s.today
-          .slice(0, 10)
-          .map((r, i) => `<li class="${r.mine ? 'me' : ''}"><span>${i + 1}</span>${face(r, 24)}<b>${esc(r.name)}</b><small></small><em>${r.holed ? 'Ace' : r.ft === null ? '–' : `${r.ft} ft`}</em></li>`)
-          .join('')}</ol>` : ''}
-      </div>
-      <div class="notes-foot daily-foot"><button class="btn" data-back>Back to the bar</button></div>
-    </div>`;
-  document.body.appendChild(sheet);
-  sheet.querySelector<HTMLButtonElement>('[data-back]')!.onclick = () => {
-    sheet.remove();
-    back();
-  };
-  window.addEventListener('hashchange', () => sheet.remove(), { once: true });
 }
 
 // The Members' Course: the approved holes from the Design Desk, each flying its designer's name on the flag

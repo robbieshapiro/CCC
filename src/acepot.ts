@@ -1,7 +1,7 @@
-// The Ace Pot (Nov 17): one par 3 a day, the same for every club, picked by the date from the week's course (any course's
-// par 3s if the week has none). Three swings a day, and the club puts up the money: the pot starts at $1,000 and the
-// club adds $50 for every miss. A hole-in-one takes the lot (a club bonus) and the pot starts again. One pot across
-// every club. ace_swing and ace_state in supabase/schema.sql.
+// The Ace Pot: the club puts up the money. The pot starts at $1,000 and the club adds $50 for every miss; a hole in one
+// takes the lot (a club bonus) and the pot starts again. One pot across every club, played on the Daily Shot since
+// Nov 20 (ace_pot and ace_state in supabase/schema.sql). Its own game (Nov 17 to 20: one par 3 a day, three swings) was
+// deleted on Nov 30; aceShot stays so the aces hit in it still replay on the hole they went in on.
 // Aces come about once in 60 swings (Closest to the Pin and par 3s in rounds, Nov 2026), so the pot is worth about
 // $4,000 when it goes.
 import { conditionsFor, type Conditions } from './golf3d/conditions';
@@ -12,7 +12,6 @@ import type { Hole, V2 } from './golf3d/types';
 import { makeRng } from './seed';
 
 export const ACE_ADD = 50; // what the club adds to the pot for every miss
-export const ACE_SWINGS = 3;
 export const ACE_SEED = 1000;
 
 export type AceShot = { day: string; hole: Hole; from: V2; wind: Conditions; yards: number; label: string };
@@ -25,8 +24,8 @@ export type AceState = {
   // today's closest swings, across every club
   today: { playerId: string; avatar?: import('./api/types').Avatar; name: string; ft: number | null; holed: boolean; mine: boolean }[];
 };
-export type AceSwing = { holed: boolean; payout: number; pot: number; swingsToday: number; bank: number };
 
+// the old game's hole on a day (Nov 17 to 20), for its replays
 export function aceShot(day: string): AceShot {
   const rng = makeRng(`ace:${day}`);
   let threes = courseFor(periodOf(day)).holes.filter((h) => h.par === 3);

@@ -382,9 +382,8 @@ export interface Api {
   // Mo's Book (src/book.ts): the field and its prices, your line, your bets (settling any on closed weeks); a bet
   bookState(session: Session): Promise<import('../book').BookState>;
   bookBet(session: Session, kind: 'winner' | 'back', pick: string | null, stake: number): Promise<import('../book').BookState>;
-  // the Ace Pot (src/acepot.ts): the pot, your swings today, the last ace, and today's closest; a swing, settled at once
+  // the Ace Pot (src/acepot.ts): the pot, your swings today, the last ace, and today's closest
   aceState(session: Session): Promise<import('../acepot').AceState>;
-  aceSwing(session: Session, day: string, r: { holed: boolean; ft: number | null }): Promise<import('../acepot').AceSwing>;
   // replays (src/replay.ts): keep a shot (the server keeps your best of each kind today), today's best of each kind, and
   // one to watch
   saveReplay(session: Session, kind: import('../replay').ReplayKind, score: number, data: import('../replay').ReplayData): Promise<void>;

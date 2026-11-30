@@ -341,7 +341,7 @@ export class Course3D {
   whatsNew: string[] | null = null;
   notesFor = '';
   notesIcon = '⛳';
-  howTo: 'round' | 'practice' | 'daily' | 'playoff' | 'ace' | 'minigolf' | 'midway' | 'members' | 'drive' | 'targets' | 'none' = 'round';
+  howTo: 'round' | 'practice' | 'daily' | 'playoff' | 'minigolf' | 'midway' | 'members' | 'drive' | 'targets' | 'none' = 'round';
   // the last shot struck: what a replay keeps (src/replay.ts)
   lastPlayed: { club: ClubId; power: number; aim: number; from: V2; r: Result } | null = null;
   // the hole being played, as the engine has it (its pin moved for the day): a replay is checked against it (src/replay.ts)
@@ -1402,7 +1402,6 @@ export class Course3D {
       practice: ['Practice', [['🆓', 'Nothing counts. Hit all you like.'], SWING, PUTT]],
       daily: ['The Daily Shot', [['⛳', 'Three holes, three shots each.'], ['📏', 'Best on each hole counts. Lowest total wins.'], ['💰', 'An ace takes the pot.']]],
       playoff: ['The playoff', [['🎯', 'One shot at the pin.'], ['🏆', 'Closest takes the title.']]],
-      ace: ['The Ace Pot', [['⛳', 'Three swings a day at a new par 3.'], ['💰', 'Hole it and the whole pot is yours.'], ['📈', 'Every miss adds $50. It carries over.']]],
       minigolf: ['Hollow Hills', [['👻', 'Six holes. Fewest strokes wins the week.'], PUTT, ['⏱️', 'Things move. Wait for the gap.']]],
       midway: ['The Midway', [['🎪', 'Three carnival holes. Fewest strokes wins.'], ['📅', 'One counted round a day. Best of the week takes it.'], ['⏱️', 'Things move. Wait for the gap.']]],
       members: ["The duel", [['👻', 'The designer’s ghost plays alongside you, stroke for stroke.'], ['💰', 'Beat their score: $300. Tie it: $100.'], ['🃏', 'Three cards a day. Each counts from its first swing.']]],
