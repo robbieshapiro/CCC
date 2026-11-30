@@ -192,7 +192,6 @@ export const supabaseApi: Api = {
   bookState: (s) => rpc('book_state', { p_token: s.token }),
   bookBet: (s, kind, pick, stake) => rpc('book_bet', { p_token: s.token, p_kind: kind, p_pick: pick, p_stake: stake }),
   aceState: (s) => rpc('ace_state', { p_token: s.token }),
-  aceSwing: (s, day, r) => rpc('ace_swing', { p_token: s.token, p_day: day, p_holed: r.holed, p_ft: r.ft }),
   saveReplay: async (s, kind, score, data) => {
     await rpc('save_replay', { p_token: s.token, p_kind: kind, p_score: score, p_data: data });
   },

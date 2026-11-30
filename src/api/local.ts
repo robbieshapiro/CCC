@@ -16,7 +16,7 @@ import { balanceOf, canShop, earningsOf, itemById, needsTitle } from '../shop';
 import { SAMPLES } from '../designer/samples';
 import { CURSES_A_WEEK, LOCKER_MAX, powerOf } from '../powerups';
 import type { Tweaks } from '../golf3d/tweaks';
-import { ACE_ADD, ACE_SEED, ACE_SWINGS } from '../acepot';
+import { ACE_ADD, ACE_SEED } from '../acepot';
 import { BACK_ODDS, backLine, daysLeft, priceField } from '../book';
 import { TARGET_MAX } from '../targets';
 import { UTH_ANTES, UTH_TRIPS, uthSettle, type UthStage, type UthView } from '../uth';
@@ -1459,7 +1459,7 @@ export const localApi: Api & { seedDemo(session: { token: string }): void; local
     return this.bookState(session);
   },
 
-  // the Ace Pot, as ace_state and ace_swing do it (the club puts up the pot)
+  // the Ace Pot, as ace_state does it (the club puts up the pot)
   async aceState(session) {
     const db = load();
     const me = homeOf(db, playerByToken(db, session.token));
@@ -1518,21 +1518,6 @@ export const localApi: Api & { seedDemo(session: { token: string }): void; local
     if (!x) throw new Error('That replay has gone.');
     const p = db.players.find((y) => y.id === x.playerId);
     return { id: x.id, kind: x.kind, name: p?.name ?? '?', avatar: p!.avatar, day: x.day, data: x.data };
-  },
-
-  async aceSwing(session, day, r) {
-    await gateLocal(session, 'acepot');
-    if (day !== todayInGameTz()) throw new Error("That's not today's hole.");
-    const db = load();
-    const me = homeOf(db, playerByToken(db, session.token));
-    const mine = (db.aceSwings ?? []).filter((x) => x.playerId === me.id && x.day === day);
-    if (mine.length >= ACE_SWINGS) throw new Error("That's your three swings today. The pot's here tomorrow.");
-    if (mine.length && Date.now() - Date.parse(mine[mine.length - 1].at) < 5000) throw new Error('Easy. One swing at a time.');
-    const pot = acePotLocal(db);
-    const payout = r.holed ? pot : 0;
-    (db.aceSwings ??= []).push({ playerId: me.id, day, holed: r.holed, ft: r.holed ? 0 : r.ft === null ? null : Math.round(r.ft * 10) / 10, pot, payout, at: new Date().toISOString() });
-    save(db);
-    return { holed: r.holed, payout, pot: acePotLocal(db), swingsToday: mine.length + 1, bank: await localBank(session) };
   },
 
   // Pop-a-Shot, as pas_start and pas_finish do it

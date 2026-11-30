@@ -8,7 +8,6 @@ import { tell } from '../dialog';
 
 const GAMES: [string, string, string][] = [
   ['daily', '🎯', 'Closest to the Pin'],
-  ['acepot', '💰', 'The Ace Pot'],
   ['book', '📒', "Mo's Book"],
   ['midway', '🎡', 'The Midway'],
   ['drive', '🚀', 'Long drive'],
