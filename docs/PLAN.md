@@ -339,7 +339,7 @@ Last updated Nov 30, 2026 (the old Ace Pot game deleted. Before that, the Powder
 
 ## Setup status
 
-- [ ] #441's `drop function ace_swing` applied live
+- [x] #441's `drop function ace_swing` applied live (Nov 30, checked: only ace_pot and ace_state left, pot $4,050 intact)
 - [x] #437's `forfeit_card()`, `round_starts.forfeited_at` and the new `cards_today()` applied live (Nov 30, checked: column there, anon can call it, cards_today counts forfeits)
 - [x] #431's `cards_a_day()` (five) applied live (Nov 28, checked: 5 a day)
 
