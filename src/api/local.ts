@@ -1267,6 +1267,13 @@ export const localApi: Api & { seedDemo(session: { token: string }): void; local
     if (!playerByToken(db, session.token).admin) throw new Error('Only the committee can see that.');
     return [...(db.agentNotes ?? [])].sort((a, b) => Number(b.needsYou) - Number(a.needsYou) || b.at.localeCompare(a.at));
   },
+  async agentNoteDone(session, id) {
+    const db = load();
+    if (!playerByToken(db, session.token).admin) throw new Error('Only the committee can do that.');
+    const n = (db.agentNotes ?? []).find((x) => x.id === id);
+    if (n) n.needsYou = false;
+    save(db);
+  },
 
   async addCourseRequest(session, course, hole, body) {
     const db = load();

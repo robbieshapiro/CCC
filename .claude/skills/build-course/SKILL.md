@@ -103,7 +103,8 @@ Members have found cheap scoring on holes with big, soft greens and easy chip-in
 - Description, short and plain: the holes, one line each (par, yards, the play, the secret); the check results and the rating; anything you weren't sure about; "Robbie to do: Nothing".
 - Don't open a PR with failing checks. Once it's open, poll the `checks` run on its head commit (`gh api repos/robbieshapiro/ccc/commits/<sha>/check-runs --jq '.check_runs[]|select(.name=="checks")|.conclusion'`) and, when it's green, merge it (squash, `expectedHeadSha`).
 - Then apply the `course_pars` row live with `apply_migration` (named `pr_<n>_<course id>_pars`) and check it with a read-only select.
-- If the course won't pass its checks or land in the difficulty band by the end of your run, don't merge: leave the PR as a draft and write a `needs_you` note saying exactly what failed. The week then carries on with the course before, so members always have one.
+- If its checks pass but it won't land in the difficulty band by the end of your run, merge it anyway with `draft: true` (keep its `opens`): it stays off the calendar, the week carries on with the course before, and Robbie sees it on his To do list with Play, Put on a week and Shelve. Say the rating in the note (not `needs_you`: the To do list already asks him).
+- If it won't pass its checks, don't merge: leave the PR as a draft and write a `needs_you` note saying exactly what failed, linking the PR, never `#/preview/<id>` (an unmerged course isn't in the app, so Play would send him home: the Red Rock Canyons, Nov 29).
 
 ## Leave Robbie a note in the Committee Room
 
@@ -113,8 +114,8 @@ Every run ends with one note, never with "go look at a PR". Write it with the Su
 select agent_note('<Agent>', '<one line: what happened>', '<a few plain lines, or null>', '<link, or null>', <needs_you: true or false>);
 ```
 
-- The link for a course is its preview, `#/preview/<course id>`: it opens in the app and plays it. Otherwise a PR's URL, or null.
-- `needs_you` is true only when something is stuck that only Robbie can sort out (a check you couldn't get to pass, the database unreachable). It shows in red at the top. Most notes are false.
+- The link for a merged course is its preview, `#/preview/<course id>`: it opens in the app and plays it. Only once it's merged. Otherwise a PR's URL, or null.
+- `needs_you` is true only when something is stuck that only Robbie can sort out (a check you couldn't get to pass, the database unreachable). It goes on Robbie's To do list at the top of Admin, with a Done button. Most notes are false.
 - Words he reads: short, warm, plain, no em dashes. The note is the whole report; your chat reply can be the same line.
 - If the Supabase tools aren't there, put the note in your final reply instead.
 

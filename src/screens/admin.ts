@@ -1,11 +1,11 @@
-// The Committee Room, a control centre for one person running the club. Always on top: what's waiting on you, who's in
-// today and the live feed (adminToday.ts). Then five tabs, each thing in one place:
-//   Metrics (#/admin): the headline strip, players per day, week over week, Weekly Players since launch.
-//   Agents (#/admin/agents): the Architect, the Greenkeeper and the Steward, each one's latest note (adminHome.ts).
-//   Courses (#/admin/courses, #/admin/course/<id>): every week's tile and each course's page (adminHome.ts).
-//   Members: feedback, friends put up, members' holes, the members table, invitations out.
-//   Tools: post a notice, text the group, bring someone in, the bar's switches.
-// Every member name opens their card.
+// The Committee Room (rebuilt Nov 30, Robbie: "a simpler task based punch list"). On top, To do: only what's Robbie's
+// to do, each with its buttons right there, in groups that never mix (an agent that needs you, a course to place or
+// veto, friends put up, members' courses to judge, feedback). Then Coming up: the next four weeks, Swap on each. Then
+// two tabs:
+//   Club (#/admin): the headline numbers, who's in today and the live feed; under More, the charts, the members table,
+//   each agent's latest note, every course, the approved members' courses.
+//   Settings (#/admin/settings): post a notice, text the group, bring someone in, the bar's switches.
+// A course's own page is #/admin/course/<id>. Every member name opens their card.
 import { courseHoles, coursePar, isCourse, tidyCourse, type CourseSpec } from '../designer/course';
 import { api, getSession, listSessions } from '../api';
 import type { AdminOverview, AdminWindow, Design, Notice, Session, Snapshot, TrendDay } from '../api/types';
@@ -15,7 +15,6 @@ import { toParLabel } from '../standings';
 import { requireSession } from '../state';
 import { buildHole, tidy } from '../designer/hole';
 import { isHole } from '../designer/desk';
-import { planCanvas } from '../designer/plan';
 import { testHole } from './round';
 import { esc, golferHref, header, navigate, render } from '../ui';
 import { ago } from './activity';
@@ -23,7 +22,7 @@ import { bindClubMaker, clubMaker } from './clubs';
 import { inviteLink } from './invite';
 import { chartSections, loadKpis } from './adminKpis';
 import { ask, copyBox, tell } from '../dialog';
-import { agentsSections, coursesSections, loadHome, metricsSections, showCourse, toTabs } from './adminHome';
+import { agentsSections, comingSection, courseSection, coursesSections, loadHome, metricsSections, showCourse, todoItem, toTabs } from './adminHome';
 import { applyFeedFilter, loadToday, todaySections } from './adminToday';
 import { loadNominations, nominationsSection } from './nominate';
 import { bindNudge, nudgeSection } from './adminNudge';
@@ -48,45 +47,44 @@ const COLUMNS: { key: SortKey; label: string; num?: boolean; all?: boolean }[] =
 ];
 
 export function admin(snap: Snapshot, arg?: string, extra?: string) {
-  // the old Bar tab is under Tools now
-  const tab: Tab = arg === 'agents' || arg === 'members' || arg === 'tools' ? arg : arg === 'bar' ? 'tools' : arg === 'courses' || arg === 'course' ? 'courses' : 'metrics';
+  // the old tabs' addresses still land: Tools and the Bar in Settings, the rest in Club with their section open
   const course = arg === 'course' && extra ? extra : undefined;
+  const tab: Tab = course ? 'course' : arg === 'settings' || arg === 'tools' || arg === 'bar' ? 'settings' : 'club';
+  const open = arg === 'agents' ? 'adm-more-agents' : arg === 'courses' ? 'adm-more-courses' : arg === 'members' ? 'adm-more-members' : arg === 'metrics' ? 'adm-more-charts' : undefined;
   // moving about inside the Committee Room keeps the page (and its numbers): only the view changes
   const shell = document.getElementById('adm-shell');
   if (shell && shell.dataset.group === requireSession().groupId) {
-    showTab(tab);
-    if (tab === 'courses') showCourse(course ?? null);
-    // the tab bar to the top, not the page (the who's-in box is above it)
-    toTabs();
+    showTab(tab, open);
+    showCourse(course ?? null);
+    if (tab === 'course') scrollTo({ top: 0 });
+    else toTabs();
     return;
   }
   render(`
     ${header(snap.groupName, 'admin')}
     <main class="admin-page" id="adm-shell" data-group="${esc(requireSession().groupId)}">
-      <div id="adm-needs" class="adm-needs" hidden></div>
-      ${todaySections()}
-      <nav class="adm-tabs" id="adm-tabs" role="tablist">${TABS.map((t) => `<button role="tab" data-tab="${t.id}">${t.label}</button>`).join('')}</nav>
-      <div class="adm-pane" data-pane="metrics">
-        ${metricsSections()}
-        ${chartSections()}
-        <section class="adm-card adm-trend" id="adm-trend"><p class="muted">Loading…</p></section>
-      </div>
-      <div class="adm-pane" data-pane="agents" hidden>
-        ${agentsSections()}
-      </div>
-      <div class="adm-pane" data-pane="courses" hidden>
-        ${coursesSections()}
-      </div>
-      <div class="adm-pane" data-pane="members" hidden>
-        <section class="adm-card" id="adm-feedback-card" hidden>
-          <h2>Feedback</h2>
-          <div id="adm-todo"></div>
-        </section>
+      <section class="adm-card td-card" id="adm-todo-card">
+        <h2>To do <span class="adm-count" id="td-count"></span></h2>
+        <ul class="td-list" id="todo-agents"></ul>
+        <ul class="td-list" id="todo-courses"></ul>
         ${nominationsSection()}
-        <section class="adm-card" id="adm-holes" hidden></section>
-        <div id="adm-members-slot"></div>
+        <ul class="td-list" id="todo-holes"></ul>
+        <ul class="td-list" id="todo-feedback"></ul>
+        <p class="muted td-empty" id="td-empty">Loading…</p>
+      </section>
+      ${comingSection()}
+      <nav class="adm-tabs" id="adm-tabs" role="tablist">${TABS.map((t) => `<button role="tab" data-tab="${t.id}">${t.label}</button>`).join('')}</nav>
+      <div class="adm-pane" data-pane="club">
+        ${metricsSections()}
+        ${todaySections()}
+        <details class="adm-more-sec" id="adm-more-charts"><summary>Charts</summary><div class="adm-card adm-charts" id="jv-pulse-chart" hidden></div>${chartSections()}<section class="adm-card adm-trend" id="adm-trend"><p class="muted">Loading…</p></section></details>
+        <details class="adm-more-sec" id="adm-more-members"><summary>Members</summary><div id="adm-members-slot"></div></details>
+        <details class="adm-more-sec" id="adm-more-agents"><summary>Agent notes</summary>${agentsSections()}</details>
+        <details class="adm-more-sec" id="adm-more-courses"><summary>Courses</summary>${coursesSections()}</details>
+        <details class="adm-more-sec" id="adm-more-holes" hidden><summary>Members' courses</summary><div id="adm-holes"></div></details>
       </div>
-      <div class="adm-pane" data-pane="tools" hidden>
+      <div class="adm-pane" data-pane="course" hidden>${courseSection()}</div>
+      <div class="adm-pane" data-pane="settings" hidden>
         <section class="adm-card adm-do">
           <h2>Post a notice</h2>
           ${noticeTool()}
@@ -106,7 +104,12 @@ export function admin(snap: Snapshot, arg?: string, extra?: string) {
       </div>
       <div id="adm-body" hidden></div>
     </main>`);
-  bindTabs(tab);
+  bindTabs(tab, open);
+  // a long note on To do opens up with a tap
+  document.getElementById('adm-todo-card')?.addEventListener('click', (e) => {
+    const p = (e.target as HTMLElement).closest('.td-clamp .td-main > p');
+    p?.closest('.td')?.classList.toggle('open');
+  });
   void loadHome(snap, course);
   bindNudge(snap);
   document.querySelectorAll<HTMLButtonElement>('[data-tool]').forEach((b) => {
@@ -131,56 +134,52 @@ export function admin(snap: Snapshot, arg?: string, extra?: string) {
   void loadKpis();
 }
 
-// Members' courses from the Design Desk (Nov 20): the ones waiting for a decision (each hole to try, the designer's
-// mark), and the approved ones (the newest is the Members' Course; any can come off). Older single holes still show.
+// Members' courses from the Design Desk (Nov 20): the ones waiting for a decision go on To do (each hole to play, the
+// designer's mark, Approve or Not this one); the approved ones (the newest is the Members' Course) sit in Club > More,
+// any can come off. Older single holes still show.
 async function loadHoles(snap: Snapshot) {
-  const el = document.getElementById('adm-holes');
-  if (!el) return;
+  const todo = document.getElementById('todo-holes');
+  const more = document.getElementById('adm-holes');
+  if (!todo || !more) return;
   const list = (await api.designQueue(requireSession()).catch(() => [] as Design[])).filter((d) => isCourse(d) || isHole(d));
-  el.hidden = !list.length;
   const waiting = list.filter((d) => d.status === 'submitted');
-  setNeeds('holes', waiting.length);
-  if (!list.length) return;
   const courses = list.filter((d) => isCourse(d) && d.status === 'approved');
   const live = courses[0]?.id;
-  const row = (d: Design) => {
-    if (isCourse(d)) {
-      const c = tidyCourse(d.spec as unknown as CourseSpec);
-      return `<li data-design="${d.id}" class="adm-course"><div><b>${esc(c.name)}</b> <small>by ${esc(d.by ?? '?')}${d.club ? ` · ${esc(d.club)}` : ''} · ${c.holes.length === 1 ? 'one hole' : `${c.holes.length} holes`}, par ${coursePar(c)}${d.mark ? ` · their mark <b>${d.mark.total}</b>` : ''}${d.id === live ? ' · <i class="ok">On now</i>' : ''}</small>
-        <p>${esc(d.prompt)}</p>
-        <div class="adm-course-holes">${c.holes.map((h, i) => `<div><div class="adm-hole-plan" data-plan="${i}"></div><small>${i + 1}. ${esc(h.name)} · par ${h.par}</small><button data-hole-try="${i}">Play</button></div>`).join('')}</div>
-        <div class="adm-chips">${d.status === 'submitted' ? '<button data-hole-ok class="on">Approve: it goes on now</button><button data-hole-no>Not this one</button>' : '<button data-hole-no>Take it off</button>'}</div></div></li>`;
-    }
-    const spec = tidy(d.spec);
-    return `<li data-design="${d.id}"><div class="adm-hole-plan"></div><div><b>${esc(spec.name)}</b> <small>by ${esc(d.by ?? '?')}${d.club ? ` · ${esc(d.club)}` : ''} · a single hole, par ${spec.par}, ${spec.yards} yd</small>
-      <div class="adm-chips"><button data-hole-play>Play it</button>${d.status === 'submitted' ? '<button data-hole-ok class="on">Approve</button>' : ''}<button data-hole-no>${d.status === 'submitted' ? 'Not this one' : 'Take it off'}</button></div></div></li>`;
+  const holesOf = (d: Design) => (isCourse(d) ? courseHoles(d.spec as unknown as CourseSpec, `review-${d.id}`) : [buildHole(d.spec, `review-${d.id}`).hole]);
+  const title = (d: Design) => (isCourse(d) ? tidyCourse(d.spec as unknown as CourseSpec).name : tidy(d.spec).name);
+  const what = (d: Design) => {
+    if (!isCourse(d)) return `a single hole, par ${tidy(d.spec).par}`;
+    const c = tidyCourse(d.spec as unknown as CourseSpec);
+    return `${c.holes.length === 1 ? 'one hole' : `${c.holes.length} holes`}, par ${coursePar(c)}${d.mark ? ` · their mark ${d.mark.total}` : ''}`;
   };
-  el.innerHTML = `<div class="adm-head"><h2>Members' courses ${waiting.length ? `<span class="adm-count">${waiting.length}</span>` : ''}</h2></div>
-    ${waiting.length ? `<ul class="adm-list adm-holes">${waiting.map(row).join('')}</ul>` : '<p class="muted">Nothing waiting.</p>'}
-    ${courses.length ? `<p class="adm-sub">Approved (the newest is the Members' Course)</p><ul class="adm-list adm-holes">${courses.map(row).join('')}</ul>` : ''}`;
-  for (const d of [...waiting, ...courses]) {
-    const li = el.querySelector<HTMLElement>(`[data-design="${d.id}"]`);
-    if (!li) continue;
-    if (isCourse(d)) {
-      const holes = courseHoles(d.spec as unknown as CourseSpec, `review-${d.id}`);
-      holes.forEach((h, i) => {
-        li.querySelector(`[data-plan="${i}"]`)!.appendChild(planCanvas(h, 80));
-        li.querySelector<HTMLButtonElement>(`[data-hole-try="${i}"]`)!.onclick = () => testHole(snap, h, () => navigate('#/admin'));
-      });
-    } else {
-      const { hole } = buildHole(d.spec, `review-${d.id}`);
-      li.querySelector('.adm-hole-plan')!.appendChild(planCanvas(hole, 96));
-      li.querySelector<HTMLButtonElement>('[data-hole-play]')!.onclick = () => testHole(snap, hole, () => navigate('#/admin'));
-    }
-    li.querySelector<HTMLButtonElement>('[data-hole-ok]')?.addEventListener('click', async () => {
-      await api.reviewDesign(requireSession(), d.id, true);
-      void loadHoles(snap);
+  const plays = (d: Design) => {
+    const hs = holesOf(d);
+    return hs.length === 1 ? `<button class="btn small" data-try="${d.id}:0">▶ Play it</button>` : hs.map((_, i) => `<button class="btn small" data-try="${d.id}:${i}">▶ ${i + 1}</button>`).join('');
+  };
+  todo.innerHTML = waiting
+    .map((d) => todoItem('⛳', `${esc(title(d))}`, `by ${esc(d.by ?? '?')}${d.club ? ` · ${esc(d.club)}` : ''} · ${what(d)}`, d.prompt ? esc(d.prompt) : '', `${plays(d)}<button class="btn small" data-hole-ok="${d.id}">Approve</button><button class="link" data-hole-no="${d.id}">Not this one</button>`, 'td-clamp'))
+    .join('');
+  const more0 = document.getElementById('adm-more-holes');
+  if (more0) more0.hidden = !courses.length;
+  more.innerHTML = courses.length
+    ? `<ul class="adm-list">${courses.map((d) => `<li><div><b>${esc(title(d))}</b> <small>by ${esc(d.by ?? '?')} · ${what(d)}${d.id === live ? ' · <i class="ok">On now</i>' : ''}</small></div><span class="adm-acts">${plays(d)}<button class="link" data-hole-no="${d.id}">Take it off</button></span></li>`).join('')}</ul><p class="fine">The newest is the Members' Course.</p>`
+    : '';
+  for (const root of [todo, more]) {
+    root.querySelectorAll<HTMLButtonElement>('[data-try]').forEach((b) => {
+      const [id, i] = b.dataset.try!.split(':').map(Number);
+      const d = list.find((x) => x.id === id);
+      if (d) b.onclick = () => testHole(snap, holesOf(d)[i], () => navigate('#/admin'));
     });
-    li.querySelector<HTMLButtonElement>('[data-hole-no]')!.onclick = async () => {
-      await api.reviewDesign(requireSession(), d.id, false);
-      void loadHoles(snap);
-    };
+    root.querySelectorAll<HTMLButtonElement>('[data-hole-ok], [data-hole-no]').forEach(
+      (b) =>
+        (b.onclick = async () => {
+          b.disabled = true;
+          await api.reviewDesign(requireSession(), Number(b.dataset.holeOk ?? b.dataset.holeNo), !!b.dataset.holeOk).catch(() => (b.disabled = false));
+          void loadHoles(snap);
+        }),
+    );
   }
+  todoChanged();
 }
 
 // The clubs this device can act for: the admin's signed-in clubs. Notices and invites go out through each one.
@@ -390,7 +389,7 @@ async function load() {
   ]);
   state.ever = new Map((ever?.members ?? []).map((m) => [m.id ?? m.name, { rounds: m.rounds, best: m.best }]));
   // friends members have put up: waiting on you, and the ones who joined lately
-  void loadNominations({ many: (data?.clubs.length ?? 0) > 1, who: nameLink, count: (n) => setNeeds('nominations', n) });
+  void loadNominations({ many: (data?.clubs.length ?? 0) > 1, who: nameLink, count: () => todoChanged() });
   if (!document.getElementById('adm-body')) return; // left the page
   body.classList.remove('loading');
   if (!data) {
@@ -406,18 +405,14 @@ function draw() {
   const d = state.data;
   if (!body || !d) return;
   const many = d.clubs.length > 1;
-  const todo = document.getElementById('adm-todo');
-  const todoCard = document.getElementById('adm-feedback-card');
-  if (todoCard) todoCard.hidden = !d.feedback.length;
+  // feedback on To do: who, when, what they said, and Done
+  const todo = document.getElementById('todo-feedback');
   if (todo) {
-    todo.innerHTML = d.feedback.length
-      ? `<ul class="adm-list">${d.feedback
-          .map(
-            (f) =>
-              `<li><div>${chip(f.club, many)}<b>${f.from ? nameLink(f.from, d.members.find((m) => m.name === f.from)?.id) : 'A member'}</b> <small>${ago(f.createdAt)}${f.context ? ` · ${esc(f.context)}` : ''}</small><p>${esc(f.body)}</p></div><button class="btn small" data-done="${f.id}">✓ Done</button></li>`,
-          )
-          .join('')}</ul>`
-      : '<p class="muted">Nothing waiting on you. No new feedback.</p>';
+    todo.innerHTML = d.feedback
+      .map((f) =>
+        todoItem('✉️', `${f.from ? nameLink(f.from, d.members.find((m) => m.name === f.from)?.id) : 'A member'} sent feedback`, `${many ? `${esc(f.club)} · ` : ''}${ago(f.createdAt)}${f.context ? ` · ${esc(f.context)}` : ''}`, esc(f.body), `<button class="btn small" data-done="${f.id}">Done</button>`),
+      )
+      .join('');
     todo.querySelectorAll<HTMLButtonElement>('[data-done]').forEach(
       (b) =>
         (b.onclick = async () => {
@@ -473,75 +468,61 @@ function draw() {
       }),
   );
   arrange(body);
-  needs.feedback = d.feedback.length;
-  needs.invites = d.invites.length;
-  drawNeeds();
+  todoChanged(true);
 }
 
-// ---------- the layout: what needs you and today on top, then the tabs ----------
+// ---------- the layout: To do and Coming up on top, then Club and Settings ----------
 
 const TABS = [
-  { id: 'metrics', label: 'Metrics' },
-  { id: 'agents', label: 'Agents' },
-  { id: 'courses', label: 'Courses' },
-  { id: 'members', label: 'Members' },
-  { id: 'tools', label: 'Tools' },
+  { id: 'club', label: 'Club' },
+  { id: 'settings', label: 'Settings' },
 ] as const;
-type Tab = (typeof TABS)[number]['id'];
-function showTab(t: Tab, scrollTo?: string) {
+type Tab = (typeof TABS)[number]['id'] | 'course';
+function showTab(t: Tab, open?: string) {
   document.querySelectorAll<HTMLElement>('.adm-pane').forEach((p) => (p.hidden = p.dataset.pane !== t));
   document.querySelectorAll<HTMLButtonElement>('#adm-tabs [data-tab]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === t)));
-  if (scrollTo) document.getElementById(scrollTo)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  // a course's page stands on its own: To do and Coming up step aside
+  for (const id of ['adm-todo-card', 'adm-coming', 'adm-tabs']) {
+    const el = document.getElementById(id);
+    if (el) el.hidden = t === 'course';
+  }
+  if (open) {
+    const d = document.getElementById(open) as HTMLDetailsElement | null;
+    if (d) {
+      d.open = true;
+      setTimeout(() => d.scrollIntoView({ behavior: 'smooth', block: 'start' }), 300);
+    }
+  }
 }
 
-// each tab has its own address, so the phone's Back button walks back through them
-const tabHash = (t: Tab, scrollTo?: string) => {
-  if (t === 'metrics') navigate('#/admin');
-  else navigate(`#/admin/${t}`);
-  if (scrollTo) setTimeout(() => document.getElementById(scrollTo)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 300);
-};
-
-function bindTabs(t: Tab) {
-  document.querySelectorAll<HTMLButtonElement>('#adm-tabs [data-tab]').forEach((b) => (b.onclick = () => tabHash(b.dataset.tab as Tab)));
-  showTab(t);
-  drawNeeds();
+function bindTabs(t: Tab, open?: string) {
+  document.querySelectorAll<HTMLButtonElement>('#adm-tabs [data-tab]').forEach((b) => (b.onclick = () => navigate(b.dataset.tab === 'club' ? '#/admin' : `#/admin/${b.dataset.tab}`)));
+  showTab(t, open);
 }
 
-// the sections draw() renders go to their tabs (replacing the last lot)
+// the sections draw() renders go to their places (replacing the last lot)
 function arrange(body: HTMLElement) {
   document.querySelectorAll('[data-moved]').forEach((x) => x.remove());
   for (const el of [...body.querySelectorAll<HTMLElement>('[data-goes]')]) {
     el.dataset.moved = '1';
-    (document.getElementById('adm-members-slot') ?? document.querySelector(`.adm-pane[data-pane="${el.dataset.goes}"]`))?.appendChild(el);
+    document.getElementById('adm-members-slot')?.appendChild(el);
   }
 }
 
-// "Waiting on you": only what's really yours to do. An agent that's stuck, feedback nobody has answered, friends put
-// up, members' holes to judge, next week with no course picked, and a new course that isn't on a week yet. Each a tap
-// to where it's dealt with. The Agents and Members tabs carry a count too.
-const needs = { agents: 0, feedback: 0, nominations: 0, holes: 0, invites: 0, unplayed: 0, nopick: 0, unplaced: 0 };
-export const setNeeds = (k: keyof typeof needs, n: number) => ((needs[k] = n), drawNeeds());
-function drawNeeds() {
-  const badge = (t: Tab, label: string, n: number) => {
-    const b = document.querySelector<HTMLButtonElement>(`#adm-tabs [data-tab="${t}"]`);
-    if (b) b.innerHTML = `${label}${n ? ` <span class="adm-badge">${n}</span>` : ''}`;
-  };
-  badge('agents', 'Agents', needs.agents);
-  badge('members', 'Members', needs.feedback + needs.nominations + needs.holes);
-  const home = document.getElementById('adm-needs');
-  if (!home) return;
-  const items: [number, string, () => void][] = [
-    [needs.agents, needs.agents === 1 ? 'agent needs you' : 'agents need you', () => tabHash('agents')],
-    [needs.feedback, needs.feedback === 1 ? 'piece of feedback to answer' : 'pieces of feedback to answer', () => tabHash('members', 'adm-feedback-card')],
-    [needs.nominations, needs.nominations === 1 ? 'friend put up for membership' : 'friends put up for membership', () => tabHash('members', 'adm-nominations')],
-    [needs.holes, needs.holes === 1 ? "member's hole to judge" : "members' holes to judge", () => tabHash('members', 'adm-holes')],
-    [needs.nopick, 'Next week has no course picked', () => tabHash('courses', 'jv-coming')],
-    [needs.unplaced, needs.unplaced === 1 ? 'new course not on a week' : 'new courses not on a week', () => tabHash('courses', 'jv-benchh')],
-  ];
-  const live = items.filter(([n]) => n > 0);
-  home.hidden = !live.length;
-  home.innerHTML = live.length ? `<span class="adm-needs-label">Waiting on you</span>${live.map(([n, label], i) => `<button data-need="${i}">${label.startsWith('Next week') ? '' : `<b>${n}</b> `}${label}</button>`).join('')}` : '';
-  home.querySelectorAll<HTMLButtonElement>('[data-need]').forEach((x) => (x.onclick = live[Number(x.dataset.need)][2]));
+// To do's count and its empty line, after any group redraws (an empty group hides itself: .td-list:empty)
+let loaded = 0;
+export function todoChanged(done = false) {
+  if (done) loaded++;
+  const card = document.getElementById('adm-todo-card');
+  if (!card) return;
+  const n = card.querySelectorAll('li.td').length;
+  const count = document.getElementById('td-count');
+  if (count) count.textContent = n ? String(n) : '';
+  const empty = document.getElementById('td-empty');
+  if (empty) {
+    empty.hidden = n > 0;
+    empty.textContent = loaded ? 'Nothing for you. The club is running itself.' : 'Loading…';
+  }
 }
 
 // a member's name, as a link to their card when the server sent who they are

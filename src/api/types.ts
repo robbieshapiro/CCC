@@ -357,6 +357,8 @@ export interface Api {
   courseRequests(session: Session): Promise<CourseRequest[]>;
   // what the scheduled agents did, newest first (the Committee only)
   agentNotes(session: Session): Promise<AgentNote[]>;
+  // an agent's note dealt with: it no longer needs you (it stays in the notes)
+  agentNoteDone(session: Session, id: number): Promise<void>;
   addCourseRequest(session: Session, course: string, hole: number | null, body: string): Promise<number>;
   courseRequestDone(session: Session, id: number, done: boolean): Promise<void>;
   periodHonors(session: Session, period: string): Promise<Honors>;

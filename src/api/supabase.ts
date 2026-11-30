@@ -156,6 +156,7 @@ export const supabaseApi: Api = {
   setCourseTweak: (s, course, hole, tweak) => rpc<void>('set_course_tweak', { p_token: s.token, p_course: course, p_hole: hole, p_tweak: tweak ?? {} }),
   courseRequests: (s) => rpc<CourseRequest[]>('course_requests_list', { p_token: s.token }),
   agentNotes: (s) => rpc<AgentNote[]>('agent_notes_list', { p_token: s.token }).catch(() => [] as AgentNote[]),
+  agentNoteDone: (s, id) => rpc<void>('agent_note_done', { p_token: s.token, p_id: id }),
   addCourseRequest: (s, course, hole, body) => rpc<number>('course_request_add', { p_token: s.token, p_course: course, p_hole: hole, p_body: body }),
   courseRequestDone: (s, id, done) => rpc<void>('course_request_done', { p_token: s.token, p_id: id, p_done: done }),
   courseSchedule: (s) => rpc<Record<string, string>>('course_schedule', { p_token: s.token }),

@@ -4508,6 +4508,16 @@ begin
 end $$;
 grant execute on function agent_notes_list(uuid) to anon;
 
+-- a note dealt with (Nov 30, Admin's To do: Done): it no longer needs Robbie; the note itself stays
+create or replace function agent_note_done(p_token uuid, p_id bigint) returns void
+language plpgsql security definer set search_path = public, extensions as $$
+declare me players := player_for(p_token);
+begin
+  if not is_committee(me) then raise exception 'Only the committee can do that.'; end if;
+  update agent_notes set needs_you = false where id = p_id;
+end $$;
+grant execute on function agent_note_done(uuid, bigint) to anon;
+
 -- Replays (Nov 18, src/replay.ts): the day's best shots, kept as the ball flew them so anyone can watch them from home.
 -- One row per person per kind per day, their best (score: higher is better: feet under 500 for Closest to the Pin, the
 -- yards for the long drive, the ball's points at the Target Range, how far under par on a card, 1000 for an ace). The
