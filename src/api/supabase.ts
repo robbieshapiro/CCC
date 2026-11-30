@@ -164,6 +164,7 @@ export const supabaseApi: Api = {
   startRound: (s, course, card, pars) => rpc<number | null>('start_round', card ? { p_token: s.token, p_course: course, p_card: true, ...(pars ? { p_pars: pars } : {}) } : { p_token: s.token, p_course: course }),
   // a database without daily cards yet reads as no cards
   cardToday: (s) => rpc<CardToday | null>('card_today', { p_token: s.token }).catch(() => null),
+  forfeitCard: (s, id) => rpc<void>('forfeit_card', { p_token: s.token, p_id: id }),
   cardProgress: (s, id, c) => rpc<void>('card_progress', { p_token: s.token, p_id: id, p_scores: c.scores, p_shots: c.shots, p_spots: c.spots, p_feats: c.feats }),
   roundProgress: (s, id, hole, finished) => rpc<void>('round_progress', { p_token: s.token, p_id: id, p_hole: hole, p_finished: finished }),
   adminTrend: (s) => rpc<TrendDay[]>('admin_trend', { p_token: s.token }),

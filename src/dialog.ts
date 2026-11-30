@@ -9,6 +9,7 @@ export type AskOpts = {
   ok?: string;
   cancel?: string;
   danger?: boolean; // the ok button in red, for something that can't be undone
+  alt?: string; // a third, quieter choice under the two (choose() only)
 };
 
 let open: (() => void) | null = null;
@@ -37,23 +38,31 @@ function sheet(inner: string, onKey: (e: KeyboardEvent) => void): HTMLElement {
 
 // Yes or no. Resolves true for the ok button, false for cancel, Escape or a tap outside.
 export function ask(o: AskOpts): Promise<boolean> {
+  return choose({ ...o, alt: undefined }).then((v) => v === 'ok');
+}
+
+// Yes, no, or the quieter third choice (o.alt) under them. Escape or a tap outside is 'no'.
+export function choose(o: AskOpts): Promise<'ok' | 'no' | 'alt'> {
   return new Promise((resolve) => {
-    const done = (v: boolean) => {
+    const done = (v: 'ok' | 'no' | 'alt') => {
       open?.();
       resolve(v);
     };
     const back = sheet(
       `<h2>${esc(o.title)}</h2>${o.body ? `<div class="dlg-body">${o.body}</div>` : ''}
-      <div class="dlg-btns"><button class="btn ghost" data-no>${esc(o.cancel ?? 'Cancel')}</button><button class="btn${o.danger ? ' danger' : ''}" data-yes>${esc(o.ok ?? 'OK')}</button></div>`,
+      <div class="dlg-btns"><button class="btn ghost" data-no>${esc(o.cancel ?? 'Cancel')}</button><button class="btn${o.danger ? ' danger' : ''}" data-yes>${esc(o.ok ?? 'OK')}</button></div>
+      ${o.alt ? `<button class="dlg-alt" data-alt>${esc(o.alt)}</button>` : ''}`,
       (e) => {
-        if (e.key === 'Escape') done(false);
-        if (e.key === 'Enter') done(true);
+        if (e.key === 'Escape') done('no');
+        if (e.key === 'Enter') done('ok');
       },
     );
-    back.onclick = (e) => e.target === back && done(false);
-    back.querySelector<HTMLButtonElement>('[data-no]')!.onclick = () => done(false);
+    back.onclick = (e) => e.target === back && done('no');
+    back.querySelector<HTMLButtonElement>('[data-no]')!.onclick = () => done('no');
+    const alt = back.querySelector<HTMLButtonElement>('[data-alt]');
+    if (alt) alt.onclick = () => done('alt');
     const yes = back.querySelector<HTMLButtonElement>('[data-yes]')!;
-    yes.onclick = () => done(true);
+    yes.onclick = () => done('ok');
     yes.focus();
   });
 }

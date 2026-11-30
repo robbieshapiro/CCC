@@ -24,7 +24,7 @@ import { hostChip, REGINALD } from '../host';
 import { myBest, toParLabel } from '../standings';
 import { refresh, requireSession } from '../state';
 import { esc, navigate, render } from '../ui';
-import { tell } from '../dialog';
+import { ask as confirm, tell } from '../dialog';
 import { openFeedback } from './feedback';
 import { joinPractice, leavePractice } from './practice';
 import { range, TARGETS } from '../golf3d/practice/range';
@@ -160,13 +160,13 @@ function practiceShare(course: Course, scores: number[], total: number, toPar: n
   return `⛳ Practised ${name}: ${total} (${toParLabel(toPar)})\n${course.holes.map((h, i) => sq(scores[i], h.par)).join('')}\n${dig}\n${location.origin}`;
 }
 
-// Both of today's cards are in: practise as much as you like. In the Committee's rehearsal, the same screen, with a way
+// All of today's cards are in: practise as much as you like. In the Committee's rehearsal, the same screen, with a way
 // to deal a fresh card and go again.
 function cardIn(snap: Snapshot, dry?: Course, at?: CardToday) {
   const away = at?.club ? elsewhereLine(at) : null;
   render(`<main class="narrow card-in">
     <p class="eyebrow">${esc((dry ?? courseFor(snap.month)).name)}${dry ? ' · rehearsal' : ''}</p>
-    <h1>${away ? away.head : "Both of today's cards are in"}</h1>
+    <h1>${away ? away.head : "All of today's cards are in"}</h1>
     ${hostChip(away ? 'Five cards a day, whichever clubs you play them in. Practice here is open, and nobody counts it.' : 'Five cards a day, and your best one is on the board. The course is open for practice until midnight. Nobody counts those.', 'dry')}
     ${away && !at!.done ? `<div class="summary-actions"><a class="btn" href="#/" data-go-club="${esc(at!.clubId ?? '')}">${away.go}</a></div>` : ''}
     <div class="summary-actions"><a class="btn" href="${dry ? `#/preview/${dry.id}` : '#/round/practice'}">Practice round</a><a class="btn ghost" href="${dry ? '#/admin' : '#/'}">${dry ? 'Back to the Committee Room' : 'Back to the club'}</a></div>
@@ -440,7 +440,37 @@ export async function round(snap: Snapshot, opts: { course?: Course; holes?: num
             body: `<p class="dlg-card">${esc(cardStatus(course, scores, here))}</p><p>Your card is saved. Come back and finish it <b>before midnight ET</b>, or this card is forfeited.</p>`,
             ok: 'Leave for now',
             cancel: 'Keep playing',
+            // give this card up and start the next (Nov 30, Marc): not on the rehearsal
+            alt: dry || cardId === null ? undefined : 'Forfeit this card',
           };
+  // a card that's going badly: forfeit it, and the next of the day's cards starts straight away (or home, if it was the
+  // last). It uses up a card and posts no score.
+  if (card && !dry)
+    game.quitAlt = async () => {
+      if (cardId === null) return;
+      const n = (today?.n ?? 0) + 1;
+      const of = today?.of ?? 0;
+      const last = !of || n >= of;
+      const sure = await confirm({
+        title: 'Forfeit this card?',
+        body: `<p class="dlg-card">${esc(cardStatus(course, scores, here))}</p><p>It won't count, and it uses up card ${n}${of ? ` of ${of}` : ''} today. ${last ? 'It was your last card today.' : `Card ${n + 1} starts straight away.`}</p>`,
+        ok: 'Forfeit',
+        cancel: 'Keep playing',
+        danger: true,
+      });
+      if (!sure || quit || !game) return;
+      try {
+        await api.forfeitCard(requireSession(), cardId);
+      } catch (e) {
+        void tell('Not just now', `<p>${esc((e as Error).message)}</p>`);
+        return;
+      }
+      quit = true;
+      store.remove(SHOTS_KEY);
+      store.remove(BALL_KEY);
+      closeRound();
+      navigate(last ? '#/' : '#/round');
+    };
   // the admin's preview can jump to any hole, or start the one they're on over
   let jump: ((i: number) => void) | null = null;
   if (preview && !opts.practice && !dry && !opts.classic) {
