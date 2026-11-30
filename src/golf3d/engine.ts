@@ -127,14 +127,15 @@ function nameTag(name: string, score: string) {
 
 // who brings drinks to a hole's tee: the cart, the late cart with the shots tray, or Reginald with his
 export type Visit = 'drinks' | 'shots' | 'reginald';
-// Different every round: the cart once, on any hole but the first; on a round of five or more a late cart with the
+// Different every round, never on the first two holes: the cart once; on a round of five or more a late cart with the
 // shots tray near the end; and about every other round Reginald walks out with his tray on a hole of his own.
 export function planVisits(n: number, r: () => number = Math.random): (Visit | undefined)[] {
   const plan: (Visit | undefined)[] = Array(n).fill(undefined);
-  if (n < 2) return plan;
-  const free = () => [...Array(n).keys()].filter((i) => i > 0 && !plan[i]);
+  // never on the 1st or 2nd tee (Nov 30, Robbie): the cooler is on the 1st, and the cart came too soon
+  if (n < 3) return plan;
+  const free = () => [...Array(n).keys()].filter((i) => i > 1 && !plan[i]);
   const pickFrom = (xs: number[]) => xs[Math.floor(r() * xs.length)];
-  const early = free().filter((i) => n < 5 || i < n - 2);
+  const early = free().filter((i) => n < 6 || i < n - 2);
   plan[pickFrom(early)] = 'drinks';
   if (n >= 5) {
     const late = free().filter((i) => i >= n - 2);
@@ -2857,11 +2858,18 @@ export class Course3D {
     hit.position.y = 1.2;
     hit.name = 'cooler-hit';
     g.add(hit);
+    // labelled, so it reads as something to tap (Nov 30, Robbie)
+    const tag = nameTag('Cooler', 'Tap for a drink');
+    tag.position.y = 4.2;
+    g.add(tag);
+    // just across the ball from the golfer, where the camera sees it whichever way you aim (it was on the golfer's
+    // side, hidden behind them unless you aimed right)
     const side = { x: Math.cos(this.aim), y: -Math.sin(this.aim) };
     const fwd = { x: Math.sin(this.aim), y: Math.cos(this.aim) };
-    const at = { x: this.pos.x - side.x * 6 + fwd.x * 3, y: this.pos.y - side.y * 6 + fwd.y * 3 };
+    const s = this.golfer.spec.hand === 'left' ? -1 : 1;
+    const at = { x: this.pos.x + s * side.x * 3.4 + fwd.x * 0.5, y: this.pos.y + s * side.y * 3.4 + fwd.y * 0.5 };
     g.position.copy(w3(at.x, at.y, heightAt(this.hole, at.x, at.y)));
-    g.rotation.y = -this.aim + 0.5;
+    g.rotation.y = -this.aim - s * 0.5;
     this.world!.root.add(g);
     this.cooler = g;
   }
@@ -3233,7 +3241,11 @@ export class Course3D {
       const off = Math.abs(Math.atan2(Math.sin(toCup - this.aim), Math.cos(toCup - this.aim)));
       // (Nov 23: and not on a dogleg off a high tee, Blue Ridge: within about 8 degrees, it was 23, which swung the view
       // from the fairway round into the corner trees)
-      if (ball.y - cupZ > 30 && off < 0.14) {
+      // (Nov 30: and only with the pin within 300 yd. Off the Bunny Hill's tee, 513 yd and 120 ft above the green, the
+      // pin was so far out that the view looked almost level from 24 ft up: the golfer, the ball and the cooler were
+      // all below the frame unless you aimed off the line)
+      const near = Math.hypot(this.hole.cup.x - this.pos.x, this.hole.cup.y - this.pos.y) * SCALE <= 900;
+      if (ball.y - cupZ > 30 && off < 0.14 && near) {
         if (ball.y - cupZ > 100) {
           // a skyscraper tee (the River): high behind the golfer, looking steeply down the drop, so the golfer is at the
           // foot of the frame and the hole, the water and the pin far below fill the rest
