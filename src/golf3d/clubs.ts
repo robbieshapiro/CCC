@@ -43,6 +43,10 @@ export const TOUR_BAG: ClubId[] = ['driver', 'wood', 'iron', 'wedge', 'chip', 'p
 export const bagFor = (tour: boolean) => (tour ? TOUR_BAG : BAG);
 // the Powder Bowl's bag (Nov 24): the iron split into a long and a short one
 export const SPLIT_BAG: ClubId[] = ['driver', 'wood', 'longiron', 'shortiron', 'wedge', 'chip', 'putter'];
+// The Powder Bowl's swing (Nov 24): the split irons, a meter a quarter slower, and the redrawn meter. From Nov 30 the
+// club's other games swing this way too (the Daily Shot, the Ace Pot, the range, the bar's holes, the duel, the
+// playoff: Robbie), through the engine's `swing`; the weekly courses keep their own.
+export const CLUB_SWING: { bag: ClubId[]; meterPace: number; meterLook: 'clear' } = { bag: SPLIT_BAG, meterPace: 0.75, meterLook: 'clear' };
 // a hole's own bag if it has one, else the course's
 export const bagOf = (h: { tour?: boolean; bag?: ClubId[] }) => h.bag ?? bagFor(!!h.tour);
 export const isIron = (c: ClubId) => c === 'iron' || c === 'longiron' || c === 'shortiron';

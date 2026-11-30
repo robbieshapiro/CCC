@@ -11,7 +11,7 @@ import { CartGirl, type Visitor } from './cartgirl';
 import { ReginaldTray } from './reginaldtray';
 import { conditionsFor, gusted, tempestOn, WIND_PER_MPH, withPin, type Conditions } from './conditions';
 import { SNOW_LOOK } from './snowfall';
-import { bagFor, carryOf, CLUBS, drinksOn, ironIn, isIron, SCALE, type ClubId, type Drink } from './clubs';
+import { bagFor, carryOf, CLUB_SWING, CLUBS, drinksOn, ironIn, isIron, SCALE, type ClubId, type Drink } from './clubs';
 import { MAGNET_FT } from '../powerups';
 import { pour } from './drinks';
 import { Golfer, HANK_SPEC, reactionFor, type GolferSpec, type Reaction } from './golfer';
@@ -486,6 +486,9 @@ export class Course3D {
   // The range or the short game area. Plays like a hole that never ends: leave when you're done.
   practiceArea(hole: Hole, drill: Omit<Drill, 'at'>) {
     this.clearHold();
+    // the range, the short game, the Daily Shot, the Ace Pot, the targets, the long drive and the playoff's shot all
+    // swing the club's way (Nov 30)
+    this.clubSwing ??= CLUB_SWING;
     this.drill = { ...drill, at: 0 };
     void this.play(hole, 1, { strokes: 0, par: 0 }, { of: 1 });
   }
@@ -1821,8 +1824,18 @@ export class Course3D {
   // the clubs in the bag: tour courses and the practice facility carry the wood as well
   private get bag() {
     // a hole's own bag first (the Powder Bowl splits the iron)
-    const bag = this.hole.bag ?? bagFor(!!this.hole.tour || !!this.drill);
+    const bag = this.hole.bag ?? this.clubSwing?.bag ?? bagFor(!!this.hole.tour || !!this.drill);
     return this.mods.noWoods ? bag.filter((c) => c !== 'driver' && c !== 'wood') : bag;
+  }
+
+  // the clubs and meter for a hole that doesn't set its own (the weekly courses do, or keep the old ones): the club's
+  // swing in its games (CLUB_SWING, set by practiceArea and the games that play holes), else none
+  clubSwing: { bag?: ClubId[]; meterPace?: number; meterLook?: 'clear' | 'plain' } | null = null;
+  private get pace() {
+    return this.hole.meterPace ?? this.clubSwing?.meterPace ?? 1;
+  }
+  private get clearMeter() {
+    return (this.hole.meterLook ?? this.clubSwing?.meterLook) === 'clear';
   }
 
   // the swing meter: the vertical one on tour courses, or wherever it's asked for (the members' own holes play the
@@ -1892,7 +1905,7 @@ export class Course3D {
     m.classList.remove('accuracy', 'over');
     m.classList.toggle('vertical', this.style() === 'vertical');
     // the redrawn meter (the Powder Bowl, Nov 24): taller, a mark at 100%, a brighter strike zone, the % after the strike
-    m.classList.toggle('clear', this.hole.meterLook === 'clear');
+    m.classList.toggle('clear', this.clearMeter);
     // (the wedge and chip read on a stretched scale: the 100% mark moves for them, see markFull)
     m.classList.toggle('stretched', stretched(this.club));
     this.markFull();
@@ -1937,7 +1950,7 @@ export class Course3D {
     const miss = m.x - IMPACT;
     const error = accuracyError(miss, m.half);
     const box = this.overlay.querySelector('[data-swing]') as HTMLElement;
-    if (this.hole.meterLook === 'clear') this.showResult(box, m.p, error === 0);
+    if (this.clearMeter) this.showResult(box, m.p, error === 0);
     else box.hidden = true;
     const off = Math.round((m.p - this.power) * 100);
     const power = `${Math.round(m.p * 100)}%${Math.abs(off) >= 4 ? (off > 0 ? ' · long' : ' · short') : ''}`;
@@ -3277,15 +3290,15 @@ export class Course3D {
         const fire = !!this.drink && drinksOn(this.hole?.id ?? '')[this.drink.kind].boost > 1 && m.p > 1;
         // the chipper and the wedge climb their stretched scale at a steady pace (see meterPos); the rest fill by power
         if (stretched(this.club)) {
-          m.d = Math.min(OVERSWING, m.d + stretchRate(this.club) * m.speed * (fire ? 0.45 : 1) * (this.hole.meterPace ?? 1) * dt);
+          m.d = Math.min(OVERSWING, m.d + stretchRate(this.club) * m.speed * (fire ? 0.45 : 1) * this.pace * dt);
           m.p = m.d >= OVERSWING ? OVERSWING : fromMeter(this.club, m.d);
-        } else m.p = Math.min(OVERSWING, m.p + powerSpeed(this.club, m.p) * m.speed * (fire ? 0.45 : 1) * (this.hole.meterPace ?? 1) * dt);
+        } else m.p = Math.min(OVERSWING, m.p + powerSpeed(this.club, m.p) * m.speed * (fire ? 0.45 : 1) * this.pace * dt);
         m.x = barX(this.meterAt(m.p));
         // (the clear meter shows no number while it fills, Nov 24: the overswing just lights up as you swing into it)
-        if (this.hole.meterLook === 'clear') (this.overlay.querySelector('[data-swing]') as HTMLElement).classList.toggle('over', m.p > 1);
+        if (this.clearMeter) (this.overlay.querySelector('[data-swing]') as HTMLElement).classList.toggle('over', m.p > 1);
         if (m.p >= OVERSWING) this.tapSwing();
       } else {
-        m.x -= m.speed * (this.hole.meterPace ?? 1) * dt;
+        m.x -= m.speed * this.pace * dt;
         // gone right past the impact point: a full hook
         if (m.x < IMPACT - m.half - 0.15) {
           m.x = IMPACT - m.half - 0.15;
