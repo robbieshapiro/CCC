@@ -58,29 +58,25 @@ export function cardTile(state: TileState, course: Course, t: CardToday | null, 
   return `<a class="btn big" href="${links.play}" data-card-note>Play today's card</a><p class="fine card-line">Five cards a day. Your best one counts. <a href="${links.practice}">Practise first</a></p>`;
 }
 
+const spell = (n: number) => (['One card', 'Two cards', 'Three cards', 'Four cards', 'Five cards', 'Six cards', 'Seven cards'][n - 1] ?? `${n} cards`);
+
 // The note before a fresh card: two choices that look nothing alike, so nobody starts the real thing by mistake.
 export function cardNote(): Promise<'card' | 'practice' | null> {
   return new Promise((resolve) => {
     const back = document.createElement('div');
     back.className = 'dlg-back';
     back.innerHTML = `<div class="dlg card-note" role="dialog" aria-modal="true" aria-labelledby="cn-h">
-      <p class="eyebrow">Before you tee off</p>
-      <h2 id="cn-h">How today's card works</h2>
+      <h2 id="cn-h">Card or practice?</h2>
       <button class="cn-opt cn-card" data-pick="card">
         <span class="cn-tag">Counts</span>
         <b>Play today's card</b>
-        <ul>
-          <li>Three cards a day. The best one goes on the board and the Open.</li>
-          <li>Each locks at its first swing. No restarts.</li>
-          <li>Leave mid-round and it's saved on the hole you're on.</li>
-          <li>Finish it before midnight ET, or that card is forfeited.</li>
-        </ul>
-        <span class="cn-go">Tee off for real →</span>
+        <p>${spell(CARDS_A_DAY)} a day. Your best one counts.</p>
+        <span class="cn-go">Tee off →</span>
       </button>
       <button class="cn-opt cn-practice" data-pick="practice">
         <span class="cn-tag">Doesn't count</span>
-        <b>Practise the course</b>
-        <p>Play it as often as you like, in today's wind and pins. Nothing is kept, and your cards are still waiting after.</p>
+        <b>Practise</b>
+        <p>As often as you like.</p>
         <span class="cn-go">Practise →</span>
       </button>
       <button class="link cn-cancel" data-pick="">Not now</button>
