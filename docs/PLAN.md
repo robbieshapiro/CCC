@@ -22,7 +22,7 @@ Last updated Nov 30, 2026 (the old Ace Pot game deleted. Before that, the Powder
 
 | PR | What |
 |---|---|
-| #PR | The old Ace Pot game deleted (Robbie). It had been part of the Daily Shot since Nov 20 and nothing linked to it; its server call only said so. Gone: its screen and summary, `aceSwing` in the Api, `ace_swing()` in the database, its how-to card, its Admin > Bar switch and its bar colours. Kept: the pot itself (`ace_pot`, `ace_swings`, `ace_state`), which the Daily Shot plays for, and `aceShot`, so the two aces hit in the old game (Nov 19 and 20) still replay on their own hole. Old `#/bar/ace` links still go to the Daily Shot. |
+| #441 | The old Ace Pot game deleted (Robbie). It had been part of the Daily Shot since Nov 20 and nothing linked to it; its server call only said so. Gone: its screen and summary, `aceSwing` in the Api, `ace_swing()` in the database, its how-to card, its Admin > Bar switch and its bar colours. Kept: the pot itself (`ace_pot`, `ace_swings`, `ace_state`), which the Daily Shot plays for, and `aceShot`, so the two aces hit in the old game (Nov 19 and 20) still replay on their own hole. Old `#/bar/ace` links still go to the Daily Shot. |
 | #440 | The Powder Bowl's swing in every game (Robbie): the slower, redrawn meter and the long and short irons (`CLUB_SWING`) on the range, the short game, the targets, the long drive, the bar's holes (the members' holes, the Midway), the duel and the Design Desk's test round, through the engine's `clubSwing`. The weekly courses keep their own. The Daily Shot gets it from Tue Dec 1, with longer holes (122 to 130, 134 to 142, 168 to 180 yd) so it plays as hard as before: the short iron alone took the median miss from 46 ft to 32 and aces from 1 in 200 shots to 1 in 80. Sim after: 46 ft, 1 in 233 (before: 46 ft, 1 in 203). Each Daily Shot hole now carries its day's swing, so days before keep the old one. |
 | #439 | The note before a fresh card, cut down (Robbie: everyone knows how it works now): "Card or practice?", with "Five cards a day. Your best one counts." under the card and "As often as you like." under practice. It still said three cards a day; so did the Clubhouse's how-it-works line. |
 | #437 | Forfeit a card (Marc): Leave on a card, after the first swing, now offers "Forfeit this card" under the two buttons. It asks once more ("uses up card 2 of 5"), then the card is over, posts no score, counts as one of the day's cards, and the next card starts straight away (home, if it was the last). `forfeit_card()`, `round_starts.forfeited_at`, and `cards_today()` counts forfeits. The Steward's read splits forfeits from finished cards. The card-in screen says "All of today's cards are in" (it still said "Both"). |
@@ -339,7 +339,7 @@ Last updated Nov 30, 2026 (the old Ace Pot game deleted. Before that, the Powder
 
 ## Setup status
 
-- [ ] #PR's `drop function ace_swing` applied live
+- [ ] #441's `drop function ace_swing` applied live
 - [x] #437's `forfeit_card()`, `round_starts.forfeited_at` and the new `cards_today()` applied live (Nov 30, checked: column there, anon can call it, cards_today counts forfeits)
 - [x] #431's `cards_a_day()` (five) applied live (Nov 28, checked: 5 a day)
 
