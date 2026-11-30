@@ -4,7 +4,6 @@ import type { AdminKpis } from '../api/types';
 import { periodName } from '../day';
 import { requireSession } from '../state';
 import { esc } from '../ui';
-import { setNeeds } from './admin';
 
 export const chartSections = () => `<section class="adm-card adm-charts" id="adm-charts" hidden></section>`;
 
@@ -22,13 +21,12 @@ function drawCharts(k: AdminKpis) {
   if (!el) return;
   el.innerHTML = weeks(k);
   el.hidden = !el.innerHTML;
-  // players per day sits open in the Pulse
+  // players per day, first under Charts
   const day = document.getElementById('jv-pulse-chart');
   if (day) {
     day.hidden = false;
     day.innerHTML = perDay(k);
   }
-  setNeeds('unplayed', k.neverPlayed14.length);
 }
 
 // the last 14 days: who played a round, and who only came in, stacked

@@ -82,8 +82,9 @@ const message = (n: Nominated) =>
 // sms:<number>?&body= works on both iPhone and Android
 const smsHref = (n: Nominated) => `sms:${n.phone}?&body=${encodeURIComponent(message(n))}`;
 
+// on the Committee Room's To do, a group of its own (never mixed in with feedback)
 export function nominationsSection() {
-  return `<section class="adm-card" id="adm-nominations" hidden><h2>Put up for membership <small id="adm-nom-count"></small></h2><div id="adm-nom-body"></div></section>`;
+  return `<ul class="td-list" id="todo-noms"></ul>`;
 }
 
 let data: AdminNominations | null = null;
@@ -101,28 +102,23 @@ export async function loadNominations(o: { many: boolean; count: (n: number) => 
   drawNominations();
 }
 
+// each one a To do line: who, who put them up, their number, and Invite or Decline. Invite makes their invitation and
+// a text to send from your phone (the number is wiped once you decide); that text stays on the list until you leave.
+const todoLine = (icon: string, title: string, sub: string, body: string, acts: string) =>
+  `<li class="td"><span class="td-ico" aria-hidden="true">${icon}</span><div class="td-main"><b>${title}</b><small>${sub}</small>${body ? `<p>${body}</p>` : ''}<div class="td-acts">${acts}</div></div></li>`;
 function drawNominations() {
-  const card = document.getElementById('adm-nominations');
-  const body = document.getElementById('adm-nom-body');
-  if (!card || !body || !data) return;
+  const body = document.getElementById('todo-noms');
+  if (!body || !data) return;
   const d = data;
+  const club = (c: string) => (many ? `${esc(c)} · ` : '');
+  const sent = [...made.entries()].map(([id, n]) =>
+    todoLine('💬', `Text ${esc(n.name)} their invitation`, `invitation made · ${esc(showPhone(n.phone))}`, '', `<a class="btn small" href="${esc(smsHref(n))}">💬 Text ${esc(n.name)}</a><button class="link" data-copy-text="${id}">Copy text</button>`),
+  );
+  const waiting = d.pending.map((n) =>
+    todoLine('🙋', `${esc(n.name)}, put up for membership`, `${club(n.club)}by ${n.from ? who(n.from, n.fromId) : 'a member'} · ${ago(n.createdAt)} · ${esc(showPhone(n.phone))}`, '', `<button class="btn small" data-nom-yes="${n.id}">Invite</button><button class="link" data-nom-no="${n.id}" data-name="${esc(n.name)}">Decline</button>`),
+  );
+  body.innerHTML = [...sent, ...waiting].join('');
   onCount(d.pending.length);
-  card.hidden = !d.pending.length && !d.joined.length && !made.size;
-  document.getElementById('adm-nom-count')!.textContent = d.pending.length ? String(d.pending.length) : '';
-  const chip = (club: string) => (many ? `<span class="adm-club">${esc(club)}</span>` : '');
-  const sent = [...made.entries()].map(
-    ([id, n]) => `<li class="fresh"><div><b>${esc(n.name)}</b> <small>invitation made</small><p>${esc(showPhone(n.phone))}</p></div>
-      <span class="adm-acts"><a class="btn small" href="${esc(smsHref(n))}">💬 Text ${esc(n.name)}</a><button class="link" data-copy-text="${id}">Copy text</button></span></li>`,
-  );
-  const waiting = d.pending.map(
-    (n) => `<li><div>${chip(n.club)}<b>${esc(n.name)}</b> <small>put up by ${n.from ? who(n.from, n.fromId) : 'a member'} · ${ago(n.createdAt)}</small><p>${esc(showPhone(n.phone))}</p></div>
-      <span class="adm-acts"><button class="btn small" data-nom-yes="${n.id}">Invite</button><button class="link" data-nom-no="${n.id}" data-name="${esc(n.name)}">Decline</button></span></li>`,
-  );
-  const joined = d.joined.map((j) => `<li><div>${chip(j.club)}${who(j.name, j.id)} <small>joined ${ago(j.at)}, put up by ${j.from ? who(j.from, j.fromId) : 'a member'}</small></div></li>`);
-  body.innerHTML = `
-    ${sent.length || waiting.length ? `<ul class="adm-list">${sent.join('')}${waiting.join('')}</ul>` : ''}
-    ${waiting.length ? '<p class="fine">Invite makes their invitation and a text to send from your phone. The number is wiped once you decide.</p>' : ''}
-    ${joined.length ? `<h3 class="adm-sub">Joined lately</h3><ul class="adm-list">${joined.join('')}</ul>` : ''}`;
   body.querySelectorAll<HTMLButtonElement>('[data-nom-yes], [data-nom-no]').forEach(
     (b) =>
       (b.onclick = async () => {

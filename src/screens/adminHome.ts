@@ -1,7 +1,9 @@
-// The Committee Room's Metrics, Agents and Courses tabs. Metrics: the headline strip and players per day (the rest
-// is in adminKpis.ts). Agents: each agent's latest note, anything that needs you first, older ones folded. Courses:
-// every week's tile (this week, the weeks ahead, the weeks gone by, the bench), and each course's page: put it on a
-// week, play it, how it plays, ask the Architect, and the hand dials, folded.
+// The Committee Room's course and agent side (Nov 30, Robbie: one punch list, scheduling much simpler).
+//   To do: an agent that needs you (Done), a new course on no week (Play, Put on a week, Shelve), and a new course about
+//   to go live on its own (Play, Looks good, Swap). The agents schedule; Robbie only vetoes.
+//   Coming up: the next four weeks, one line each, with Swap (a short sheet of sensible picks).
+//   Club tab: the headline numbers; under More, each agent's latest note and every course.
+//   A course's own page (#/admin/course/<id>): put it on a week, play it, how it plays, ask the Architect, the dials.
 import { api } from '../api';
 import type { AdminKpis, AgentNote, CoursePlanner, CourseRequest, HoleReport, Snapshot } from '../api/types';
 import { planCanvas } from '../designer/plan';
@@ -17,9 +19,9 @@ import { refresh, requireSession } from '../state';
 import { store } from '../storage';
 import { esc, navigate } from '../ui';
 import { setNight } from './previewControls';
-import { setNeeds } from './admin';
+import { ago } from './activity';
+import { todoChanged } from './admin';
 
-const AHEAD = 6;
 const FIRST_WEEK = '2026-11-01';
 const BACK = 4;
 const short = (c: Course) => c.name.replace(/ Course$/, '');
@@ -52,14 +54,19 @@ let snap0: Snapshot | null = null;
 let view: string | null = null; // a course id when one is open
 
 // Metrics: the headline numbers, every club together, and players a day
-export const metricsSections = () => `<section class="jv-pulse" id="jv-pulse">
-    <div id="jv-pulse-top"></div>
-    <div class="adm-card adm-charts" id="jv-pulse-chart" hidden></div>
-  </section>`;
-// Agents: each agent's latest note
+export const metricsSections = () => `<section class="jv-pulse" id="jv-pulse"><div id="jv-pulse-top"></div></section>`;
+// each agent's latest note (Club > More)
 export const agentsSections = () => `<div id="jv-agents"><p class="muted">Loading…</p></div>`;
-// Courses: every week's tile, and a course's own page
+// every course (Club > More)
 export const coursesSections = () => `<div id="jv-home"><p class="muted">Loading…</p></div>`;
+// a course's own page (its own pane)
+export const courseSection = () => `<div id="jv-course"></div>`;
+// the next four weeks, under To do
+export const comingSection = () => `<section class="adm-card cu" id="adm-coming"><h2>Coming up</h2><ol class="cu-list" id="cu-list"><li class="muted">Loading…</li></ol></section>`;
+
+// one line on the To do list: what it is, and its buttons right there
+export const todoItem = (icon: string, title: string, sub: string, body: string, acts: string, cls = '') =>
+  `<li class="td${cls ? ` ${cls}` : ''}"><span class="td-ico" aria-hidden="true">${icon}</span><div class="td-main"><b>${title}</b>${sub ? `<small>${sub}</small>` : ''}${body ? `<p>${body}</p>` : ''}<div class="td-acts">${acts}</div></div></li>`;
 
 export async function loadHome(snap: Snapshot, course?: string) {
   snap0 = snap;
@@ -98,9 +105,170 @@ function draw() {
   const agents = document.getElementById('jv-agents');
   if (agents) agents.innerHTML = agentsBox();
   pulse();
-  el.innerHTML = c ? detail(snap0, c) : home(snap0);
+  el.innerHTML = home(snap0);
   bind(el, snap0);
-  courseNeeds(snap0);
+  const one = document.getElementById('jv-course');
+  if (one) {
+    one.innerHTML = c ? detail(snap0, c) : '';
+    if (c) bind(one, snap0);
+  }
+  drawTodo(snap0);
+}
+
+// ---- To do and Coming up ----
+
+const SHELF = 'ccc-shelved';
+const shelved = (): string[] => {
+  try {
+    return JSON.parse(store.get(SHELF) ?? '[]') as string[];
+  } catch {
+    return [];
+  }
+};
+const okKey = (w: string, id: string) => `ccc-ok-${w}-${id}`;
+const prevOf = (w: string) => courseFor(periodOf(addDays(w, -1)));
+// the first week ahead that would only carry on the course before it (nothing new there): where a new course goes
+const freeWeek = (weeks: string[]) => weeks.find((w) => !scheduleOf()[w] && courseFor(w).id === prevOf(w).id) ?? weeks.find((w) => !scheduleOf()[w]) ?? weeks[0];
+
+async function saveWeek(week: string, course: string | null) {
+  try {
+    await api.setCourseSchedule(requireSession(), week, course);
+    await refresh();
+  } catch (e) {
+    void tell("That didn't save", `<p>${esc((e as Error).message)}</p>`);
+  }
+  const y = scrollY;
+  draw();
+  scrollTo({ top: y });
+}
+
+function drawTodo(snap: Snapshot) {
+  const weeks = aheadOf(snap);
+  // the agents: the latest note from each, when it needs you
+  const ag = document.getElementById('todo-agents');
+  if (ag) {
+    const latest = new Map<string, AgentNote>();
+    for (const n of [...(data.notes ?? [])].sort((a, b) => b.at.localeCompare(a.at))) if (!latest.has(n.agent)) latest.set(n.agent, n);
+    const need = [...latest.values()].filter((n) => n.needsYou);
+    ag.innerHTML = need
+      .map((n) => {
+        const preview = n.link?.match(/^#\/preview\/([a-z0-9-]+)$/);
+        const open = !n.link ? '' : preview ? (courseById(preview[1]) ? `<a class="btn small" href="${esc(n.link)}">▶ Play it</a>` : '') : n.link.startsWith('#/') ? `<a class="btn small" href="${esc(n.link)}">Open</a>` : `<a class="btn small ghost" href="${esc(n.link)}" target="_blank" rel="noopener">See it</a>`;
+        return todoItem(AGENT_ICON[n.agent] ?? '🤖', esc(n.title), `${esc(n.agent)} · ${ago(n.at)}`, n.body ? esc(n.body) : '', `${open}<button class="btn small ghost" data-note-done="${n.id}">Done</button>`, 'td-clamp');
+      })
+      .join('');
+    ag.querySelectorAll<HTMLButtonElement>('[data-note-done]').forEach(
+      (b) =>
+        (b.onclick = async () => {
+          b.disabled = true;
+          try {
+            await api.agentNoteDone(requireSession(), Number(b.dataset.noteDone));
+            data.notes = data.notes.map((n) => (n.id === Number(b.dataset.noteDone) ? { ...n, needsYou: false } : n));
+            draw();
+          } catch (e) {
+            b.disabled = false;
+            void tell("That didn't save", `<p>${esc((e as Error).message)}</p>`);
+          }
+        }),
+    );
+  }
+  // the courses: a new one on no week, and one about to go live on its own
+  const co = document.getElementById('todo-courses');
+  if (co) {
+    const shelf = shelved();
+    const ready = tourCourses().filter((c) => c.draft && !c.lab && !shelf.includes(c.id) && !weeks.some((w) => courseFor(w).id === c.id));
+    const free = freeWeek(weeks);
+    const soon = weeks.slice(0, 2).filter((w) => {
+      const c = courseFor(w);
+      // only what the agents put there: a week Robbie picked himself needs no OK
+      return !scheduleOf()[w] && c.id !== prevOf(w).id && !store.get(okKey(w, c.id));
+    });
+    co.innerHTML = [
+      ...ready.map((c) =>
+        todoItem(
+          artOf(c).emoji,
+          `${esc(short(c))} is ready`,
+          `${c.holes.length} holes · par ${c.par} · on no week yet`,
+          '',
+          `<a class="btn small" href="#/preview/${c.id}">▶ Play it</a><button class="btn small" data-put="${c.id}" data-week="${free}">Put on ${esc(dates(free))}</button><button class="link" data-shelve="${c.id}">Shelve</button>`,
+        ),
+      ),
+      ...soon.map((w) => {
+        const c = courseFor(w);
+        return todoItem(
+          artOf(c).emoji,
+          `${esc(short(c))} starts ${esc(dates(w))}`,
+          `${c.holes.length} holes · par ${c.par} · goes live on its own`,
+          '',
+          `<a class="btn small" href="#/preview/${c.id}">▶ Play it</a><button class="btn small ghost" data-ok="${w}" data-course="${c.id}">Looks good</button><button class="link" data-swap="${w}">Swap</button>`,
+        );
+      }),
+    ].join('');
+    co.querySelectorAll<HTMLButtonElement>('[data-put]').forEach((b) => (b.onclick = () => void saveWeek(b.dataset.week!, b.dataset.put!)));
+    co.querySelectorAll<HTMLButtonElement>('[data-shelve]').forEach(
+      (b) =>
+        (b.onclick = () => {
+          store.set(SHELF, JSON.stringify([...shelved(), b.dataset.shelve!]));
+          draw();
+        }),
+    );
+    co.querySelectorAll<HTMLButtonElement>('[data-ok]').forEach(
+      (b) =>
+        (b.onclick = () => {
+          store.set(okKey(b.dataset.ok!, b.dataset.course!), '1');
+          draw();
+        }),
+    );
+    co.querySelectorAll<HTMLButtonElement>('[data-swap]').forEach((b) => (b.onclick = () => swapSheet(b.dataset.swap!)));
+  }
+  // the next four weeks
+  const cu = document.getElementById('cu-list');
+  if (cu) {
+    cu.innerHTML = [snap.month, ...weeks.slice(0, 3)]
+      .map((w, i) => {
+        const c = courseFor(w);
+        const pick = scheduleOf()[w];
+        const carry = i > 0 && !pick && c.id === prevOf(w).id;
+        const tag = i === 0 ? '<i class="ok">Now</i>' : pick ? '<i>Your pick</i>' : carry ? '<i class="dim">Carries on</i>' : '<i class="ok">New</i>';
+        return `<li class="${carry ? 'carry' : ''}"><span class="cu-wk">${esc(i === 0 ? 'This week' : dates(w))}</span><button class="cu-course" data-open="${c.id}"><span>${artOf(c).emoji} ${esc(short(c).replace(/^The /, ''))}</span>${tag}</button>${i === 0 ? '<span></span>' : `<button class="btn small ghost" data-swap="${w}">Swap</button>`}</li>`;
+      })
+      .join('');
+    cu.querySelectorAll<HTMLElement>('[data-open]').forEach((b) => (b.onclick = () => navigate(`#/admin/course/${b.dataset.open}`)));
+    cu.querySelectorAll<HTMLButtonElement>('[data-swap]').forEach((b) => (b.onclick = () => swapSheet(b.dataset.swap!)));
+  }
+  todoChanged();
+}
+
+// Swap a week's course: the few that make sense (the new ones first, carrying on), the rest folded
+function swapSheet(w: string) {
+  const now = courseFor(w);
+  const pick = scheduleOf()[w];
+  const prev = prevOf(w);
+  const opt = (id: string | null, label: string, sub: string) => `<button class="sw-opt${(id ?? '') === (pick ?? '') && (id ? id === now.id : true) ? ' on' : ''}" data-to="${id ?? ''}"><b>${label}</b><small>${sub}</small></button>`;
+  const drafts = tourCourses().filter((c) => c.draft && !c.lab && c.id !== now.id);
+  const others = tourCourses().filter((c) => !c.draft && !c.lab && c.id !== now.id && c.id !== prev.id);
+  const back = document.createElement('div');
+  back.className = 'dlg-back';
+  back.innerHTML = `<div class="dlg sw" role="dialog" aria-modal="true"><h2>${esc(dates(w))}</h2><p class="muted">Now: ${artOf(now).emoji} ${esc(short(now))}</p>
+    <div class="sw-list">
+      ${pick ? opt(null, 'As planned', 'Take your pick off: the calendar decides') : ''}
+      ${prev.id !== now.id ? opt(prev.id, `${artOf(prev).emoji} Carry on with ${esc(short(prev))}`, 'Another week of the one before') : ''}
+      ${drafts.map((c) => opt(c.id, `${artOf(c).emoji} ${esc(short(c))}`, `New · ${c.holes.length} holes · par ${c.par}`)).join('')}
+    </div>
+    ${others.length ? `<details class="sw-more"><summary>Older courses</summary><div class="sw-list">${others.map((c) => opt(c.id, `${artOf(c).emoji} ${esc(short(c))}`, `${c.holes.length} holes · par ${c.par}`)).join('')}</div></details>` : ''}
+    <div class="dlg-btns"><button class="btn ghost" data-no>Cancel</button></div></div>`;
+  document.body.appendChild(back);
+  requestAnimationFrame(() => back.classList.add('in'));
+  const close = () => back.remove();
+  back.onclick = (e) => e.target === back && close();
+  back.querySelector<HTMLButtonElement>('[data-no]')!.onclick = close;
+  back.querySelectorAll<HTMLButtonElement>('[data-to]').forEach(
+    (b) =>
+      (b.onclick = () => {
+        close();
+        void saveWeek(w, b.dataset.to || null);
+      }),
+  );
 }
 
 // From the agents: the Architect, the Greenkeeper and the Steward, one card each with its latest note, the ones that
@@ -113,8 +281,7 @@ function agentsBox() {
   const latest = new Map<string, AgentNote>();
   for (const n of all) if (!latest.has(n.agent)) latest.set(n.agent, n);
   const names = [...new Set([...AGENTS, ...latest.keys()])];
-  const cards = names.map((a) => ({ a, n: latest.get(a) })).sort((x, y) => Number(!!y.n?.needsYou) - Number(!!x.n?.needsYou));
-  setNeeds('agents', cards.filter((c) => c.n?.needsYou).length);
+  const cards = names.map((a) => ({ a, n: latest.get(a) }));
   const when = (iso: string) => new Date(iso).toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' });
   const go = (n: AgentNote) => {
     if (!n.link) return '';
@@ -141,16 +308,6 @@ function agentsBox() {
         : ''
     }
   </section>`;
-}
-
-// what's waiting on the course side: next week with nothing picked (it would carry on), and new courses on no week
-function courseNeeds(snap: Snapshot) {
-  const nw = nextStart(snap.month);
-  const ahead: string[] = [];
-  let w = snap.month;
-  for (let i = 0; i < AHEAD; i++) ahead.push((w = nextStart(w)));
-  setNeeds('nopick', !scheduleOf()[nw] && courseFor(nw).id === courseFor(snap.month).id ? 1 : 0);
-  setNeeds('unplaced', tourCourses().filter((c) => c.draft && !ahead.some((x) => courseFor(x).id === c.id)).length);
 }
 
 // the headline numbers, every club together: today against the same day last week, this week, who came back
@@ -196,8 +353,6 @@ function home(snap: Snapshot): string {
       <span class="jv-open">Open ›</span>
     </button>
 
-    <h2 class="jv-h" id="jv-coming">The weeks ahead <small>pick a course on any week</small></h2>
-    ${calendar(snap)}
 
     ${
       back.length
@@ -215,7 +370,6 @@ function home(snap: Snapshot): string {
     ${courseList(snap)}`;
 }
 
-// the next weeks, one row each: the dates, the course, why it's there, and a picker to change it there and then
 const WEEKS = 8;
 const aheadOf = (snap: Snapshot, n = WEEKS) => {
   const out: string[] = [];
@@ -228,32 +382,6 @@ const dates = (w: string) => {
   const end = f(addDays(nextStart(w), -1));
   return `${f(w)} to ${end.slice(0, 3) === f(w).slice(0, 3) ? end.slice(4) : end}`;
 };
-function calendar(snap: Snapshot): string {
-  const weeks = aheadOf(snap);
-  const all = tourCourses();
-  return `<ol class="jv-cal">${weeks
-    .map((w) => {
-      const c = courseFor(w);
-      const pick = scheduleOf()[w];
-      const prev = courseFor(periodOf(addDays(w, -1)));
-      const carry = !pick && prev.id === c.id;
-      const chip = pick ? '<i class="ok">Picked</i>' : carry ? '<i class="dim">Carries on</i>' : '<i>Calendar</i>';
-      const options = `<option value="">${carry || !pick ? 'No pick (as now)' : 'Clear the pick'}</option>${all
-        .map((x) => `<option value="${x.id}"${pick === x.id ? ' selected' : ''}>${esc(short(x))}${x.draft ? ' (draft)' : ''}</option>`)
-        .join('')}`;
-      return `<li class="${carry ? 'carry' : ''}">
-        <div class="jv-cal-wk"><b>${esc(dates(w))}</b>${chip}</div>
-        ${
-          carry
-            ? `<p class="jv-cal-course dim">↳ ${esc(short(c))} carries on</p>`
-            : `<button class="jv-cal-course" data-open="${c.id}" style="${style(c)}"><span aria-hidden="true">${artOf(c).emoji}</span><b>${esc(short(c))}</b><small>${c.holes.length} holes · par ${c.par}</small></button>`
-        }
-        <select data-pick="${w}" aria-label="Course for ${esc(dates(w))}">${options}</select>
-      </li>`;
-    })
-    .join('')}</ol>`;
-}
-
 // every course once: where it's on, and how it plays; then the Hole Lab's test holes
 function courseList(snap: Snapshot): string {
   const weeks = [snap.month, ...aheadOf(snap)];
@@ -286,7 +414,7 @@ function detail(snap: Snapshot, c: Course): string {
   const rh = (i: number) => (isNow ? data.report.find((h) => h.hole === i + 1) : undefined);
   const where = isNow ? `Playing now${playing.length ? `, and ${playing.map(weekLabel).join(', ')}` : ''}` : playing.length ? `On ${playing.map(weekLabel).join(', ')}` : 'On no week';
   return `
-    <button class="link jv-back" data-back>‹ Every week</button>
+    <button class="link jv-back" data-back>‹ Back</button>
     <section class="jv-hero" style="${style(c)}">
       <span class="jv-emoji" aria-hidden="true">${artOf(c).emoji}</span>
       <small>${esc(where)}</small>
@@ -356,7 +484,7 @@ function detail(snap: Snapshot, c: Course): string {
 function bind(el: HTMLElement, snap: Snapshot) {
   el.querySelectorAll<HTMLElement>('[data-open]').forEach((b) => (b.onclick = () => navigate(`#/admin/course/${b.dataset.open}`)));
   const back = el.querySelector<HTMLButtonElement>('[data-back]');
-  if (back) back.onclick = () => navigate('#/admin/courses');
+  if (back) back.onclick = () => (history.length > 1 ? history.back() : navigate('#/admin'));
   const nights = [...el.querySelectorAll<HTMLButtonElement>('[data-night]')];
   const showNight = () => nights.forEach((b) => b.classList.toggle('on', (store.get('ccc-preview-night') ?? '') === b.dataset.night));
   nights.forEach((b) => (b.onclick = () => (setNight(b.dataset.night as 'day' | 'night' | ''), showNight())));
