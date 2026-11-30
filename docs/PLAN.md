@@ -336,7 +336,7 @@ Last updated Nov 30, 2026 (forfeit a card to start the next. Before that, a card
 
 ## Setup status
 
-- [ ] #437's `forfeit_card()`, `round_starts.forfeited_at` and the new `cards_today()` applied live
+- [x] #437's `forfeit_card()`, `round_starts.forfeited_at` and the new `cards_today()` applied live (Nov 30, checked: column there, anon can call it, cards_today counts forfeits)
 - [x] #431's `cards_a_day()` (five) applied live (Nov 28, checked: 5 a day)
 
 - [x] #429's `open_purse_floor` ($75,000 for the Powder Bowl) applied live (Nov 28, checked: 75000 for Nov 29, 50000 for Nov 22)
