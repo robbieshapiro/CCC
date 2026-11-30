@@ -22,7 +22,7 @@ Last updated Nov 30, 2026 (forfeit a card to start the next. Before that, a card
 
 | PR | What |
 |---|---|
-| #PR | Forfeit a card (Marc): Leave on a card, after the first swing, now offers "Forfeit this card" under the two buttons. It asks once more ("uses up card 2 of 5"), then the card is over, posts no score, counts as one of the day's cards, and the next card starts straight away (home, if it was the last). `forfeit_card()`, `round_starts.forfeited_at`, and `cards_today()` counts forfeits. The Steward's read splits forfeits from finished cards. The card-in screen says "All of today's cards are in" (it still said "Both"). |
+| #437 | Forfeit a card (Marc): Leave on a card, after the first swing, now offers "Forfeit this card" under the two buttons. It asks once more ("uses up card 2 of 5"), then the card is over, posts no score, counts as one of the day's cards, and the next card starts straight away (home, if it was the last). `forfeit_card()`, `round_starts.forfeited_at`, and `cards_today()` counts forfeits. The Steward's read splits forfeits from finished cards. The card-in screen says "All of today's cards are in" (it still said "Both"). |
 | #436 | A card picked up mid-hole carries on from where the ball lay (Eli: put the phone down 10 minutes after 2 shots and it started him back on the tee, on shot 3). The browser drops a page left in the background long enough, and the card only saved its scores and stroke count, so the hole restarted from the tee. The device now keeps where the ball lies between shots (`ccc-card-ball`), and a card picked up on the same hole and stroke puts it back there. A ball still in the air when the page went has no resting spot yet, so that one still goes to the tee. |
 | #434 | The Pacific Bluffs no longer shows as a classic (Robbie: it was never played). It's a draft again: off the calendar, next week's practice band and the classics; the Committee can play it from Admin, and it goes live only when Robbie picks it a week in "The weeks ahead". Classics now list only courses that really had a week (walking the periods), so a course whose week went to a pick never shows as one. |
 | #433 | The Lodge (Powder Bowl 8th): a ball landing on the climb to the green crept back down it for ages (Robbie). The climb was 1 in 5, where gravity just matches the snow fairway's grip, so 11 of 18 test approaches crept until the 24-second cutoff. The lodge's bench is now 46 ft (from 50), the climb 1 in 6, and every approach stops in 2 to 5 s. Swept the whole course: no other hole runs to the cutoff. |
@@ -336,7 +336,7 @@ Last updated Nov 30, 2026 (forfeit a card to start the next. Before that, a card
 
 ## Setup status
 
-- [ ] #PR's `forfeit_card()`, `round_starts.forfeited_at` and the new `cards_today()` applied live
+- [ ] #437's `forfeit_card()`, `round_starts.forfeited_at` and the new `cards_today()` applied live
 - [x] #431's `cards_a_day()` (five) applied live (Nov 28, checked: 5 a day)
 
 - [x] #429's `open_purse_floor` ($75,000 for the Powder Bowl) applied live (Nov 28, checked: 75000 for Nov 29, 50000 for Nov 22)
