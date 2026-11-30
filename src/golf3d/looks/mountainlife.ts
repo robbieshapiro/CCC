@@ -12,7 +12,7 @@ import type { Hole, V2 } from '../types';
 type Rng = { next(): number };
 
 // a four-legged body: a barrel, four legs, a neck and a head, facing +x. Sizes in feet.
-function beast(o: { len: number; girth: number; leg: number; neck: number; head: number; coat: string; dark?: string; legCoat?: string }) {
+export function beast(o: { len: number; girth: number; leg: number; neck: number; head: number; coat: string; dark?: string; legCoat?: string }) {
   const g = new THREE.Group();
   const coat = mat(o.coat);
   const dark = mat(o.dark ?? o.coat);
@@ -110,7 +110,7 @@ function fox() {
 
 // a clear spot in the powder: inside the hole's border (or a little past it), not on short grass, water or a path, not
 // in a tree, and at least `clear` feet from any of those
-function spot(h: Hole, rng: Rng, clear: number, near?: (p: V2) => boolean): V2 | null {
+export function spot(h: Hole, rng: Rng, clear: number, near?: (p: V2) => boolean): V2 | null {
   const { x0, y0, x1, y1 } = h.bounds;
   for (let k = 0; k < 160; k++) {
     const p = { x: x0 + 10 + rng.next() * (x1 - x0 - 20), y: y0 + 60 + rng.next() * (y1 - y0 - 80) };
@@ -136,7 +136,7 @@ function spot(h: Hole, rng: Rng, clear: number, near?: (p: V2) => boolean): V2 |
 }
 
 // grazing: the head goes down to the snow and comes up to look round, on a slow cycle of its own
-function graze(neck: THREE.Object3D, anim: Anim, phase: number) {
+export function graze(neck: THREE.Object3D, anim: Anim, phase: number) {
   anim.push((clock) => {
     const k = (clock + phase) % 11;
     const up = k > 7 ? Math.min(1, (k - 7) * 2) * Math.min(1, (11 - k) * 2) : 0;

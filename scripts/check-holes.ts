@@ -237,6 +237,15 @@ const SECRET_FROM: Record<string, { from: V2; clubs: ClubId[]; angles: [number, 
   thebowl: { from: { x: 0, y: 0 }, clubs: ['shortiron', 'longiron'], angles: [-3, 3] },
   blueridge: { from: { x: -10, y: 470 }, clubs: ['putter', 'chip'], angles: [20, 50], near: 180 },
   doubleblack: { from: { x: 54, y: 132 }, clubs: ['putter', 'chip'], angles: [-4, 4], near: 160 },
+  // the Red Rock Canyons: down the wash, off the pour-off, a drive over the river, through the window, off the kicker,
+  // down the jeep road, down the chute
+  slickrock: { from: { x: 110, y: 432 }, clubs: ['putter', 'chip'], angles: [-34, -14] },
+  theslot: { from: { x: 0, y: -26 }, clubs: ['iron', 'wood'], angles: [-4, 4] },
+  riverbend: { from: { x: 0, y: 0 }, clubs: ['driver', 'wood'], angles: [-24, -10], near: 340 },
+  hoodoogarden: { from: { x: 0, y: 0 }, clubs: ['driver', 'wood'], angles: [6, 18], near: 220 },
+  themesa: { from: { x: 0, y: 0 }, clubs: ['iron', 'wood'], angles: [-18, -6] },
+  therim: { from: { x: 0, y: -40 }, clubs: ['driver', 'wood'], angles: [-16, -6], near: 300 },
+  thearch: { from: { x: 0, y: 0 }, clubs: ['driver'], angles: [-8, -3], near: 340 },
 };
 
 // The best finish (ft from the pin) of any clean shot from the secret's start that uses it.
@@ -466,7 +475,7 @@ if (mode === 'all' || mode === 'basic') {
   // a course opens on the first day of a period (never Dec 6, the middle of the Powder Bowl's two weeks)
   ok(tourCourses().every((c) => c.opens.length !== 10 || periodOf(c.opens) === c.opens), 'every course opens at the start of a period');
   ok(periodOf('2026-11-29') === '2026-11-29' && periodOf('2026-12-06') === '2026-11-29' && periodOf('2026-12-12') === '2026-11-29' && periodOf('2026-12-13') === '2026-12-13' && periodClosesAt('2026-11-29').toISOString() === '2026-12-13T05:00:00.000Z', "the Powder Bowl's two weeks are one period, Nov 29 to Dec 12, then weekly again");
-  ok(courseFor('2026-10').id === 'highlands' && courseFor('2026-10-30').id === 'caldera' && courseFor('2026-10-30').holes.length === 6 && courseFor('2026-11-08').id === 'westernreserve' && courseFor('2026-11-15').id === 'windycity' && courseFor('2026-11-29').id === 'powderbowl', 'October is the Highlands, the Caldera challenge is all six holes, the Western Reserve from Nov 8, then the Windy City from Nov 15, and the Powder Bowl from Nov 29 (two weeks)');
+  ok(courseFor('2026-10').id === 'highlands' && courseFor('2026-10-30').id === 'caldera' && courseFor('2026-10-30').holes.length === 6 && courseFor('2026-11-08').id === 'westernreserve' && courseFor('2026-11-15').id === 'windycity' && courseFor('2026-11-29').id === 'powderbowl' && courseFor('2026-12-13').id === 'powderbowl', 'October is the Highlands, the Caldera challenge is all six holes, the Western Reserve from Nov 8, then the Windy City from Nov 15, the Powder Bowl from Nov 29 (two weeks, then carrying on: the Red Rock Canyons is a draft until Robbie puts it on a week)');
   // every weekly course from Nov 22 has its own look on home (CourseLook), and no two weeks in a row look alike
   {
     const weekly = tourCourses().filter((c) => !c.lab && c.opens >= '2026-11-22');
