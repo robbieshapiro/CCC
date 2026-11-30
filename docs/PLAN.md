@@ -342,7 +342,7 @@ Last updated Nov 30, 2026 (Admin rebuilt as a To do list, Coming up, and Club an
 
 ## Setup status
 
-- [ ] #445's `agent_note_done()` applied live
+- [x] #445's `agent_note_done()` applied live (Nov 30, checked: anon can call it)
 - [x] #444: the Red Rock Canyons' `course_pars` row (`redrock`, `{4,3,5,4,3,4,5}`) applied live (Nov 30, checked)
 - [x] #441's `drop function ace_swing` applied live (Nov 30, checked: only ace_pot and ace_state left, pot $4,050 intact)
 - [x] #437's `forfeit_card()`, `round_starts.forfeited_at` and the new `cards_today()` applied live (Nov 30, checked: column there, anon can call it, cards_today counts forfeits)
