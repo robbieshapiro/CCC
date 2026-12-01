@@ -2,6 +2,7 @@
 // a period key ('2026-11-16' for the week starting that Monday) and stays until the next one opens, so a week without
 // its own course keeps the most recent one. A draft course isn't on the calendar yet: only the admin can play it,
 // from the preview.
+import { CLUB_SWING } from './clubs';
 import { blowhole } from './holes/blowhole';
 import { caldera } from './holes/caldera';
 import { creekbend } from './holes/creekbend';
@@ -96,7 +97,15 @@ export type Course = {
 
 const par = (holes: Hole[]) => holes.reduce((a, h) => a + h.par, 0);
 
-const COURSES: Course[] = [
+// Every course swings the club's way (Dec 1, Robbie: the Powder Bowl's long and short irons and its slower, redrawn
+// meter on every course, old and new, and on every course built from now on). A hole that sets its own keeps it.
+function withClubSwing(c: Course): Course {
+  const holes = c.holes.map((h) => ({ ...CLUB_SWING, ...h }));
+  const at = c.playoff ? c.holes.indexOf(c.playoff.hole) : -1;
+  return { ...c, holes, ...(c.playoff && at >= 0 ? { playoff: { ...c.playoff, hole: holes[at] } } : {}) };
+}
+
+const COURSES: Course[] = ([
   {
     id: 'highlands',
     opens: '2026-10',
@@ -252,7 +261,7 @@ const COURSES: Course[] = [
       ['lab-links', 'Lab · The Old Keep', 'Irish links: dunes, pot bunkers, a stone wall and a ruined castle by the sea.', oldkeep],
     ] as [string, string, string, Hole][]
   ).map(([id, name, tagline, hole]): Course => ({ id, opens: '2099-01-01', draft: true, lab: true, name, tagline, holes: [hole], par: hole.par })),
-];
+] as Course[]).map(withClubSwing);
 
 // The Committee's schedule (course_schedule in supabase/schema.sql): a week's course picked in the Committee Room,
 // period -> course id. A picked week plays that course whatever the calendar says; the rest follow `opens`.
