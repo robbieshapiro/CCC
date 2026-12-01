@@ -181,7 +181,8 @@ export async function fillBar(snap: Snapshot) {
 }
 
 // after a go: how it went, the week's board, and again or back to the bar
-export async function barSummary(game: BarGame, score: number | null, again: () => void, back: () => void, fun = false) {
+// failed: why the score didn't save, said plainly rather than a board that quietly leaves you off (Dec 1)
+export async function barSummary(game: BarGame, score: number | null, again: () => void, back: () => void, fun = false, failed = '') {
   const b = await api.barBoard(requireSession(), game).catch(() => null);
   void payTrophies();
   const sheet = document.createElement('div');
@@ -191,6 +192,7 @@ export async function barSummary(game: BarGame, score: number | null, again: () 
       <div class="notes-body">
         <p class="eyebrow">${gameName(game)} · ${fun ? 'for fun' : DAILY_BOARD.includes(game) ? 'today' : 'this week'}</p>
         <h2>${score === null ? 'No score' : esc(scoreLabel(game, score))}</h2>
+        ${failed ? `<p class="error">That didn't save: ${esc(failed)}</p>` : ''}
         ${game === 'midway' ? `<p class="fine">${fun ? "Just for fun: today's round is already in. Back tomorrow for another that counts." : 'That was today’s round. Any more today are for fun.'}</p>` : ''}
         ${game === 'targets' ? `<p class="fine">${fun ? "Just for fun: today's game is already in. Back tomorrow for another that counts." : 'That was today’s game. Any more today are for fun.'}</p>` : ''}
         ${DAILY_BOARD.includes(game) ? `<p class="fine">Today's top three are paid ${prizesLine()} at midnight.</p>` : ''}

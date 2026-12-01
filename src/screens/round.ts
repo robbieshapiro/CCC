@@ -1494,9 +1494,14 @@ export function barRound(snap: Snapshot, kind: BarGame) {
         // the last two swings come with a fireball
         g.pour(n >= DRIVES - 2 && n < DRIVES ? 'fireball' : null);
         if (n < DRIVES) return true;
-        const done = () => window.setTimeout(() => void barSummary('drive', best, again, back), 1200);
+        let failed = '';
+        const done = () => window.setTimeout(() => void barSummary('drive', best, again, back, false, failed), 1200);
         if (best === null) done();
-        else void api.submitBar(requireSession(), 'drive', best).catch(() => {}).finally(done);
+        else
+          void api
+            .submitBar(requireSession(), 'drive', best)
+            .catch((e) => (failed = (e as Error).message))
+            .finally(done);
         return false;
       },
     });
