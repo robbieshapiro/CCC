@@ -124,6 +124,10 @@ export type OpenRow = { playerId: string; name: string; club: string; mine: bool
 // best: their better card in today (also while they're out on another); cards: how many of today's cards they've posted
 // a scheduled agent's report (the Architect, the Greenkeeper, the Steward): link is a course preview or a PR; needsYou:
 // something only Robbie can sort out
+// a live round (src/live.ts): who's in it (the host first), on which course, and whether the host has sent them off
+export type LiveInvite = { id: number; course: string; started: boolean; at: string; hostId: string; host: string; players: { id: string; name: string; avatar?: Avatar }[] };
+// the phone-to-phone line a live round's group talks over (Supabase Realtime; a BroadcastChannel in local mode)
+export type LiveLink = { send: (msg: unknown) => void; close: () => void };
 export type AgentNote = { id: number; agent: string; title: string; body: string | null; link: string | null; needsYou: boolean; at: string };
 export type FieldRow = { best?: number[] | null; bestAt?: string | null; cards?: number; par?: number | null; bestPar?: number | null; playerId: string; name: string; club: string; avatar: Avatar; holes: number[]; spots: ({ x: number; y: number } | null)[]; going: boolean; at: string; mine: boolean; localId: string | null };
 // A course's record over every round ever played on it, every club (course_records): free play on a classic course counts
@@ -359,6 +363,12 @@ export interface Api {
   agentNotes(session: Session): Promise<AgentNote[]>;
   // an agent's note dealt with: it no longer needs you (it stays in the notes)
   agentNoteDone(session: Session, id: number): Promise<void>;
+  // live rounds: start one with friends from this club, the ones I'm in today, send the group off, and the line between
+  // the group's phones (each message arrives at the others, never back at the sender)
+  liveCreate(session: Session, course: string, players: string[]): Promise<number>;
+  liveMine(session: Session): Promise<LiveInvite[]>;
+  liveStart(session: Session, id: number): Promise<void>;
+  liveLink(id: number, onMessage: (msg: unknown) => void): LiveLink;
   addCourseRequest(session: Session, course: string, hole: number | null, body: string): Promise<number>;
   courseRequestDone(session: Session, id: number, done: boolean): Promise<void>;
   periodHonors(session: Session, period: string): Promise<Honors>;

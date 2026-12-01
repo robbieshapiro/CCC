@@ -4589,3 +4589,64 @@ end $$;
 grant execute on function save_replay(uuid, text, numeric, jsonb) to anon;
 grant execute on function replays_today(uuid) to anon;
 grant execute on function replay_get(uuid, bigint) to anon;
+
+-- Live rounds (Dec 1, Robbie): two to four members out together, each playing their own card (it counts as one of
+-- the day's cards) while they watch each other's shots fly live. Honors on every tee after the first, and nobody
+-- moves on until the group has holed out (two minutes' grace for anyone who drops). The play itself goes phone to
+-- phone over Supabase Realtime (a broadcast channel per round, src/live.ts); the database only keeps who's in the
+-- group, so the invitation shows on each friend's home.
+create table if not exists live_rounds (
+  id bigserial primary key,
+  host_id uuid not null references players on delete cascade,
+  group_id uuid not null references groups on delete cascade,
+  course text not null,
+  players uuid[] not null, -- the host first, then the friends, in the order they tee off on the 1st
+  started boolean not null default false,
+  created_at timestamptz not null default now()
+);
+alter table live_rounds enable row level security;
+create index if not exists live_rounds_recent on live_rounds (created_at);
+
+-- start one: one to three friends from your club
+create or replace function live_create(p_token uuid, p_course text, p_players uuid[]) returns bigint
+language plpgsql security definer set search_path = public, extensions as $$
+declare me players := play_seat(player_for(p_token)); n int := coalesce(array_length(p_players, 1), 0); new_id bigint;
+begin
+  if n not between 1 and 3 then raise exception 'Pick one to three friends.'; end if;
+  if (select count(distinct id) from players where id = any(p_players) and group_id = me.group_id and id <> me.id) <> n then
+    raise exception 'Those friends aren''t all in this club.';
+  end if;
+  if (select count(*) from live_rounds where host_id = me.id and created_at > now() - interval '1 hour') >= 10 then
+    raise exception 'That''s a lot of tee times. Try again in a bit.';
+  end if;
+  insert into live_rounds (host_id, group_id, course, players) values (me.id, me.group_id, left(p_course, 40), array[me.id] || p_players)
+  returning id into new_id;
+  return new_id;
+end $$;
+grant execute on function live_create(uuid, text, uuid[]) to anon;
+
+-- the host has sent the group off: the invitation stops asking
+create or replace function live_start(p_token uuid, p_id bigint) returns void
+language plpgsql security definer set search_path = public, extensions as $$
+declare me players := play_seat(player_for(p_token));
+begin
+  update live_rounds set started = true where id = p_id and host_id = me.id;
+end $$;
+grant execute on function live_start(uuid, bigint) to anon;
+
+-- the live rounds I'm in from the last three hours (as the host or a friend, any seat of mine), newest first
+create or replace function live_mine(p_token uuid) returns json
+language plpgsql stable security definer set search_path = public, extensions as $$
+declare me players := player_for(p_token);
+begin
+  return coalesce((select json_agg(json_build_object(
+      'id', l.id, 'course', l.course, 'started', l.started, 'at', l.created_at, 'hostId', l.host_id,
+      'host', (select p.name from players p where p.id = l.host_id),
+      'players', (select json_agg(json_build_object('id', p.id, 'name', p.name, 'avatar', p.avatar) order by u.k)
+        from unnest(l.players) with ordinality u(pid, k) join players p on p.id = u.pid)
+    ) order by l.created_at desc)
+    from live_rounds l
+    where l.created_at > now() - interval '3 hours'
+      and exists (select 1 from unnest(l.players) pid join players p on p.id = pid where lower(p.name) = lower(me.name) and p.pin_hash = me.pin_hash)), '[]');
+end $$;
+grant execute on function live_mine(uuid) to anon;

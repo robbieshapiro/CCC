@@ -1894,8 +1894,15 @@ export class Course3D {
   }
 
   // Tap 1: the power bar starts to fill. Your plan is the gold line on it.
+  // a live round's tee (src/live.ts): who you're waiting on before you can tee off, or null to swing
+  swingGate: ((strokes: number) => string | null) | null = null;
   private startSwing() {
     if (this.mode !== 'aim' || this.club === 'putter') return;
+    const wait = this.swingGate?.(this.strokes);
+    if (wait) {
+      this.callout(wait, 'Wait for them to tee off', 1800);
+      return;
+    }
     const drink = this.drink ? drinksOn(this.hole?.id ?? '')[this.drink.kind] : null;
     this.mode = 'meter';
     // a drink can slow the needle, never quicken it (Nov 28, Robbie)
@@ -2429,20 +2436,22 @@ export class Course3D {
   }
   // the ball has come to rest and the next shot is up (the round's fairway and green pops wait for this)
   onRest: (() => void) | null = null;
-  private ghostBall: { ball: THREE.Mesh; tag: THREE.Sprite; line: THREE.Line; pts: THREE.Vector3[]; frames: Frame[]; holed: boolean; t: number } | null = null;
+  // ghost balls, one per key: the duel's designer, or each member of a live round (src/live.ts)
+  private ghostBalls = new Map<string, { ball: THREE.Mesh; tag: THREE.Sprite; line: THREE.Line; pts: THREE.Vector3[]; frames: Frame[]; holed: boolean; t: number }>();
   private showcaseAnim: ((clock: number, dt: number) => void)[] = [];
-  // the designer's stroke flies as a pale gold ghost ball with its own tracer and their name over it, then rests there
-  ghostShot(r: Result, name: string, label: string) {
+  // a ghost's stroke flies as a pale gold ball with its own tracer and their name over it, then rests there
+  ghostShot(r: Result, name: string, label: string, key = 'ghost') {
     if (!this.world) return;
-    if (!this.ghostBall) {
+    let gb = this.ghostBalls.get(key);
+    if (!gb) {
       const ball = new THREE.Mesh(new THREE.SphereGeometry(BALL_R * 1.15, 14, 10), new THREE.MeshBasicMaterial({ color: '#ffe08a', transparent: true, opacity: 0.8, fog: false }));
       const line = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: '#ffd24a', transparent: true, opacity: 0.7, fog: false, toneMapped: false }));
       line.frustumCulled = false;
       const tag = nameTag(name, label);
       this.scene.add(ball, line, tag);
-      this.ghostBall = { ball, tag, line, pts: [], frames: [], holed: false, t: 0 };
+      gb = { ball, tag, line, pts: [], frames: [], holed: false, t: 0 };
+      this.ghostBalls.set(key, gb);
     }
-    const gb = this.ghostBall;
     gb.frames = r.frames;
     gb.holed = r.holed;
     gb.t = 0;
@@ -2454,33 +2463,34 @@ export class Course3D {
     old?.dispose();
   }
   clearGhostBall() {
-    const gb = this.ghostBall;
-    if (!gb) return;
-    this.scene.remove(gb.ball, gb.tag, gb.line);
-    gb.ball.geometry.dispose();
-    gb.line.geometry.dispose();
-    this.ghostBall = null;
+    for (const gb of this.ghostBalls.values()) {
+      this.scene.remove(gb.ball, gb.tag, gb.line);
+      gb.ball.geometry.dispose();
+      gb.line.geometry.dispose();
+    }
+    this.ghostBalls.clear();
   }
   private stepGhost(dt: number) {
-    const gb = this.ghostBall;
-    if (!gb || !gb.frames.length) return;
-    const end = gb.frames[gb.frames.length - 1];
-    gb.t = Math.min(gb.t + dt, end.t);
-    let i = 0;
-    while (i < gb.frames.length - 1 && gb.frames[i + 1].t <= gb.t) i++;
-    const a = gb.frames[i];
-    const b = gb.frames[Math.min(i + 1, gb.frames.length - 1)];
-    const k = b.t > a.t ? (gb.t - a.t) / (b.t - a.t) : 1;
-    const p = w3(a.x + (b.x - a.x) * k, a.y + (b.y - a.y) * k, a.z + (b.z - a.z) * k + BALL_R);
-    gb.ball.position.copy(p);
-    if (!gb.pts.length || gb.pts[gb.pts.length - 1].distanceTo(p) > 0.4) {
-      gb.pts.push(p.clone());
-      gb.line.geometry.dispose();
-      gb.line.geometry = new THREE.BufferGeometry().setFromPoints(gb.pts.slice(-80));
+    for (const gb of this.ghostBalls.values()) {
+      if (!gb.frames.length) continue;
+      const end = gb.frames[gb.frames.length - 1];
+      gb.t = Math.min(gb.t + dt, end.t);
+      let i = 0;
+      while (i < gb.frames.length - 1 && gb.frames[i + 1].t <= gb.t) i++;
+      const a = gb.frames[i];
+      const b = gb.frames[Math.min(i + 1, gb.frames.length - 1)];
+      const k = b.t > a.t ? (gb.t - a.t) / (b.t - a.t) : 1;
+      const p = w3(a.x + (b.x - a.x) * k, a.y + (b.y - a.y) * k, a.z + (b.z - a.z) * k + BALL_R);
+      gb.ball.position.copy(p);
+      if (!gb.pts.length || gb.pts[gb.pts.length - 1].distanceTo(p) > 0.4) {
+        gb.pts.push(p.clone());
+        gb.line.geometry.dispose();
+        gb.line.geometry = new THREE.BufferGeometry().setFromPoints(gb.pts.slice(-80));
+      }
+      gb.tag.position.copy(p).add(new THREE.Vector3(0, 3.2, 0));
+      // in the hole: the ball goes, the tag stays at the cup
+      if (gb.t >= end.t && gb.holed) gb.ball.visible = false;
     }
-    gb.tag.position.copy(p).add(new THREE.Vector3(0, 3.2, 0));
-    // in the hole: the ball goes, the tag stays at the cup
-    if (gb.t >= end.t && gb.holed) gb.ball.visible = false;
   }
   // the designer's showcase on this hole: a banner over the tee with their course's name, and by the green a scoreboard
   // with their face and their score here, and a small crowd of members watching
