@@ -344,7 +344,7 @@ Last updated Dec 1, 2026 (long drive scores save again. Before that, the Powder 
 
 ## Setup status
 
-- [ ] #448's `submit_bar()` (drive cap 900) applied live
+- [x] #448's `submit_bar()` (drive cap 900) applied live (Dec 1, checked)
 - [x] #445's `agent_note_done()` applied live (Nov 30, checked: anon can call it)
 - [x] #444: the Red Rock Canyons' `course_pars` row (`redrock`, `{4,3,5,4,3,4,5}`) applied live (Nov 30, checked)
 - [x] #441's `drop function ace_swing` applied live (Nov 30, checked: only ace_pot and ace_state left, pot $4,050 intact)
