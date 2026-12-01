@@ -1830,7 +1830,8 @@ export class Course3D {
 
   // the clubs and meter for a hole that doesn't set its own (the weekly courses do, or keep the old ones): the club's
   // swing in its games (CLUB_SWING, set by practiceArea and the games that play holes), else none
-  clubSwing: { bag?: ClubId[]; meterPace?: number; meterLook?: 'clear' | 'plain' } | null = null;
+  // (from Dec 1 the club's swing by default everywhere, Robbie: every course and game, old and new)
+  clubSwing: { bag?: ClubId[]; meterPace?: number; meterLook?: 'clear' | 'plain' } | null = CLUB_SWING;
   private get pace() {
     return this.hole.meterPace ?? this.clubSwing?.meterPace ?? 1;
   }
