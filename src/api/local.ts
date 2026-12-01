@@ -28,7 +28,7 @@ type DbInvite = Omit<Invite, 'usedBy'> & { groupId: string; usedBy: string | nul
 type DbFeedback = Omit<Feedback, 'from'> & { groupId: string; playerId: string };
 type DbPractice = { id: number; groupId: string; playerId: string; kind: PracticeKind; startedAt: string; endedAt: string | null; shots: number };
 type DbPower = { id: number; ownerId: string; kind: string; price: number; status: string; targetId?: string; fromId?: string; at?: string; usedAt?: string };
-type Db = { shotTries?: (ShotTry & { playerId: string; day: string; at: string })[]; memberCards?: { id: number; playerId: string; design: number; day: string; total: number | null }[]; replays?: { id: number; playerId: string; day: string; kind: import('../replay').ReplayKind; score: number; data: import('../replay').ReplayData; at: string }[]; aceSwings?: { playerId: string; day: string; holed: boolean; ft: number | null; pot: number; payout: number; at: string }[]; schedule?: Record<string, string>; tweaks?: Tweaks; requests?: CourseRequest[]; agentNotes?: AgentNote[]; free?: { playerId: string; course: string; holes: number[]; total: number; par: number; createdAt: string }[]; groups: Record<string, { id: string; name: string }>; players: DbPlayer[]; rounds: DbRound[]; invites?: DbInvite[]; feedback?: DbFeedback[]; notices?: (Notice & { groupId: string; authorId: string; live: boolean })[]; practice?: DbPractice[]; days?: { playerId: string; day: string; visits: number; lockers: number }[]; seen?: Record<string, string>; daily?: { playerId: string; day: string; t: DailyTry }[]; bar?: { playerId: string; game: string; week: string; score: number; at?: string }[]; designs?: (Design & { playerId: string; reviewedAt?: string })[]; purchases?: { playerId: string; item: string; price: number }[]; powerups?: DbPower[]; designPlays?: { design: number; playerId: string; week: string }[]; cards?: (CardProgress & { id: number; playerId: string; day: string; course: string; done: boolean; forfeited?: boolean })[]; shoutouts?: { id: number; groupId: string; fromId: string; toId: string; kind: ShoutKind; body: string; seen: boolean; removed: boolean; createdAt: string }[]; nominations?: DbNomination[]; trophyPay?: Record<string, Record<string, number>>; trophyBase?: string[]; casino?: { id: number; playerId: string; stake: number; payout: number | null; at: string; p: number[]; d: number[]; deck: number[]; doubled: boolean; outcome: BjOutcome | null; game?: 'popashot' | 'billiards' | 'acepot' | 'book' | 'uth'; uth?: { cards: number[]; ante: number; trips: number; play: number; stage: UthStage; result: UthView['result'] }; mo?: number; score?: number; ace?: { holed: boolean; ft: number | null; pot: number }; book?: { kind: 'winner' | 'back'; week: string; pick: string | null; pickName: string | null; line: number | null; odds: number } }[]; barSettings?: Record<string, boolean>; approved?: Record<string, string> };
+type Db = { shotTries?: (ShotTry & { playerId: string; day: string; at: string })[]; memberCards?: { id: number; playerId: string; design: number; day: string; total: number | null }[]; replays?: { id: number; playerId: string; day: string; kind: import('../replay').ReplayKind; score: number; data: import('../replay').ReplayData; at: string }[]; aceSwings?: { playerId: string; day: string; holed: boolean; ft: number | null; pot: number; payout: number; at: string }[]; schedule?: Record<string, string>; tweaks?: Tweaks; requests?: CourseRequest[]; agentNotes?: AgentNote[]; live?: { id: number; hostId: string; course: string; players: string[]; started: boolean; at: string }[]; free?: { playerId: string; course: string; holes: number[]; total: number; par: number; createdAt: string }[]; groups: Record<string, { id: string; name: string }>; players: DbPlayer[]; rounds: DbRound[]; invites?: DbInvite[]; feedback?: DbFeedback[]; notices?: (Notice & { groupId: string; authorId: string; live: boolean })[]; practice?: DbPractice[]; days?: { playerId: string; day: string; visits: number; lockers: number }[]; seen?: Record<string, string>; daily?: { playerId: string; day: string; t: DailyTry }[]; bar?: { playerId: string; game: string; week: string; score: number; at?: string }[]; designs?: (Design & { playerId: string; reviewedAt?: string })[]; purchases?: { playerId: string; item: string; price: number }[]; powerups?: DbPower[]; designPlays?: { design: number; playerId: string; week: string }[]; cards?: (CardProgress & { id: number; playerId: string; day: string; course: string; done: boolean; forfeited?: boolean })[]; shoutouts?: { id: number; groupId: string; fromId: string; toId: string; kind: ShoutKind; body: string; seen: boolean; removed: boolean; createdAt: string }[]; nominations?: DbNomination[]; trophyPay?: Record<string, Record<string, number>>; trophyBase?: string[]; casino?: { id: number; playerId: string; stake: number; payout: number | null; at: string; p: number[]; d: number[]; deck: number[]; doubled: boolean; outcome: BjOutcome | null; game?: 'popashot' | 'billiards' | 'acepot' | 'book' | 'uth'; uth?: { cards: number[]; ante: number; trips: number; play: number; stage: UthStage; result: UthView['result'] }; mo?: number; score?: number; ace?: { holed: boolean; ft: number | null; pot: number }; book?: { kind: 'winner' | 'back'; week: string; pick: string | null; pickName: string | null; line: number | null; odds: number } }[]; barSettings?: Record<string, boolean>; approved?: Record<string, string> };
 type DbNomination = { id: number; groupId: string; by: string; name: string; phone: string | null; status: 'pending' | 'invited' | 'declined'; inviteId: string | null; createdAt: string };
 
 const KEY = 'ccc-local-db';
@@ -1266,6 +1266,38 @@ export const localApi: Api & { seedDemo(session: { token: string }): void; local
     const db = load();
     if (!playerByToken(db, session.token).admin) throw new Error('Only the committee can see that.');
     return [...(db.agentNotes ?? [])].sort((a, b) => Number(b.needsYou) - Number(a.needsYou) || b.at.localeCompare(a.at));
+  },
+  // live rounds, as live_create, live_mine and live_start do it; the line is a BroadcastChannel between this browser's tabs
+  async liveCreate(session, course, players) {
+    const db = load();
+    const me = playSeat(db, playerByToken(db, session.token));
+    if (players.length < 1 || players.length > 3) throw new Error('Pick one to three friends.');
+    const live = (db.live ??= []);
+    const id = live.length + 1;
+    live.push({ id, hostId: me.id, course, players: [me.id, ...players], started: false, at: new Date().toISOString() });
+    save(db);
+    return id;
+  },
+  async liveMine(session) {
+    const db = load();
+    const me = playerByToken(db, session.token);
+    const seats = new Set(db.players.filter((p) => p.name.toLowerCase() === me.name.toLowerCase() && p.pin === me.pin).map((p) => p.id));
+    const name = (id: string) => db.players.find((p) => p.id === id);
+    return (db.live ?? [])
+      .filter((l) => Date.now() - Date.parse(l.at) < 3 * 3600_000 && l.players.some((p) => seats.has(p)))
+      .reverse()
+      .map((l) => ({ id: l.id, course: l.course, started: l.started, at: l.at, hostId: l.hostId, host: name(l.hostId)?.name ?? '?', players: l.players.map((p) => ({ id: p, name: name(p)?.name ?? '?', avatar: name(p)?.avatar })) }));
+  },
+  async liveStart(session, id) {
+    const db = load();
+    const l = (db.live ?? []).find((x) => x.id === id && x.hostId === playerByToken(db, session.token).id);
+    if (l) l.started = true;
+    save(db);
+  },
+  liveLink(id, onMessage) {
+    const ch = new BroadcastChannel(`ccc-live-${id}`);
+    ch.onmessage = (e) => onMessage(e.data);
+    return { send: (m) => ch.postMessage(m), close: () => ch.close() };
   },
   async agentNoteDone(session, id) {
     const db = load();

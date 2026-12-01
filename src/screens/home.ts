@@ -15,6 +15,7 @@ import { barStrip, bindBarCta, bindBarStrip } from './barstrip';
 import { openName } from '../season';
 import { openFeedback } from './feedback';
 import { bindCardNote, cardTile, tileState } from './cardnote';
+import { liveInviteStrip } from './liveround';
 import { bindNotices, noticesStrip } from './notices';
 import { bindShoutouts, shoutStrip } from './shoutouts';
 import { bindPlayoff, playoffCard } from './playoff';
@@ -161,6 +162,7 @@ export function home(snap: Snapshot) {
       ${homeScreenTip()}
       ${playoffCard()}
       ${noticesStrip()}
+      <section class="live-invite" id="live-invite" hidden></section>
       ${shoutStrip()}
       <section class="play-hero${look(course)}${snowsOn(course.holes[0] ?? {}) ? ' snowy' : ''}"${lookAttrs(course)}>
         ${snowsOn(course.holes[0] ?? {}) ? snowFlakes(18) : ''}
@@ -237,6 +239,7 @@ export function home(snap: Snapshot) {
   });
   // the note before a fresh card; and a card started and cut short shows where it stands, with Continue
   bindCardNote(document, CARD_LINKS, navigate);
+  if (cards) void liveInviteStrip(snap);
   // a member's idea for a course, to Reginald (it lands in the Committee's feedback, marked as a course idea)
   document.querySelectorAll<HTMLButtonElement>('[data-course-idea]').forEach(
     (b) =>

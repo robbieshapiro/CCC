@@ -32,6 +32,7 @@ import { shortgame, STATIONS } from '../golf3d/practice/shortgame';
 import { scoreClass } from './home';
 import { DAILY_TRIES, dailyShot } from '../daily';
 import { aceShot } from '../acepot';
+import { LIVE_WAIT, LiveGroup, type LivePlayer } from '../live';
 import { HANK } from '../staff';
 import { askReginald } from '../reginald';
 import { DRIVES, driveYards, minigolfScore, type BarGame } from '../bar';
@@ -198,7 +199,9 @@ export const dryForget = () => store.set(DRY_CARD, '');
 const drySave = (c: CardToday) => store.set(DRY_CARD, JSON.stringify({ ...c, day: todayInGameTz() }));
 
 // classic: free play on a course of weeks gone by, for the course record (posted to free_rounds, never counted)
-export async function round(snap: Snapshot, opts: { course?: Course; holes?: number; practice?: boolean; dry?: boolean; classic?: boolean; notes?: string[] } = {}) {
+// live: a live round with friends (src/live.ts): today's card, with the group's shots flying as ghosts, honors on each
+// tee and a wait at each green
+export async function round(snap: Snapshot, opts: { course?: Course; holes?: number; practice?: boolean; dry?: boolean; classic?: boolean; notes?: string[]; live?: { id: number; players: LivePlayer[] } } = {}) {
   closeRound();
   const preview = !!opts.course;
   // the Committee rehearsing a member's card (see dryToday)
@@ -471,6 +474,68 @@ export async function round(snap: Snapshot, opts: { course?: Course; holes?: num
       closeRound();
       navigate(last ? '#/' : '#/round');
     };
+  // a live round: my shots go to the group as they're struck, theirs fly here as ghosts on the hole I'm on, nobody tees
+  // off out of turn, and the group waits for each other at the green (src/live.ts)
+  const live = opts.live && card && !dry ? new LiveGroup(opts.live.id, snap.me, opts.live.players, scores) : null;
+  const strip = document.createElement('div');
+  strip.className = 'live-strip';
+  let waiting = '';
+  const drawStrip = () => {
+    if (!live) return;
+    if (waiting) {
+      strip.innerHTML = waiting;
+      return;
+    }
+    const order = live.honors(holeAt);
+    strip.innerHTML = `<small>${holeAt ? 'Honors' : 'On the tee'}</small> ${order
+      .map((id) => `<span class="${id === snap.me ? 'me' : ''}${live.present(id) ? '' : ' gone'}">${esc(id === snap.me ? 'You' : live.name(id))}${live.done(id) > holeAt ? ' ✓' : ''}</span>`)
+      .join('<i>›</i>')}`;
+  };
+  if (live) {
+    el.appendChild(strip);
+    const shotsOn = new Map<string, number>();
+    const log = game.onShotLog;
+    game.onShotLog = (s) => {
+      log?.(s);
+      const p = game?.lastPlayed;
+      if (p) live.shot(holeAt, packShot(p, { kind: 'card', course: course.id, i: holeAt }, me.name));
+    };
+    live.onShot = (who, hole, d) => {
+      if (hole !== holeAt || !game) return;
+      const k = `${who.id}:${hole}`;
+      shotsOn.set(k, (shotsOn.get(k) ?? 0) + 1);
+      game.ghostShot(unpackShot(d), who.name, `Shot ${shotsOn.get(k)}`, who.id);
+    };
+    live.onChange = drawStrip;
+    game.swingGate = (strokes) => {
+      if (strokes) return null;
+      const ahead = live.aheadOnTee(holeAt);
+      return ahead.length ? `${live.name(ahead[0])} has the honor` : null;
+    };
+    const tick = window.setInterval(() => (game && document.body.contains(strip) ? drawStrip() : (window.clearInterval(tick), live.close())), 1000);
+    window.addEventListener('hashchange', () => live.close(), { once: true });
+  }
+  // at the green: nobody starts the next hole until the group has holed out, or two minutes have gone
+  const waitGreen = (hole: number) =>
+    new Promise<void>((res) => {
+      if (!live || hole >= course.holes.length - 1) return res();
+      const t0 = Date.now();
+      const iv = window.setInterval(() => check(), 500);
+      const check = () => {
+        const left = live.stillOn(hole);
+        const gone = Date.now() - t0;
+        if (quit || !game || !left.length || gone >= LIVE_WAIT) {
+          window.clearInterval(iv);
+          waiting = '';
+          drawStrip();
+          return res();
+        }
+        const s = Math.ceil((LIVE_WAIT - gone) / 1000);
+        waiting = `⏳ Waiting on ${esc(left.map((id) => live.name(id)).join(' and '))} to hole out <small>${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}</small>`;
+        drawStrip();
+      };
+      check();
+    });
   // the admin's preview can jump to any hole, or start the one they're on over
   let jump: ((i: number) => void) | null = null;
   if (preview && !opts.practice && !dry && !opts.classic) {
@@ -548,11 +613,17 @@ export async function round(snap: Snapshot, opts: { course?: Course; holes?: num
       coinPop(el, BONUS.secret, 'Secret found', unpaid || h.secret.name);
     }
     r.feats.forEach((f) => feats.add(f));
+    if (live) {
+      live.holed(scores.slice(0, i + 1));
+      await waitGreen(i);
+      if (quit || !game) return;
+    }
     i++;
     if (card) save(0);
     else if (i < course.holes.length) progress(i + 1);
   }
   if (opts.practice) leavePractice();
+  live?.close();
   // the rehearsal's card is in: next time it opens on the card-in screen
   if (dry) drySave({ done: true, id: -1, course: full.id, scores: [...scores], shots: 0, spots: scores.map((_, j) => spots[j] ?? null), feats: [...feats] });
   const total = scores.reduce((a, b) => a + b, 0);

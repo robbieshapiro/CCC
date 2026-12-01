@@ -36,6 +36,9 @@ export function elsewhereLine(t: CardToday): { head: string; line: string; go: s
 const nth = (t: CardToday | null) => Math.min((t?.n ?? 0) + 1, t?.of ?? CARDS_A_DAY);
 const bestSoFar = (t: CardToday | null) => (t?.best != null ? ` (${toParLabel(t.best)})` : '');
 
+// a live round with friends (Dec 1): on a member's tile, not the Committee's rehearsal
+const liveLink = (links: { play: string }) => (links.play === '#/round' ? ' · <a href="#/live">Play live with friends</a>' : '');
+
 // The buttons and lines under the course name on the Play tile. `play` and `practice` are where they go; on a fresh
 // card the play button carries data-card-note, so a tap opens the note first (see bindCardNote).
 export function cardTile(state: TileState, course: Course, t: CardToday | null, links: { play: string; practice: string }): string {
@@ -54,8 +57,8 @@ export function cardTile(state: TileState, course: Course, t: CardToday | null, 
       <p class="fine card-line">Finish it <b>before midnight ET</b>, or this card is forfeited. Practice opens once it's in.</p>`;
   // a card or two in: the next is waiting
   if (t?.n)
-    return `<a class="btn big" href="${links.play}">Play card ${nth(t)} of ${t.of ?? CARDS_A_DAY}</a><p class="fine card-line">${t.n === 1 ? 'Card 1 is' : `${t.n} cards are`} in${bestSoFar(t)}. Your best card counts. <a href="${links.practice}">Practise first</a></p>`;
-  return `<a class="btn big" href="${links.play}" data-card-note>Play today's card</a><p class="fine card-line">Five cards a day. Your best one counts. <a href="${links.practice}">Practise first</a></p>`;
+    return `<a class="btn big" href="${links.play}">Play card ${nth(t)} of ${t.of ?? CARDS_A_DAY}</a><p class="fine card-line">${t.n === 1 ? 'Card 1 is' : `${t.n} cards are`} in${bestSoFar(t)}. Your best card counts. <a href="${links.practice}">Practise first</a>${liveLink(links)}</p>`;
+  return `<a class="btn big" href="${links.play}" data-card-note>Play today's card</a><p class="fine card-line">Five cards a day. Your best one counts. <a href="${links.practice}">Practise first</a>${liveLink(links)}</p>`;
 }
 
 const spell = (n: number) => (['One card', 'Two cards', 'Three cards', 'Four cards', 'Five cards', 'Six cards', 'Seven cards'][n - 1] ?? `${n} cards`);

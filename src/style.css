@@ -2818,3 +2818,28 @@ p.jv-cal-course { background: none; color: var(--muted); padding: 0; margin: 0; 
 .sw-more { margin-top: 10px; }
 .sw-more > summary { cursor: pointer; color: var(--muted); font-size: 14px; margin-bottom: 8px; }
 .sw .dlg-btns { grid-template-columns: 1fr; }
+
+/* ---------- live rounds with friends (Dec 1) ---------- */
+.live-strip { position: absolute; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 128px); transform: translateX(-50%); z-index: 7; display: flex; align-items: center; flex-wrap: wrap; justify-content: center; gap: 6px; max-width: calc(100% - 24px); padding: 6px 12px; border-radius: 999px; background: rgba(12, 22, 16, 0.78); color: #f3ecdc; font-size: 13px; font-weight: 700; pointer-events: none; }
+.live-strip small { font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; color: #e6cf9f; font-weight: 800; }
+.live-strip span.me { color: #ffe08a; }
+.live-strip span.gone { opacity: 0.45; text-decoration: line-through; }
+.live-strip i { font-style: normal; opacity: 0.5; }
+.live-pick { display: grid; gap: 8px; margin: 14px 0; }
+.live-pick label { display: block; cursor: pointer; }
+.live-pick input { position: absolute; opacity: 0; }
+.live-pick span { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--paper); font-weight: 700; }
+.live-pick input:checked + span { border-color: var(--green); box-shadow: inset 0 0 0 1px var(--green); background: #eef4ea; }
+.live-pick input:focus-visible + span { outline: 2px solid var(--gold); }
+.live-who { list-style: none; margin: 14px 0; padding: 0; display: grid; gap: 8px; }
+.live-who li { display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; column-gap: 10px; align-items: center; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--paper); opacity: 0.6; }
+.live-who li.here { opacity: 1; border-color: var(--green); }
+.live-who li > :first-child { grid-row: span 2; }
+.live-who small { color: var(--muted); }
+.live-who li.here small { color: var(--green); font-weight: 700; }
+.live-lobby .btn, .live-setup .btn { margin-top: 8px; }
+.live-invite { display: flex; align-items: center; gap: 12px; margin: 0 0 12px; padding: 12px 14px; border-radius: 12px; background: var(--green); color: var(--cream); }
+.live-invite > span { font-size: 22px; }
+.live-invite > div { flex: 1; display: grid; }
+.live-invite small { color: #e6cf9f; }
+.live-invite .btn { background: var(--gold); border-color: var(--gold); color: var(--green); }

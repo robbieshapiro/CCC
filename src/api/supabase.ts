@@ -1,5 +1,5 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
-import type { LiveCourse, DuelResult, AdminKpis, AdminToday, CourseRecord, Season, TrophyProgress, GolferCard, FieldRow, AdminOverview, AdminShoutout, Shoutout, Api, HoleReport, CardToday, BarBoard, Chronicle, ClubRow, Design, MembersHole, DailyCrown, DailyDay, DailyState, ShotBoard, ShotResult, Honors, Feedback, Invite, InvitePeek, MemberActivity, Notice, OpenChampion, OpenRow, PlayoffState, PracticeReport, Session, TrendDay, Snapshot, PowerupState, LandedCurse, MyNomination, AdminNominations, Nominated, CoursePlanner, CourseRequest, AgentNote } from './types';
+import type { LiveCourse, DuelResult, AdminKpis, AdminToday, CourseRecord, Season, TrophyProgress, GolferCard, FieldRow, AdminOverview, AdminShoutout, Shoutout, Api, HoleReport, CardToday, BarBoard, Chronicle, ClubRow, Design, MembersHole, DailyCrown, DailyDay, DailyState, ShotBoard, ShotResult, Honors, Feedback, Invite, InvitePeek, MemberActivity, Notice, OpenChampion, OpenRow, PlayoffState, PracticeReport, Session, TrendDay, Snapshot, PowerupState, LandedCurse, MyNomination, AdminNominations, Nominated, CoursePlanner, CourseRequest, AgentNote, LiveInvite } from './types';
 import type { Tweaks } from '../golf3d/tweaks';
 
 // Forgive common paste slips in the env vars: quotes, spaces, a missing https://,
@@ -156,6 +156,27 @@ export const supabaseApi: Api = {
   setCourseTweak: (s, course, hole, tweak) => rpc<void>('set_course_tweak', { p_token: s.token, p_course: course, p_hole: hole, p_tweak: tweak ?? {} }),
   courseRequests: (s) => rpc<CourseRequest[]>('course_requests_list', { p_token: s.token }),
   agentNotes: (s) => rpc<AgentNote[]>('agent_notes_list', { p_token: s.token }).catch(() => [] as AgentNote[]),
+  liveCreate: (s, course, players) => rpc<number>('live_create', { p_token: s.token, p_course: course, p_players: players }),
+  liveMine: (s) => rpc<LiveInvite[]>('live_mine', { p_token: s.token }).catch(() => [] as LiveInvite[]),
+  liveStart: async (s, id) => {
+    await rpc('live_start', { p_token: s.token, p_id: id });
+  },
+  liveLink: (id, onMessage) => {
+    const ch = db().channel(`live-${id}`, { config: { broadcast: { self: false } } });
+    ch.on('broadcast', { event: 'm' }, (e) => onMessage(e.payload));
+    // messages sent before the channel is joined wait for it
+    let ready = false;
+    const queue: unknown[] = [];
+    ch.subscribe((status) => {
+      if (status !== 'SUBSCRIBED') return;
+      ready = true;
+      for (const m of queue.splice(0)) void ch.send({ type: 'broadcast', event: 'm', payload: m });
+    });
+    return {
+      send: (m) => (ready ? void ch.send({ type: 'broadcast', event: 'm', payload: m }) : void queue.push(m)),
+      close: () => void db().removeChannel(ch),
+    };
+  },
   agentNoteDone: (s, id) => rpc<void>('agent_note_done', { p_token: s.token, p_id: id }),
   addCourseRequest: (s, course, hole, body) => rpc<number>('course_request_add', { p_token: s.token, p_course: course, p_hole: hole, p_body: body }),
   courseRequestDone: (s, id, done) => rpc<void>('course_request_done', { p_token: s.token, p_id: id, p_done: done }),

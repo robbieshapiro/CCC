@@ -12,6 +12,7 @@ import { closeWelcome, welcome } from './intro/welcome';
 import { card, leaveCard } from './screens/card';
 import { leaveShop } from './screens/shop';
 import { membersDuel, barRound, targetRound, watchReplay, closeRound, dailyRound, practice, practiceArea, round } from './screens/round';
+import { liveGo, liveLobby, liveSetup } from './screens/liveround';
 import { playoff } from './screens/playoff';
 import { book } from './screens/book';
 import { clubhouse, isAboutPart, isClubhouseTab } from './screens/clubhouse';
@@ -121,6 +122,8 @@ async function routeTo() {
     }
     // #/round is today's card (or any round, before daily cards); #/round/practice a practice round of the week's course
     if (page === 'round') return arg === 'practice' ? round(s, { course: courseFor(s.month), practice: true }) : round(s);
+    // live rounds with friends (Dec 1)
+    if (page === 'live') return !arg ? liveSetup(s) : extra === 'go' ? liveGo(s, Number(arg)) : liveLobby(s, Number(arg));
     if (page === 'daily') return dailyRound(s);
     if (page === 'playoff') return playoff(s);
     // blackjack, Pop-a-Shot, 8-ball and Ultimate Texas Hold'em are off for now (Nov 17): their screens stay in
