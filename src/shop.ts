@@ -114,7 +114,7 @@ const flag2 = (id: string, name: string, price: number, rack: Rack, what: string
   id, name, kind: 'bling', price, rack, what, focus, wear: (s) => void (s[key] = true), off: (s) => void (s[key] = false), worn: (s) => !!s[key],
 });
 
-// The catalogue: about 60 pieces on a wide ladder. The shop floor runs $100 to $1,500, so everyone buys something in
+// The catalogue: about 130 pieces on a wide ladder. The shop floor runs $100 to $1,500, so everyone buys something in
 // their first week; the Club Pro rack $1,500 to $8,000; the Club Legend rack $10,000 to $30,000. Prices and racks are
 // mirrored in supabase/schema.sql (shop_items), which checks every purchase.
 // The Tour Collection, on the shop floor: what the pros wear now, under the club's own label (no outside brands).

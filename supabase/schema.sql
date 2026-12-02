@@ -2479,7 +2479,7 @@ alter table shop_items enable row level security;
 -- (Nov 19) two ranks past Club Legend: the Hall of Fame ($75,000) and the Founders' Circle ($200,000)
 alter table shop_items drop constraint if exists shop_items_rack_check;
 alter table shop_items add constraint shop_items_rack_check check (rack in ('member', 'pro', 'legend', 'hof', 'founders'));
--- the Pro Shop catalogue (src/shop.ts ITEMS): about 60 pieces, mirrored here so the server can check every purchase
+-- the Pro Shop catalogue (src/shop.ts ITEMS): about 130 pieces, mirrored here so the server can check every purchase
 insert into shop_items (id, price, rack) values
   ('stripepolo', 300, 'member'),
   ('hawaiian', 400, 'member'),
