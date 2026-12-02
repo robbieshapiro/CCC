@@ -345,7 +345,7 @@ Last updated Dec 1, 2026 (live rounds with friends. Before that, long drive scor
 
 ## Setup status
 
-- [ ] #450's live rounds (`live_rounds`, `live_create`, `live_mine`, `live_start`) applied live
+- [x] #450's live rounds (`live_rounds`, `live_create`, `live_mine`, `live_start`) applied live (Dec 2, checked: table there, anon can call all three)
 - [x] #448's `submit_bar()` (drive cap 900) applied live (Dec 1, checked)
 - [x] #445's `agent_note_done()` applied live (Nov 30, checked: anon can call it)
 - [x] #444: the Red Rock Canyons' `course_pars` row (`redrock`, `{4,3,5,4,3,4,5}`) applied live (Nov 30, checked)
