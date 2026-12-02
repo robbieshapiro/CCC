@@ -346,7 +346,7 @@ Last updated Dec 2, 2026 (the Northern Reach in the Pro Shop. Before that, live 
 
 ## Setup status
 
-- [ ] #452's Northern Reach rows in `shop_items` applied live
+- [x] #452's Northern Reach rows in `shop_items` applied live (Dec 2, checked: 10 rows, top $15,000)
 - [x] #450's live rounds (`live_rounds`, `live_create`, `live_mine`, `live_start`) applied live (Dec 2, checked: table there, anon can call all three)
 - [x] #448's `submit_bar()` (drive cap 900) applied live (Dec 1, checked)
 - [x] #445's `agent_note_done()` applied live (Nov 30, checked: anon can call it)
