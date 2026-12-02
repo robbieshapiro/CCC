@@ -2843,3 +2843,4 @@ p.jv-cal-course { background: none; color: var(--muted); padding: 0; margin: 0; 
 .live-invite > div { flex: 1; display: grid; }
 .live-invite small { color: #e6cf9f; }
 .live-invite .btn { background: var(--gold); border-color: var(--gold); color: var(--green); }
+.pm-new { font-style: normal; font-size: 11px; font-weight: 800; letter-spacing: 0.04em; padding: 3px 8px; border-radius: 999px; background: #dff1fa; color: #1d4c66; }

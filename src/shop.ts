@@ -62,7 +62,7 @@ export type Item = {
   off: (s: GolferSpec) => void;
   worn: (s: GolferSpec) => boolean;
   focus?: 'full' | 'head' | 'chest' | 'hands' | 'club' | 'feet' | 'bag';
-  collection?: 'tour' | 'wizard'; // the shop floor's Tour Collection (modern tour gear) and the Wizarding School; the rest is Clubhouse Classics
+  collection?: 'tour' | 'wizard' | 'north'; // the shop floor's Tour Collection (modern tour gear), the Wizarding School and the Northern Reach; the rest is Clubhouse Classics
 };
 const top = (id: string, name: string, price: number, rack: Rack, what: string, t: GolferSpec['top']): Item => ({ id, name, kind: 'top', price, rack, what, wear: (s) => (s.top = t), off: (s) => (s.top = 'polo'), worn: (s) => s.top === t });
 const hat = (id: string, name: string, price: number, rack: Rack, what: string, h: GolferSpec['hat']): Item => ({ id, name, kind: 'hat', price, rack, what, wear: (s) => (s.hat = h), off: (s) => (s.hat = 'cap'), worn: (s) => s.hat === h });
@@ -114,7 +114,7 @@ const flag2 = (id: string, name: string, price: number, rack: Rack, what: string
   id, name, kind: 'bling', price, rack, what, focus, wear: (s) => void (s[key] = true), off: (s) => void (s[key] = false), worn: (s) => !!s[key],
 });
 
-// The catalogue: about 60 pieces on a wide ladder. The shop floor runs $100 to $1,500, so everyone buys something in
+// The catalogue: about 130 pieces on a wide ladder. The shop floor runs $100 to $1,500, so everyone buys something in
 // their first week; the Club Pro rack $1,500 to $8,000; the Club Legend rack $10,000 to $30,000. Prices and racks are
 // mirrored in supabase/schema.sql (shop_items), which checks every purchase.
 // The Tour Collection, on the shop floor: what the pros wear now, under the club's own label (no outside brands).
@@ -157,9 +157,37 @@ const wizardItems: Item[] = [
   slot('broomchamp', 'Championship broom', 12000, 'member', 'bag', 'Bound in gold with gold-tipped twigs. The broom of champions.', 'broom', 'champion', undefined, 'full'),
 ].map((i) => ({ ...i, collection: 'wizard' as const }));
 
+// The Northern Reach, on the shop floor for everyone (Dec 2, Robbie): the cold north and the gilded capital. Sword and
+// axe putters, parkas and fur for the north, crimson and gold for the capital, and the Ice King kit, the most of it at
+// $15,000. Our own plain names: no outside show, houses or characters.
+const northItems: Item[] = [
+  slot('swordputter', 'Longsword putter', 2400, 'member', 'putter', 'A steel longsword with a crossguard and pommel, the point turned flat to strike. Heavy in the hands.', 'putter', 'longsword', 'classic', 'club'),
+  slot('axeputter', 'Bearded axe putter', 2200, 'member', 'putter', 'An ash haft and a bearded iron head. Splits greens and kindling.', 'putter', 'axe', 'classic', 'club'),
+  slot('wolfparka', 'Wolf-pelt parka', 3000, 'member', 'outer', 'Grey and quilted, a fur ruff and a fur-trimmed hood. Made for the long night.', 'outer', 'wolfparka', undefined, 'chest'),
+  slot('snowparka', 'Snowfield parka', 2600, 'member', 'outer', 'White as the drifts, a cream fur hood. Invisible on the fairway.', 'outer', 'snowparka', undefined, 'chest'),
+  slot('furcloak', "Northman's fur cloak", 2800, 'member', 'outer', 'A black cloak to the knee under a heavy fur mantle. The wind has to go round you.', 'outer', 'furcloak', undefined, 'full'),
+  top('jerkin', "Northman's leather jerkin", 1800, 'member', 'Worn brown leather, laced at the front, a belt with an iron buckle.', 'jerkin'),
+  top('doublet', 'Capital crimson doublet', 2800, 'member', 'Quilted crimson with a gold collar and gold buttons. Court dress for the back nine.', 'doublet'),
+  slot('crimsoncloak', 'Capital crimson cloak', 3200, 'member', 'outer', 'A crimson cloak pinned at both shoulders with gold. Everyone stands when you walk on the tee.', 'outer', 'crimsoncloak', undefined, 'full'),
+  hat('circlet', 'Capital gold circlet', 4000, 'member', 'A thin gold band with five small points. Not a crown. Not yet.', 'circlet'),
+  <Item>{
+    id: 'iceking',
+    name: 'The Ice King kit',
+    kind: 'outer',
+    price: 15000,
+    rack: 'member',
+    what: 'The whole look at once: frost armour with spiked ice pauldrons, a crown of icicles, a cloak of frost and a sword putter of clear blue ice. Winter came.',
+    focus: 'full',
+    wear: (s: GolferSpec) => void (s.iceking = true),
+    off: (s: GolferSpec) => void (s.iceking = false),
+    worn: (s: GolferSpec) => !!s.iceking,
+  },
+].map((i): Item => ({ ...i, collection: 'north' }));
+
 export const ITEMS: Item[] = [
   ...tourItems,
   ...wizardItems,
+  ...northItems,
   // tops
   top('stripepolo', 'Striped polo', 300, 'member', 'Fine stripes in your shirt colour and cream, collar out.', 'stripepolo'),
   top('hawaiian', 'Hawaiian shirt', 400, 'member', 'Pacific teal with coral hibiscus and palm fronds. Loud.', 'hawaiian'),

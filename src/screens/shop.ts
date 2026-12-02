@@ -89,6 +89,7 @@ function racks(earned: number, titles: number, kind = '') {
   const shelves: { rack: (typeof RANKS)[number]; title: string; pick: (i: Item) => boolean }[] = [
     { rack: RANKS[0], title: 'Clubhouse Classics', pick: (i) => i.rack === 'member' && !i.collection },
     { rack: RANKS[0], title: 'The Tour Collection', pick: (i) => i.rack === 'member' && i.collection === 'tour' },
+    { rack: RANKS[0], title: 'The Northern Reach', pick: (i) => i.rack === 'member' && i.collection === 'north' },
     { rack: RANKS[0], title: 'The Wizarding School', pick: (i) => i.rack === 'member' && i.collection === 'wizard' },
     { rack: RANKS[1], title: `${RANKS[1].name} rack`, pick: (i) => i.rack === 'pro' },
     { rack: RANKS[2], title: `${RANKS[2].name} rack`, pick: (i) => i.rack === 'legend' },

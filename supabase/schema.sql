@@ -2479,7 +2479,7 @@ alter table shop_items enable row level security;
 -- (Nov 19) two ranks past Club Legend: the Hall of Fame ($75,000) and the Founders' Circle ($200,000)
 alter table shop_items drop constraint if exists shop_items_rack_check;
 alter table shop_items add constraint shop_items_rack_check check (rack in ('member', 'pro', 'legend', 'hof', 'founders'));
--- the Pro Shop catalogue (src/shop.ts ITEMS): about 60 pieces, mirrored here so the server can check every purchase
+-- the Pro Shop catalogue (src/shop.ts ITEMS): about 130 pieces, mirrored here so the server can check every purchase
 insert into shop_items (id, price, rack) values
   ('stripepolo', 300, 'member'),
   ('hawaiian', 400, 'member'),
@@ -2577,7 +2577,11 @@ insert into shop_items (id, price, rack) values
   ('maisonpolo', 75000, 'hof'), ('maisontrousers', 78000, 'hof'), ('maisonloafers', 80000, 'hof'), ('maisonpanama', 76000, 'hof'),
   ('maisonbag', 95000, 'hof'),
   ('atelierknit', 200000, 'founders'), ('atelierflannels', 205000, 'founders'), ('atelierbrogues', 215000, 'founders'),
-  ('atelierhomburg', 225000, 'founders'), ('signetwatch', 240000, 'founders'), ('ateliertrunk', 260000, 'founders')
+  ('atelierhomburg', 225000, 'founders'), ('signetwatch', 240000, 'founders'), ('ateliertrunk', 260000, 'founders'),
+  -- (Dec 2) the Northern Reach on the shop floor
+  ('swordputter', 2400, 'member'), ('axeputter', 2200, 'member'), ('wolfparka', 3000, 'member'), ('snowparka', 2600, 'member'),
+  ('furcloak', 2800, 'member'), ('jerkin', 1800, 'member'), ('doublet', 2800, 'member'), ('crimsoncloak', 3200, 'member'),
+  ('circlet', 4000, 'member'), ('iceking', 15000, 'member')
 on conflict (id) do update set price = excluded.price, rack = excluded.rack;
 
 create table if not exists purchases (

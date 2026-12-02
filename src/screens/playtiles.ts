@@ -41,14 +41,15 @@ function proShop(snap: Snapshot) {
   const me = snap.players.find((p) => p.id === snap.me);
   if (!me) return '';
   const owned = new Set(me.owned ?? []);
-  const rank = (c?: string) => (c === 'wizard' ? 0 : c === 'tour' ? 1 : 2);
+  // the newest collection first (the Northern Reach, Dec 2), then the Wizarding School, the Tour Collection, the rest
+  const rank = (c?: string) => (c === 'north' ? 0 : c === 'wizard' ? 1 : c === 'tour' ? 2 : 3);
   const pool = ITEMS.filter((i) => !owned.has(i.id) && i.rack === 'member').sort((a, b) => rank(a.collection) - rank(b.collection));
   const fresh = pool.filter((i) => rank(i.collection) === rank(pool[0]?.collection));
   const from = fresh.length >= 3 ? fresh : pool;
   const day = Number(todayInGameTz().replace(/-/g, '')) % Math.max(1, from.length);
   const picks = [0, 1, 2].map((k) => from[(day + k) % from.length]).filter((x, i, a) => x && a.indexOf(x) === i);
   return `<a class="tile pm-tile pm-shop" href="#/clubhouse/shop">
-      <div class="pm-shop-top"><i>🛍️</i><b>The Pro Shop</b><span class="pm-bank">In the bank <b>${money(balanceOf(me))}</b></span></div>
+      <div class="pm-shop-top"><i>🛍️</i><b>The Pro Shop</b>${picks.some((i) => i.collection === 'north') ? '<em class="pm-new">❄️ New: The Northern Reach</em>' : ''}<span class="pm-bank">In the bank <b>${money(balanceOf(me))}</b></span></div>
       ${picks.length ? `<ul class="pm-picks">${picks.map((i) => `<li><span>${esc(i.name)}</span><em>${money(i.price)}</em></li>`).join('')}</ul>` : '<span>You own the lot. Reginald is impressed.</span>'}
       <span class="pm-shop-go">Shop ›</span>
     </a>`;
