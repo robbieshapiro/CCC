@@ -2577,7 +2577,11 @@ insert into shop_items (id, price, rack) values
   ('maisonpolo', 75000, 'hof'), ('maisontrousers', 78000, 'hof'), ('maisonloafers', 80000, 'hof'), ('maisonpanama', 76000, 'hof'),
   ('maisonbag', 95000, 'hof'),
   ('atelierknit', 200000, 'founders'), ('atelierflannels', 205000, 'founders'), ('atelierbrogues', 215000, 'founders'),
-  ('atelierhomburg', 225000, 'founders'), ('signetwatch', 240000, 'founders'), ('ateliertrunk', 260000, 'founders')
+  ('atelierhomburg', 225000, 'founders'), ('signetwatch', 240000, 'founders'), ('ateliertrunk', 260000, 'founders'),
+  -- (Dec 2) the Northern Reach on the shop floor
+  ('swordputter', 2400, 'member'), ('axeputter', 2200, 'member'), ('wolfparka', 3000, 'member'), ('snowparka', 2600, 'member'),
+  ('furcloak', 2800, 'member'), ('jerkin', 1800, 'member'), ('doublet', 2800, 'member'), ('crimsoncloak', 3200, 'member'),
+  ('circlet', 4000, 'member'), ('iceking', 15000, 'member')
 on conflict (id) do update set price = excluded.price, rack = excluded.rack;
 
 create table if not exists purchases (

@@ -9,9 +9,9 @@ export type Build = 'slim' | 'regular' | 'broad';
 export type HairStyle = 'short' | 'side' | 'curly' | 'long' | 'bun' | 'bald';
 export type FaceHair = 'none' | 'stubble' | 'moustache' | 'beard';
 // the last four tops and hats come from the Pro Shop (src/shop.ts)
-export type Top = 'polo' | 'quarterzip' | 'vest' | 'cardigan' | 'cashmere' | 'blazer' | 'goldblazer' | 'tweed' | 'uniform' | 'hawaiian' | 'argyle' | 'tourpolo' | 'stripepolo' | 'mockneck' | 'retro' | 'rugby' | 'goldlame' | 'tourzip' | 'finalred' | 'hoodie' | 'crewneck' | 'maisonpolo' | 'atelierknit';
+export type Top = 'polo' | 'quarterzip' | 'vest' | 'cardigan' | 'cashmere' | 'blazer' | 'goldblazer' | 'tweed' | 'uniform' | 'hawaiian' | 'argyle' | 'tourpolo' | 'stripepolo' | 'mockneck' | 'retro' | 'rugby' | 'goldlame' | 'tourzip' | 'finalred' | 'hoodie' | 'crewneck' | 'maisonpolo' | 'atelierknit' | 'jerkin' | 'doublet';
 export type Bottoms = 'trousers' | 'shorts' | 'plusfours' | 'tartan' | 'skirt' | 'checks' | 'whites' | 'leather' | 'goldpants' | 'joggers' | 'slimtour' | 'maison' | 'flannel';
-export type Hat = 'none' | 'cap' | 'visor' | 'flatcap' | 'bucket' | 'printbucket' | 'tourcap' | 'goldvisor' | 'cowboy' | 'beanie' | 'straw' | 'fedora' | 'tophat' | 'rope' | 'flatbrim' | 'tourbucket' | 'panama' | 'homburg' | 'wizard';
+export type Hat = 'none' | 'cap' | 'visor' | 'flatcap' | 'bucket' | 'printbucket' | 'tourcap' | 'goldvisor' | 'cowboy' | 'beanie' | 'straw' | 'fedora' | 'tophat' | 'rope' | 'flatbrim' | 'tourbucket' | 'panama' | 'homburg' | 'wizard' | 'circlet';
 
 // the Wizarding School's four houses: the colour pairs of their scarves (and the lining of the robe)
 export const HOUSE: Record<'scarlet' | 'emerald' | 'blue' | 'yellow', [string, string]> = {
@@ -38,12 +38,15 @@ export type GolferSpec = {
   glove: boolean;
   shoes: 'white' | 'saddle' | 'black';
   bag: string;
-  putter?: 'classic' | 'gold' | 'chrome' | 'mallet' | 'hickory' | 'blackout' | 'diamond' | 'blade' | 'founders';
+  // longsword, axe: the Northern Reach (Dec 2); ice: the Ice King kit's own
+  putter?: 'classic' | 'gold' | 'chrome' | 'mallet' | 'hickory' | 'blackout' | 'diamond' | 'blade' | 'founders' | 'longsword' | 'axe' | 'ice';
   crestBag?: boolean;
   // Pro Shop pieces (src/shop.ts)
   bagStyle?: 'goldstaff' | 'school' | 'pencil' | 'leather' | 'croc' | 'tourstaff' | 'stand' | 'maison' | 'trunk';
   // more Pro Shop pieces: a layer over the top, shoes, gloves, glasses, a watch's style, jewellery, the driver, headcovers
-  outer?: 'windbreaker' | 'gilet' | 'rainjacket' | 'puffer' | 'velvet' | 'overcoat' | 'quiltvest' | 'hofblazer' | 'founders' | 'robe';
+  outer?: 'windbreaker' | 'gilet' | 'rainjacket' | 'puffer' | 'velvet' | 'overcoat' | 'quiltvest' | 'hofblazer' | 'founders' | 'robe' | 'wolfparka' | 'snowparka' | 'furcloak' | 'crimsoncloak';
+  // the Northern Reach's Ice King kit (Dec 2): frost armour, an ice crown and cloak, an ice-blade putter, all at once
+  iceking?: boolean;
   // the Wizarding School's house scarf (Nov 19), in one of the four classic colour pairs
   scarf?: 'scarlet' | 'emerald' | 'blue' | 'yellow';
   // a broomstick (Nov 19): between shots the golfer sits on it and hovers, and hops off to swing
@@ -416,7 +419,30 @@ export function buildClub(id: ClubId, finish: GolferSpec['putter'] = 'classic', 
   } else if (putting) {
     const look =
       finish === 'gold' || finish === 'founders' ? m('#d4af37', 0.25, { metalness: 0.9 }) : finish === 'chrome' || finish === 'diamond' ? m('#eef2f6', 0.05, { metalness: 1 }) : finish === 'blackout' ? m('#141414', 0.5, { metalness: 0.3 }) : finish === 'hickory' ? m('#b08a3c', 0.3, { metalness: 0.8 }) : finish === 'blade' ? m('#cfd2d6', 0.5, { metalness: 0.85 }) : m('#b9bcc2', 0.25, { metalness: 0.9 });
-    if (finish === 'mallet') {
+    if (finish === 'longsword' || finish === 'axe' || finish === 'ice') {
+      // the Northern Reach (Dec 2). The longsword: the shaft a steel blade with a fuller, a crossguard under the grip, a
+      // pommel, and the point turned out flat as the face. The axe: an ash haft and a bearded iron head. The Ice King's:
+      // the longsword in clear blue ice.
+      const steel = finish === 'ice' ? m('#d8f2fc', 0.06, { metalness: 0.3, emissive: '#79cff4', emissiveIntensity: 0.5, flatShading: true }) : m('#d6d9de', 0.2, { metalness: 0.9 });
+      if (finish === 'axe') {
+        g.add(limb(new THREE.Vector3(0, -0.7, 0), new THREE.Vector3(0, -len, 0), 0.05, m('#8a6a44', 0.7)));
+        head = mesh(new THREE.BoxGeometry(0.42, 0.13, 0.06), m('#5d6066', 0.45, { metalness: 0.8 }));
+        head.position.set(0.15, -len, 0);
+        const beard = mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.05, 16, 1, false, 0, Math.PI), m('#5d6066', 0.45, { metalness: 0.8 }));
+        beard.rotation.x = Math.PI / 2;
+        beard.position.set(0.3, -len + 0.1, 0);
+        g.add(beard);
+      } else {
+        const blade = mesh(new THREE.BoxGeometry(0.16, len - 0.85, 0.03), steel);
+        blade.position.set(0, -0.85 - (len - 0.85) / 2, 0);
+        g.add(blade);
+        g.add(mesh(new THREE.BoxGeometry(0.02, len - 1, 0.03), m(finish === 'ice' ? '#9fdcf5' : '#a9adb3', 0.3, { metalness: 0.9 })).translateY(-0.85 - (len - 0.85) / 2));
+        g.add(mesh(new THREE.BoxGeometry(0.56, 0.08, 0.08), finish === 'ice' ? steel : m('#7a6a4a', 0.35, { metalness: 0.7 })).translateY(-0.8));
+        g.add(mesh(new THREE.SphereGeometry(0.07, 10, 8), finish === 'ice' ? steel : m('#7a6a4a', 0.35, { metalness: 0.7 })).translateY(0.1));
+        head = mesh(new THREE.BoxGeometry(0.4, 0.1, 0.09), steel);
+        head.position.set(0.14, -len, 0);
+      }
+    } else if (finish === 'mallet') {
       // a big half-moon mallet head, with a white sight line
       head = mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.12, 22), m('#c9ccd1', 0.2, { metalness: 0.9 }));
       head.scale.set(1.05, 1, 0.62);
@@ -623,9 +649,12 @@ export class Golfer {
   constructor(readonly spec: GolferSpec) {
     const kit = spec.top === 'quarterzip' ? kitByKey(spec.kit) : undefined;
     if (kit) spec = { ...spec, topColor: kit.primary };
+    // the Ice King's hair and beard go white with frost
+    if (spec.iceking) spec = { ...spec, hairColor: '#dcedf5' };
     const s = spec;
     const w = s.build === 'slim' ? 0.88 : s.build === 'broad' ? 1.16 : 1;
-    const skin = m(s.skin, 0.6);
+    // the Ice King's skin goes pale as frost
+    const skin = s.iceking ? m('#b7d6e3', 0.4, { emissive: '#4fa6d4', emissiveIntensity: 0.12 }) : m(s.skin, 0.6);
     const shirtMat =
       s.top === 'stripepolo'
         ? patternTex('stripes', s.topColor, '#f4f1e8')
@@ -637,6 +666,10 @@ export class Golfer {
               ? patternTex('check', '#16432e', '#c9a24a')
               : s.top === 'atelierknit'
                 ? patternTex('tweed', '#f1e8d2', '#00000012')
+                : s.top === 'jerkin'
+                  ? m('#5a3a22', 0.55)
+                  : s.top === 'doublet'
+                    ? patternTex('quilt', '#8e1b1b', '#5e0f14')
             : s.top === 'retro'
               ? m(s.accent, 0.7)
               : null;
@@ -651,9 +684,14 @@ export class Golfer {
       hofblazer: m('#1a4a33', 0.75),
       robe: m('#141416', 0.85),
       founders: patternTex('tweed', '#efe6cf', '#00000018'),
+      wolfparka: patternTex('quilt', '#6f6a63', '#57524c'),
+      snowparka: patternTex('quilt', '#eef1f4', '#d6dde4'),
     };
+    // the Ice King: frost armour over everything
+    const ICE = () => m('#cdeaf6', 0.12, { metalness: 0.35, emissive: '#5fb8e6', emissiveIntensity: 0.28 });
     // a jacket over the top: its own material, long sleeves (a gilet leaves the shirt's sleeves showing)
-    const outer = s.outer && s.outer !== 'gilet' && s.outer !== 'quiltvest' ? OUTER[s.outer] : null;
+    // (a cloak hangs from the shoulders behind: the shirt's sleeves still show)
+    const outer = s.iceking ? ICE() : s.outer && s.outer !== 'gilet' && s.outer !== 'quiltvest' && s.outer !== 'furcloak' && s.outer !== 'crimsoncloak' ? OUTER[s.outer] : null;
     const topMat =
       outer ??
       shirtMat ??
@@ -666,8 +704,9 @@ export class Golfer {
             : m(s.top === 'cashmere' ? '#eadfc8' : s.top === 'tourpolo' ? '#f7f7f4' : s.top === 'finalred' ? '#b3121f' : s.topColor, s.top === 'cardigan' || s.top === 'cashmere' || s.top === 'hoodie' || s.top === 'crewneck' ? 0.95 : 0.7));
     // short sleeves and an open collar
     const shortSleeve = !outer && (s.top === 'maisonpolo' || s.top === 'polo' || s.top === 'vest' || s.top === 'uniform' || s.top === 'hawaiian' || s.top === 'tourpolo' || s.top === 'stripepolo' || s.top === 'retro' || s.top === 'goldlame');
-    const bottomMat =
-      s.bottoms === 'tartan'
+    const bottomMat = s.iceking
+      ? m('#8fb6c9', 0.2, { metalness: 0.3, emissive: '#2f7fb0', emissiveIntensity: 0.18 })
+      : s.bottoms === 'tartan'
         ? patternTex('tartan', s.bottomsColor, '#163b2c')
         : s.bottoms === 'checks'
           ? patternTex('check', '#2b2b2b', '#e8dcc6')
@@ -898,6 +937,47 @@ export class Golfer {
         hood.position.set(0, 1.97, -0.08);
         this.spine.add(hood);
       }
+      if (s.outer === 'wolfparka' || s.outer === 'snowparka') {
+        // a parka for the north: puffed, a fur ruff round the neck and a fur-trimmed hood down the back, a short skirt
+        torso.scale.multiplyScalar(1.08);
+        const fur = m(s.outer === 'snowparka' ? '#d8cfc2' : '#9a9188', 1);
+        const ruff = mesh(new THREE.TorusGeometry(0.31, 0.12, 8, 20), fur);
+        ruff.rotation.x = Math.PI / 2 - 0.15;
+        ruff.scale.set(w, 1, 0.95);
+        ruff.position.set(0, 1.9, 0);
+        this.spine.add(ruff);
+        const hood = mesh(new THREE.TorusGeometry(0.28, 0.13, 8, 18, Math.PI * 1.3), om);
+        hood.rotation.set(Math.PI / 2, 0, Math.PI * 0.85);
+        hood.position.set(0, 1.98, -0.1);
+        this.spine.add(hood);
+        this.spine.add(mesh(new THREE.BoxGeometry(0.035, 1.5, 0.02), zip).translateY(1.15).translateZ(frontZ(1.15) + 0.04));
+        const skirt = mesh(lathe(V(0, -0.75, 0), V(0, 0.25, 0), [[0, 0.56], [1, 0.5]], 22), om);
+        skirt.scale.set(w * 1.06, 1, 0.76 * w);
+        this.hips.add(skirt);
+      }
+      if (s.outer === 'furcloak' || s.outer === 'crimsoncloak') {
+        // a cloak from the shoulders to the back of the knee; the north's with a thick black fur mantle, the capital's
+        // crimson with a gold clasp at each shoulder
+        const cloth = s.outer === 'furcloak' ? m('#1c1917', 0.95) : m('#8e1b1b', 0.65);
+        const cape = mesh(new THREE.CylinderGeometry(0.5 * w, 0.78 * w, 2.9, 18, 1, true, Math.PI * 0.62, Math.PI * 0.76), cloth);
+        (cape.material as THREE.MeshStandardMaterial).side = THREE.DoubleSide;
+        cape.scale.set(1, 1, 0.75);
+        cape.position.set(0, 0.55, -0.04);
+        this.spine.add(cape);
+        if (s.outer === 'furcloak') {
+          const mantle = mesh(new THREE.TorusGeometry(0.36 * w, 0.16, 8, 22), m('#2a2622', 1));
+          mantle.rotation.x = Math.PI / 2 - 0.1;
+          mantle.scale.set(1.05, 1, 0.8);
+          mantle.position.set(0, 1.86, -0.02);
+          this.spine.add(mantle);
+        } else
+          for (const side of [-1, 1]) {
+            const clasp = mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.03, 14), GOLD());
+            clasp.rotation.x = Math.PI / 2;
+            clasp.position.set(0.3 * side * w, 1.8, frontZ(1.8) - 0.02);
+            this.spine.add(clasp);
+          }
+      }
       if (s.outer === 'overcoat') {
         // the coat's skirt, down past the knee
         const tail = mesh(lathe(V(0, -1.55, 0), V(0, 0.25, 0), [[0, 0.62], [0.6, 0.55], [1, 0.5]], 22), om);
@@ -931,6 +1011,44 @@ export class Golfer {
         // gold buttons down the front
         for (const y of [1.0, 0.8, 0.6]) this.spine.add(mesh(new THREE.SphereGeometry(0.035, 8, 6), m('#d4af37', 0.25, { metalness: 0.9 })).translateY(y).translateZ(frontZ(y) + 0.03));
       }
+    }
+    // the Northern Reach's tops (Dec 2): the northman's leather jerkin, laced at the front over a belt; the capital's
+    // crimson doublet, quilted, with a gold collar and gold buttons
+    if (s.top === 'jerkin' && !outer) {
+      const lace = m('#2a1a10', 0.8);
+      for (let k = 0; k < 4; k++) this.spine.add(mesh(new THREE.BoxGeometry(0.16, 0.025, 0.02), lace).translateY(1.25 + k * 0.14).translateZ(frontZ(1.25 + k * 0.14) + 0.01));
+      const belt = mesh(lathe(V(0, 0.08, 0), V(0, 0.2, 0), [[0, torsoR(0.1) + 0.02], [1, torsoR(0.18) + 0.02]], 20), m('#2a1a10', 0.5));
+      belt.scale.set(w * 1.05, 1, 0.66 * w);
+      this.spine.add(belt);
+      this.spine.add(mesh(new THREE.BoxGeometry(0.14, 0.1, 0.03), m('#9a8a6a', 0.35, { metalness: 0.7 })).translateY(0.14).translateZ(frontZ(0.14) + 0.03));
+    }
+    if (s.top === 'doublet' && !outer) {
+      const collar = mesh(lathe(V(0, 1.82, 0.02), V(0, 2.0, 0.01), [[0, 0.27], [1, 0.25]], 18, 0.92), GOLD());
+      this.spine.add(collar);
+      for (const y of [1.6, 1.4, 1.2, 1.0, 0.8]) this.spine.add(mesh(new THREE.SphereGeometry(0.03, 8, 6), GOLD()).translateY(y).translateZ(frontZ(y) + 0.02));
+    }
+    // the Ice King (Dec 2): spiked ice pauldrons, an ice cloak behind, a frost glow round the chest
+    if (s.iceking) {
+      const ice = ICE();
+      for (const side of [-1, 1]) {
+        const pad = mesh(new THREE.SphereGeometry(0.22, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), ice);
+        pad.scale.set(1.2, 0.8, 1);
+        pad.position.set(0.42 * side * w, 1.86, 0);
+        this.spine.add(pad);
+        for (let k = 0; k < 3; k++) {
+          const spike = mesh(new THREE.ConeGeometry(0.05, 0.32 - k * 0.06, 6), ice);
+          spike.position.set((0.36 + k * 0.08) * side * w, 2.02, -0.05 + k * 0.05);
+          spike.rotation.z = -0.5 * side;
+          this.spine.add(spike);
+        }
+      }
+      const frost = m('#dff3fb', 0.3, { transparent: true, opacity: 0.75, emissive: '#6fc4ee', emissiveIntensity: 0.2, side: THREE.DoubleSide });
+      const cloak = mesh(new THREE.CylinderGeometry(0.5 * w, 0.85 * w, 3.1, 18, 1, true, Math.PI * 0.62, Math.PI * 0.76), frost);
+      cloak.scale.set(1, 1, 0.75);
+      cloak.position.set(0, 0.45, -0.05);
+      this.spine.add(cloak);
+      // a cold light on the chest
+      this.spine.add(mesh(new THREE.OctahedronGeometry(0.1, 0), m('#e9fbff', 0.05, { emissive: '#7fd6ff', emissiveIntensity: 1.2 })).translateY(1.45).translateZ(frontZ(1.45) + 0.05));
     }
     // the house scarf: wound round the neck, both ends hanging down the front, in its two colours
     if (s.scarf) {
@@ -1283,6 +1401,24 @@ export class Golfer {
   }
 
   private addHat(s: GolferSpec) {
+    // the Ice King's crown, in place of any hat: a ring of icicles, the tallest at the front
+    if (s.iceking) {
+      const ice = m('#e4f6fd', 0.08, { metalness: 0.3, emissive: '#7fd0f5', emissiveIntensity: 0.45, flatShading: true });
+      const band = mesh(new THREE.TorusGeometry(0.43, 0.04, 6, 24), ice);
+      band.rotation.x = Math.PI / 2 - 0.08;
+      band.position.y = HEAD_Y + 0.22;
+      this.head.add(band);
+      for (let k = 0; k < 11; k++) {
+        const a = (k / 11) * Math.PI * 2;
+        const front = (Math.cos(a - Math.PI / 2) + 1) / 2; // 1 at the front of the head
+        const h = 0.18 + 0.32 * front;
+        const spike = mesh(new THREE.ConeGeometry(0.045, h, 5), ice);
+        spike.position.set(Math.sin(a) * 0.43, HEAD_Y + 0.24 + h / 2, Math.cos(a) * 0.43);
+        spike.rotation.set(Math.cos(a) * 0.25, 0, -Math.sin(a) * 0.25);
+        this.head.add(spike);
+      }
+      return;
+    }
     if (s.hat === 'none') return;
     const hm = m(s.hatColor, 0.8);
     if (s.hat === 'cap' || s.hat === 'visor' || s.hat === 'tourcap' || s.hat === 'goldvisor' || s.hat === 'rope' || s.hat === 'flatbrim') {
@@ -1348,6 +1484,18 @@ export class Golfer {
       cuff.position.y = HEAD_Y + 0.17;
       this.head.add(cuff);
       this.head.add(mesh(new THREE.SphereGeometry(0.12, 10, 8), m('#f4f1e8', 0.95)).translateY(HEAD_Y + 0.52));
+    } else if (s.hat === 'circlet') {
+      // the capital's gold circlet: a thin band with five small points
+      const band = mesh(new THREE.TorusGeometry(0.44, 0.035, 8, 28), GOLD());
+      band.rotation.x = Math.PI / 2 - 0.08;
+      band.position.y = HEAD_Y + 0.2;
+      this.head.add(band);
+      for (let k = 0; k < 5; k++) {
+        const a = -Math.PI / 2 + (k - 2) * 0.42;
+        const pt = mesh(new THREE.ConeGeometry(0.04, 0.16, 6), GOLD());
+        pt.position.set(Math.cos(a) * 0.44, HEAD_Y + 0.29, -Math.sin(a) * 0.44);
+        this.head.add(pt);
+      }
     } else if (s.hat === 'wizard') {
       // the pointed wizard hat: a tall cone with a bend at the tip, on a wide soft brim, scattered with gold stars
       const felt = m('#3b2a5c', 0.9);
@@ -1407,7 +1555,7 @@ export class Golfer {
     this.club = null;
     this.clubId = id;
     if (!id) return;
-    this.club = buildClub(id, id === 'putter' ? this.spec.putter : 'classic', id === 'driver' || id === 'wood' ? this.spec.driver : undefined);
+    this.club = buildClub(id, id === 'putter' ? (this.spec.iceking ? 'ice' : this.spec.putter) : 'classic', id === 'driver' || id === 'wood' ? this.spec.driver : undefined);
     this.club.position.set(0, -2.05, 0.3);
     this.plane.add(this.club);
   }
