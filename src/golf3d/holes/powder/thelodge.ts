@@ -33,7 +33,7 @@ export const thelodge: Hole = {
   ...POWDER_PLAY,
   windByHeight: true,
   chipDrop: 0.7,
-  greenFirm: 0.18, // a bit firmer (Nov 24, Robbie)
+  greenFirm: -0.2, // softer than the rest (Dec 2, Robbie: a wood landing here ran off the back every time): an uphill green that takes a shot; it was 0.18, firmer, from Nov 24
   yards: 440,
   blurb: 'Green circle. The walk-up finish: 36 feet up the hill to the lodge, the fire lit and the deck full. It plays longer than it looks.',
   teeTip: 'Driver up onto the bench. Take an extra club for the climb. Not right: the cliff.',
@@ -59,8 +59,10 @@ export const thelodge: Hole = {
     { poly: blob(-4, 350, 36, 120, 1, 0.05), surface: 'fairway' },
     // up the climb to the green
     { poly: blob(-8, 512, 24, 40, 2, 0.06), surface: 'fairway' },
-    // the snowbank behind the green: groomed
+    // the snowbank behind the green: groomed, right down to the back of the green, so a ball that runs up it slides
+    // back onto the putting surface
     { poly: blob(BANK.x, BANK.y, BANK.rx, BANK.ry, 4, 0.06), surface: 'fairway' },
+    { poly: blob(GREEN.x, 630, GREEN.rx, 12, 3, 0.05), surface: 'fairway' },
     { poly: blob(GREEN.x, GREEN.y, GREEN.rx + 5, GREEN.ry + 5, 3, 0.06), surface: 'fringe' },
     { poly: blob(GREEN.x, GREEN.y, GREEN.rx, GREEN.ry, 3, 0.06), surface: 'green' },
     // the lip of the cliff
@@ -78,15 +80,18 @@ export const thelodge: Hole = {
       [440, 30],
       // the climb to the lodge
       [540, BENCH],
-      [840, BENCH + 2],
+      // (Dec 2, Robbie: a wood onto the green ran across it, up the snowbank and off its top like a ski jump, landing
+      // by the lodge. The bank now rises from the back of the green to the lodge's terrace and stays up, so a ball
+      // running long climbs it and comes back down; there's no crest to launch off)
+      [616, BENCH],
+      [648, BENCH + 12],
+      [840, BENCH + 12],
     ]),
     { kind: 'disc', x: 0, y: 0, r: 16, h: LOW + 1, edge: 8, op: 'set' },
     // the mountainside rises on the right of the drive, so it tips left, away from the cliff
     { kind: 'hill', x: 170, y: 300, r: 170, h: 14 },
     { kind: 'disc', x: -78, y: 570, r: 26, h: -5, edge: 9, op: 'add' },
-    // the snowbank behind the green
-    { kind: 'hill', x: BANK.x, y: BANK.y + 14, r: 34, h: 11 },
-    ...greenComplex(GREEN, BENCH, { lift: 1, edge: 9, tilt: slope(GREEN, 9, [0.4, -0.9]), rolls: [[-12, -9, 10, 0.35], [15, 9, 9, -0.3]] }),
+    ...greenComplex(GREEN, BENCH, { lift: 1, edge: 9, tilt: slope(GREEN, 9, [0.4, 0.9]), rolls: [[-12, -9, 10, 0.35], [15, 9, 9, -0.3]] }),
     ...traps.flatMap((t) => t.pieces),
     // the cliff down the right of the drive
     cliff([{ x: LIP + 36, y: 150 }, { x: LIP + 36, y: 520 }]),
