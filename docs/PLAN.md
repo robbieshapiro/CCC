@@ -348,7 +348,7 @@ Last updated Dec 3, 2026 (the long drive's own range, a fairway that runs on. Be
 
 ## Setup status
 
-- [ ] #455's `submit_bar()` (drive cap 2,000) applied live
+- [x] #455's `submit_bar()` (drive cap 2,000) applied live (Dec 3, checked)
 - [x] #452's Northern Reach rows in `shop_items` applied live (Dec 2, checked: 10 rows, top $15,000)
 - [x] #450's live rounds (`live_rounds`, `live_create`, `live_mine`, `live_start`) applied live (Dec 2, checked: table there, anon can call all three)
 - [x] #448's `submit_bar()` (drive cap 900) applied live (Dec 1, checked)
