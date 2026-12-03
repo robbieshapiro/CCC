@@ -790,6 +790,11 @@ export class Course3D {
     this.petalsFor(hole);
     this.snowFor(hole);
     this.rainFor(hole, tempest);
+    // clearer air on a hole that asks for it (the long drive's summit: the run far below has to read from the tee)
+    if (hole.clearAir && this.scene.fog instanceof THREE.Fog) {
+      this.scene.fog.near *= hole.clearAir;
+      this.scene.fog.far *= hole.clearAir;
+    }
     this.hud(total);
     this.setStrokes();
     this.miniBase = null;
@@ -3257,10 +3262,10 @@ export class Course3D {
       // all below the frame unless you aimed off the line)
       const near = Math.hypot(this.hole.cup.x - this.pos.x, this.hole.cup.y - this.pos.y) * SCALE <= 900;
       if (this.hole.downView && this.strokes === 0) {
-        // the long drive's summit (Dec 3): up behind the golfer, looking down the face to where drives land, about
-        // 260 yd out and 450 ft below, so the drop fills the frame
-        const at = { x: this.pos.x + Math.sin(this.aim) * 300, y: this.pos.y + Math.cos(this.aim) * 300 };
-        this.camPos.copy(ball).addScaledVector(dir, -16).add(new THREE.Vector3(0, 34, 0));
+        // the long drive's summit (Dec 3): from just behind the golfer, about head height (Robbie: the golfer's view, not
+        // from above), looking out and down the mountain, the run below and the valley beyond
+        const at = { x: this.pos.x + Math.sin(this.aim) * 1500, y: this.pos.y + Math.cos(this.aim) * 1500 };
+        this.camPos.copy(ball).addScaledVector(dir, -14).add(new THREE.Vector3(0, 12, 0));
         this.camLook.copy(w3(at.x, at.y, heightAt(this.hole, at.x, at.y)));
       } else if (ball.y - cupZ > 30 && off < 0.14 && near) {
         if (ball.y - cupZ > 100) {

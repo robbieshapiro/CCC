@@ -54,6 +54,7 @@ export function driveRange(base: Hole): Hole {
     maxTime: 45,
     // off the summit, the tee view looks down the mountain
     downView: true,
+    clearAir: 2.2,
     turf: base.turf,
     outside: base.outside,
     bag: base.bag,
