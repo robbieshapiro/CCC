@@ -39,6 +39,7 @@ import { DRIVES, driveYards, minigolfScore, type BarGame } from '../bar';
 import { NET, netShot, RINGS, streakMult, TARGET_BALLS, TARGETS as RANGE_TARGETS, type Hit } from '../targets';
 import { heightAt } from '../golf3d/terrain';
 import { targetRange } from '../golf3d/practice/targets';
+import { driveRange } from '../golf3d/practice/driverange';
 import { HOLLOW_HILLS } from '../golf3d/minigolf';
 import { MIDWAY } from '../golf3d/midway';
 import { landCurses, pickPower } from './prizecounter';
@@ -1524,7 +1525,8 @@ export function barRound(snap: Snapshot, kind: BarGame) {
     // off the tee of the week's longest hole, the wind always at your back (today's strength, at least 8 mph): the first
     // swing as you are, the last two with a fireball (the overswing is live: only a perfect strike carries 375). The
     // yards count up as it flies and rolls, and today's longest is a line of tape across the fairway.
-    const hole = driveHole(courseFor(snap.month));
+    // (Dec 3) on its own range built from that hole: a straight fairway that keeps going, narrowing, and flattens out
+    const hole = driveRange(driveHole(courseFor(snap.month)));
     let best: number | null = null;
     let n = 0;
     const day = conditionsFor(hole, todayInGameTz());
