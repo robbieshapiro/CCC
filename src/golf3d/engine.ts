@@ -3256,7 +3256,13 @@ export class Course3D {
       // pin was so far out that the view looked almost level from 24 ft up: the golfer, the ball and the cooler were
       // all below the frame unless you aimed off the line)
       const near = Math.hypot(this.hole.cup.x - this.pos.x, this.hole.cup.y - this.pos.y) * SCALE <= 900;
-      if (ball.y - cupZ > 30 && off < 0.14 && near) {
+      if (this.hole.downView && this.strokes === 0) {
+        // the long drive's summit (Dec 3): up behind the golfer, looking down the face to where drives land, about
+        // 260 yd out and 450 ft below, so the drop fills the frame
+        const at = { x: this.pos.x + Math.sin(this.aim) * 300, y: this.pos.y + Math.cos(this.aim) * 300 };
+        this.camPos.copy(ball).addScaledVector(dir, -16).add(new THREE.Vector3(0, 34, 0));
+        this.camLook.copy(w3(at.x, at.y, heightAt(this.hole, at.x, at.y)));
+      } else if (ball.y - cupZ > 30 && off < 0.14 && near) {
         if (ball.y - cupZ > 100) {
           // a skyscraper tee (the River): high behind the golfer, looking steeply down the drop, so the golfer is at the
           // foot of the frame and the hole, the water and the pin far below fill the rest

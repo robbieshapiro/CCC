@@ -2,15 +2,31 @@
 // fairway should keep going, narrowing so a long straight one is rewarded, and flatten out so it doesn't run forever).
 // Built from the week's longest hole so it looks like that week's course (its theme, turf and the ground beyond the
 // border), but laid out for one thing: a straight fairway about 2,000 yd long, 90 yd wide off the tee narrowing to
-// 30 at the far end, downhill off an elevated tee and then easing out flat, with rough either side. Only the long
+// 30 at the far end, off a mountain top and down a long mogul run, easing out flat, with rough either side. Only the long
 // drive plays it; the hole itself is unchanged (and old long-drive replays keep their own hole).
 import { SCALE } from '../clubs';
+import { moguls } from '../holes/powder/common';
 import type { Hole, Post, V2 } from '../types';
 
 const u = (yd: number) => (yd * 3) / SCALE; // yards to the engine's units
 const LONG = u(2050);
-const TEE = 245; // the tee, 245 ft up the mountain
-const LEVEL = 1100; // where it's flat
+// the mountain (Dec 3, Robbie: off the top of a mountain, hundreds of feet down, moguls, like the Black Diamond), as
+// heights (ft) at distances (yd) from the tee: a summit tee 900 ft up, a near-sheer face the drive flies out over
+// (450 ft down in the first 230 yd), then one long gentle pitch it lands on and runs down, flattening out at 1,500 yd.
+// Gentle on purpose: steeper, and every straight drive rolls to the same place whatever the swing; this way more
+// power always goes further. Tuned in the sim: straight drives about 890 yd (a plain swing at 80%) to 1,170 (a perfect
+// fireball), rolling out in about 20 s; 2 degrees off line usually ends in the rough 100 to 150 yd shorter.
+const PROFILE: [number, number][] = [
+  [8, 900],
+  [230, 450],
+  [1500, 250],
+];
+// mogul patches down the pitch, where drives land and run: [from yd, to yd, height ft]
+const MOGULS: [number, number, number][] = [
+  [480, 560, 1.6],
+  [720, 800, 1.8],
+  [980, 1050, 1.6],
+];
 // the fairway's half-width at a distance from the tee
 const half = (y: number) => {
   const t = Math.max(0, Math.min(1, (y - u(150)) / (LONG - u(150))));
@@ -36,6 +52,8 @@ export function driveRange(base: Hole): Hole {
     tour: true,
     // a big drive rolls a long way: let it run out to a stop rather than cut it off at the usual 24 seconds
     maxTime: 45,
+    // off the summit, the tee view looks down the mountain
+    downView: true,
     turf: base.turf,
     outside: base.outside,
     bag: base.bag,
@@ -59,12 +77,11 @@ export function driveRange(base: Hole): Hole {
     ],
     water: [],
     terrain: [
-      // one steady pitch, about 1 in 13, all the way down to 1,100 yd, then flat. Steady, so more power always goes
-      // further (a steeper start, or a steeper grade, let a softer swing ride the slope past a full one), and
-      // gentle enough that a drive comes to rest in well under a minute
-      { kind: 'ramp', x0: -W, y0: -60, x1: W, y1: u(15), axis: 'y', h0: TEE, h1: TEE, op: 'set' },
-      { kind: 'ramp', x0: -W, y0: u(15), x1: W, y1: u(LEVEL), axis: 'y', h0: TEE, h1: 4, op: 'set' },
-      { kind: 'ramp', x0: -W, y0: u(LEVEL), x1: W, y1: LONG + 40, axis: 'y', h0: 4, h1: 4, op: 'set' },
+      { kind: 'ramp', x0: -W, y0: -60, x1: W, y1: u(PROFILE[0][0]), axis: 'y', h0: PROFILE[0][1], h1: PROFILE[0][1], op: 'set' },
+      ...PROFILE.slice(1).map(([y, h], i) => ({ kind: 'ramp' as const, x0: -W, y0: u(PROFILE[i][0]), x1: W, y1: u(y), axis: 'y' as const, h0: PROFILE[i][1], h1: h, op: 'set' as const })),
+      { kind: 'ramp', x0: -W, y0: u(PROFILE[PROFILE.length - 1][0]), x1: W, y1: LONG + 40, axis: 'y', h0: PROFILE[PROFILE.length - 1][1], h1: PROFILE[PROFILE.length - 1][1], op: 'set' },
+      // moguls in patches down the pitch, across the fairway and out into the rough
+      ...MOGULS.flatMap(([y0, y1, h]) => moguls(-half(u(y0)) - u(10), half(u(y0)) + u(10), u(y0), u(y1), h, 15)),
     ],
     walls: [],
     posts,
