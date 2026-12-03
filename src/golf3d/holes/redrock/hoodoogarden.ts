@@ -92,7 +92,7 @@ export const hoodoogarden: Hole = {
     // the rock rises on the left, so the upper fairway tips right, toward the garden
     { kind: 'hill', x: -170, y: 380, r: 160, h: 20 },
     { kind: 'channel', pts: [{ x: 40, y: 640 }, { x: 140, y: 620 }, { x: 240, y: 640 }], width: 20, depth: 2 },
-    ...greenComplex(GREEN, SHELF + 0.5, { lift: 0.3, edge: 16, tilt: slope(GREEN, 16, [-0.6, -0.8]), rolls: [[-10, -8, 10, 0.35], [12, 8, 9, -0.3]] }),
+    ...greenComplex(GREEN, SHELF + 0.5, { lift: 0.3, edge: 16, tilt: slope(GREEN, 16, [-0.6, -0.8], 2), rolls: [[-10, -8, 10, 0.35], [12, 8, 9, -0.3]] }),
     ...fw.pieces,
     ...traps.flatMap((t) => t.pieces),
   ],

@@ -78,7 +78,7 @@ export const theslot: Hole = {
     { kind: 'embankment', pts: LEDGE, h: [RIM - 1, RIM - 2, RIM - 3, FAR - 1], width: 16, edge: 14, wobble: 5 },
     // the pour-off rises behind the green
     { kind: 'hill', x: POUR.x, y: POUR.y + 12, r: 34, h: 10 },
-    ...greenComplex(GREEN, FAR + 0.6, { lift: 0.3, edge: 16, tilt: slope(GREEN, 16, [0.4, -0.9]), rolls: [[-9, -6, 9, 0.3], [10, 6, 8, -0.3]] }),
+    ...greenComplex(GREEN, FAR + 0.6, { lift: 0.3, edge: 16, tilt: slope(GREEN, 16, [0.4, -0.9], 2), rolls: [[-9, -6, 9, 0.3], [10, 6, 8, -0.3]] }),
     ...traps.flatMap((t) => t.pieces),
   ],
   walls: [],

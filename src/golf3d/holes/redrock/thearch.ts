@@ -15,7 +15,8 @@ import { DESERT_TURF, hoodoos, junipers, leg, profile } from './common';
 
 const TOP = 110;
 const FLOOR = 12;
-const GREEN = { x: 14, y: 860, rx: 26, ry: 22 };
+// 23 by 19 (Dec 3, the Greenkeeper): was 26 by 22; members one-putt most greens
+const GREEN = { x: 14, y: 860, rx: 23, ry: 19 };
 const CREST = 560;
 // the arch: two legs astride the fairway
 const ARCH_Y = 660;
@@ -109,7 +110,7 @@ export const thearch: Hole = {
     { kind: 'hill', x: 20, y: 720, r: 24, h: 1 },
     { kind: 'disc', x: -62, y: 900, r: 34, h: -9, edge: 10, op: 'add' },
     { kind: 'channel', pts: CREEK, width: 14, depth: 5 },
-    ...greenComplex(GREEN, FLOOR + 4.8, { lift: 0.3, edge: 16, tilt: slope(GREEN, 16, [-0.4, -0.9]), rolls: [[-10, -8, 10, 0.35], [12, 8, 9, -0.3]] }),
+    ...greenComplex(GREEN, FLOOR + 4.8, { lift: 0.3, edge: 16, tilt: slope(GREEN, 16, [-0.4, -0.9], 2), rolls: [[-10, -8, 10, 0.35], [12, 8, 9, -0.3]] }),
     ...fw.pieces,
     ...traps.flatMap((t) => t.pieces),
   ],
