@@ -17,7 +17,8 @@ import { DESERT_TURF, hoodoos, junipers, profile } from './common';
 const TOP = 64;
 const FLOOR = 8;
 const RIVER_LEVEL = 4;
-const GREEN = { x: -166, y: 850, rx: 25, ry: 22 };
+// 22 by 19 (Dec 3, the Greenkeeper): was 25 by 22; members one-putt most greens
+const GREEN = { x: -166, y: 850, rx: 22, ry: 19 };
 // the river: down the left, then across the hole at the bend
 const RIVER: V2[] = [
   { x: -96, y: -60 },
@@ -97,7 +98,7 @@ export const riverbend: Hole = {
     { kind: 'hill', x: 20, y: 430, r: 30, h: 1.2 },
     { kind: 'hill', x: -14, y: 500, r: 26, h: 1 },
     bridge.piece,
-    ...greenComplex(GREEN, FLOOR + 1.8, { lift: 0.3, edge: 16, tilt: slope(GREEN, 16, [0.6, -0.8]), rolls: [[-10, -8, 10, 0.35], [12, 8, 9, -0.3]] }),
+    ...greenComplex(GREEN, FLOOR + 1.8, { lift: 0.3, edge: 16, tilt: slope(GREEN, 16, [0.6, -0.8], 2), rolls: [[-10, -8, 10, 0.35], [12, 8, 9, -0.3]] }),
     ...mid.pieces,
     ...traps.flatMap((t) => t.pieces),
   ],

@@ -13,7 +13,8 @@ import { DESERT_TURF, hoodoos, junipers, profile } from './common';
 
 const TOP = 60;
 const BASE = 15.3;
-const GREEN = { x: 14, y: 620, rx: 25, ry: 22 };
+// 22 by 19 (Dec 3, the Greenkeeper): was 25 by 22; members one-putt most greens
+const GREEN = { x: 14, y: 620, rx: 22, ry: 19 };
 // the wash: off the bench on the right, down to the front of the green
 const WASH: V2[] = [
   { x: 112, y: 428 },
@@ -88,7 +89,7 @@ export const slickrock: Hole = {
     // the wash, worn a little into the ground
     { kind: 'channel', pts: WASH, width: 9, depth: 1.4 },
     { kind: 'channel', pts: [{ x: -150, y: 190 }, { x: -40, y: 176 }, { x: 60, y: 196 }, { x: 170, y: 184 }], width: 20, depth: 2 },
-    ...greenComplex(GREEN, BASE, { lift: 0.3, edge: 16, tilt: slope(GREEN, 16, [-0.5, -0.9]), rolls: [[-10, -8, 10, 0.35], [12, 8, 9, -0.3]] }),
+    ...greenComplex(GREEN, BASE, { lift: 0.3, edge: 16, tilt: slope(GREEN, 16, [-0.5, -0.9], 2), rolls: [[-10, -8, 10, 0.35], [12, 8, 9, -0.3]] }),
     ...left.pieces,
     ...right.pieces,
     ...traps.flatMap((t) => t.pieces),
