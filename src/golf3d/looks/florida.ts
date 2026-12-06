@@ -6,6 +6,7 @@ import type { Kit } from '../kits';
 import { mat, mesh, palm } from '../props';
 import { heightAt, inPoly } from '../terrain';
 import type { Hole } from '../types';
+import { gulfDecor, gulfLife, openWater } from './gulflife';
 
 // a live oak: a short thick trunk, a wide flat crown in lumps, and grey Spanish moss hanging off it
 export function liveOak(scale = 1, seed = 0) {
@@ -93,6 +94,8 @@ export const florida: Kit = {
   surface: { green: '#62b85a', fairway: '#7cc455', fringe: '#6cae4b', rough: '#5c963c', sand: '#f4ecd6', path: '#dcd4c0' },
   floor: '#5a8c3c',
   lake: '#4a9a98',
+  // the Gulf: emerald over white sand (the Emerald Coast)
+  sea: '#1f9f96',
   light: { sky: '#f1d6c6', ground: '#5c7a3c', hemi: 1.35, sunColor: '#ffb07a', sun: 2.5, fog: '#f4cfb6', near: 520, far: 1800, env: 1 },
   skyColors: ['#4d64aa', '#e49fae', '#ffcd8a'],
   sun: { color: '#ffd9a0', at: [1200, 160, -1100], size: 55, glow: '#ff9a6a' },
@@ -103,24 +106,34 @@ export const florida: Kit = {
     if (p.look === 'oak') return liveOak(Math.max(0.8, p.h / 20), Math.round(p.x * 3 + p.y));
     return null;
   },
-  decor(_h, d) {
+  decor(h, d, anim) {
     if (d.kind === 'gator') return gator();
     if (d.kind === 'egret') return egret();
-    return null;
+    return gulfDecor(h, d, anim);
   },
-  frame(h: Hole, root, _anim, floor) {
+  frame(h: Hole, root, anim, floor) {
     const rng = makeRng(`florida:${h.id}`);
     const { x0, y0, x1, y1 } = h.bounds;
     const cx = (x0 + x1) / 2;
     const cy = (y0 + y1) / 2;
-    // palms and oaks round the grounds, kept out of the lakes
+    // the Gulf (or the bay) carries on past the grounds to the horizon (the Emerald Coast)
+    const open = openWater(h);
+    for (const p of open.planes) {
+      const sea = mesh(new THREE.PlaneGeometry(p.x1 - p.x0, p.y1 - p.y0), new THREE.MeshStandardMaterial({ color: '#1f9f96', roughness: 0.12, metalness: 0.2 }), false);
+      sea.rotation.x = -Math.PI / 2;
+      sea.position.set((p.x0 + p.x1) / 2, p.level - 0.08, -(p.y0 + p.y1) / 2);
+      sea.receiveShadow = true;
+      root.add(sea);
+    }
+    const offshore = (x: number, y: number) => open.planes.some((p) => x > p.x0 && x < p.x1 && y > p.y0 && y < p.y1);
+    // palms and oaks round the grounds, kept out of the lakes and the sea
     for (let i = 0; i < 70; i++) {
       const side = Math.floor(rng.next() * 4);
       const t = rng.next();
       const off = 12 + rng.next() * 70;
       const x = side === 0 ? x0 - off : side === 1 ? x1 + off : x0 - 60 + (x1 - x0 + 120) * t;
       const y = side === 2 ? y0 - off : side === 3 ? y1 + off : y0 - 60 + (y1 - y0 + 120) * t;
-      if (h.water.some((w) => inPoly({ x, y }, w.poly))) continue;
+      if (h.water.some((w) => inPoly({ x, y }, w.poly)) || offshore(x, y)) continue;
       const tree = rng.next() < 0.6 ? palm(0.9 + rng.next() * 0.5, i) : liveOak(0.9 + rng.next() * 0.4, i);
       tree.position.set(x, Math.max(floor, heightAt(h, x, y)) - 0.2, -y);
       root.add(tree);
@@ -132,7 +145,9 @@ export const florida: Kit = {
       const c = condo(60 + rng.next() * 40, 40, 6 + Math.floor(rng.next() * 8), i);
       c.position.set(cx + Math.cos(a) * r, floor, -(cy + Math.sin(a) * r));
       c.rotation.y = rng.next() * Math.PI;
-      root.add(c);
+      if (!offshore(c.position.x, -c.position.z)) root.add(c);
     }
+    // the coast's life, out of play: pelicans, dolphins, Santa on a jet ski, people on the beach
+    if (h.id !== 'herons') root.add(gulfLife(h, floor, anim));
   },
 };

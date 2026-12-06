@@ -45,6 +45,12 @@ import { hoodoogarden } from './holes/redrock/hoodoogarden';
 import { themesa } from './holes/redrock/themesa';
 import { therim } from './holes/redrock/therim';
 import { thearch } from './holes/redrock/thearch';
+import { sugarsand } from './holes/emerald/sugarsand';
+import { gatorslough } from './holes/emerald/gatorslough';
+import { pelicanpoint } from './holes/emerald/pelicanpoint';
+import { thebluffs } from './holes/emerald/thebluffs';
+import { shellmound } from './holes/emerald/shellmound';
+import { thepier } from './holes/emerald/thepier';
 import { lakefront } from './holes/chicago/lakefront';
 import { lincolnpark } from './holes/chicago/lincolnpark';
 import { millennium } from './holes/chicago/millennium';
@@ -250,6 +256,28 @@ const COURSES: Course[] = ([
     holes: [slickrock, theslot, riverbend, hoodoogarden, themesa, therim, thearch],
     par: par([slickrock, theslot, riverbend, hoodoogarden, themesa, therim, thearch]),
     playoff: { hole: thearch, from: { x: 0, y: 600 }, label: 'Through the arch' },
+  },
+  {
+    id: 'emeraldcoast',
+    // the Gulf at sunset: deep emerald water into a pink Christmas sky, palm green, and a flamingo-pink button
+    look: { colors: ['#06343f', '#0f8a7e', '#f08aa0'], glow: 'rgba(255, 214, 150, 0.5)', accent: '#ff5f8f', ink: '#ffffff', soft: '#d7fbf2', icon: '🌴', pattern: 'waves' },
+    // the Florida Panhandle the week before Christmas, built by the Architect for the week of Dec 20, in the Hole Lab's
+    // Florida look: six holes off white dunes and red clay bluffs, round a cypress slough, over a bayou and out to a
+    // shell mound, to a green by a fishing pier lit for Christmas. Gators, pelicans, dolphins and egrets about, a
+    // shrimp boat on the Gulf, and an oyster shack to find.
+    opens: '2026-12-20',
+    whatsNew: [
+      'Six holes on the Florida Gulf coast, the week before Christmas.',
+      'A December norther: 11 to 17 mph, the same way all round, gusting.',
+      'Water on every hole. Wet is a penalty.',
+      'Gator Slough is the hard one.',
+      'The palms are lit. So is the pier.',
+    ],
+    name: 'The Emerald Coast',
+    tagline: 'Six holes on the Florida Gulf coast at Christmas: white dunes, a gator slough, a bayou, clay bluffs, a shell mound and a pier lit up for the holidays.',
+    holes: [sugarsand, gatorslough, pelicanpoint, thebluffs, shellmound, thepier],
+    par: par([sugarsand, gatorslough, pelicanpoint, thebluffs, shellmound, thepier]),
+    playoff: { hole: thepier, from: { x: 60, y: 720 }, label: 'Up from the beach' },
   },
   // ---------- the Hole Lab: one test hole in each new look, for the Committee to play (Admin > Course) ----------
   ...(
