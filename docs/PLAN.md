@@ -358,7 +358,7 @@ Last updated Dec 6, 2026 (the Architect builds the Emerald Coast for the week of
 - [x] #448's `submit_bar()` (drive cap 900) applied live (Dec 1, checked)
 - [x] #445's `agent_note_done()` applied live (Nov 30, checked: anon can call it)
 - [x] #444: the Red Rock Canyons' `course_pars` row (`redrock`, `{4,3,5,4,3,4,5}`) applied live (Nov 30, checked)
-- [ ] #460: the Emerald Coast's `course_pars` row (`emeraldcoast`, `{4,5,3,4,3,5}`) applied live
+- [x] #460: the Emerald Coast's `course_pars` row (`emeraldcoast`, `{4,5,3,4,3,5}`) applied live (Dec 6, checked)
 - [x] #441's `drop function ace_swing` applied live (Nov 30, checked: only ace_pot and ace_state left, pot $4,050 intact)
 - [x] #437's `forfeit_card()`, `round_starts.forfeited_at` and the new `cards_today()` applied live (Nov 30, checked: column there, anon can call it, cards_today counts forfeits)
 - [x] #431's `cards_a_day()` (five) applied live (Nov 28, checked: 5 a day)
