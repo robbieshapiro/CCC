@@ -44,7 +44,7 @@ export const hoodoogarden: Hole = {
   windByHeight: true,
   gusts: true,
   chipDrop: 0.7,
-  greenFirm: 0.28,
+  greenFirm: 0.36, // a step firmer (Dec 10, the Greenkeeper: members putt 1.17 a hole)
   yards: 440,
   blurb: 'Strenuous trail. A dogleg right round a garden of hoodoos. Up the left, or carry the spires.',
   teeTip: 'Driver up the left onto the climb. A full one can carry the hoodoos on the right.',

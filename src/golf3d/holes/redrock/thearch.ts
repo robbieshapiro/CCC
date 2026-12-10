@@ -53,7 +53,7 @@ export const thearch: Hole = {
   windByHeight: true,
   gusts: true,
   chipDrop: 0.7,
-  greenFirm: 0.38,
+  greenFirm: 0.46, // a step firmer (Dec 10, the Greenkeeper: members putt 1.17 a hole)
   yards: 640,
   blurb: 'Strenuous trail, the finale. 100 feet off the rim, through the great arch, over the creek to a green under the falls.',
   teeTip: 'Driver down onto the climb. Then a wood through the arch.',

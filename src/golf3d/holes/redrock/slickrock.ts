@@ -38,7 +38,7 @@ export const slickrock: Hole = {
   windByHeight: true,
   gusts: true,
   chipDrop: 0.7,
-  greenFirm: 0.38,
+  greenFirm: 0.46, // a step firmer (Dec 10, the Greenkeeper: members putt 1.17 a hole)
   yards: 455,
   blurb: 'Easy trail. Off the mesa, 50 feet down to the canyon floor. The ground feeds left toward the slickrock.',
   teeTip: 'Driver down the middle, a touch right. Then a short iron.',
