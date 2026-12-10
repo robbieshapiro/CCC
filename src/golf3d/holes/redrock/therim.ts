@@ -43,7 +43,7 @@ export const therim: Hole = {
   windByHeight: true,
   gusts: true,
   chipDrop: 0.7,
-  greenFirm: 0.38,
+  greenFirm: 0.46, // a step firmer (Dec 10, the Greenkeeper: members putt 1.17 a hole)
   yards: 520,
   blurb: 'Strenuous trail. Along the edge of the canyon, the right side off the rim, then over a side canyon to the green.',
   teeTip: 'Driver up the left half. It will feed right. Then carry the side canyon.',

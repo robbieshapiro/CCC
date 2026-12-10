@@ -49,7 +49,7 @@ export const riverbend: Hole = {
   windByHeight: true,
   gusts: true,
   chipDrop: 0.7,
-  greenFirm: 0.38,
+  greenFirm: 0.46, // a step firmer (Dec 10, the Greenkeeper: members putt 1.17 a hole)
   yards: 640,
   blurb: 'Moderate trail. A dogleg left along the Colorado. The river swings across at the bend; the green is on the far bank.',
   teeTip: 'Driver down the right bank. A big one can carry the river onto the far bank.',

@@ -33,7 +33,7 @@ export const theslot: Hole = {
   windByHeight: true,
   gusts: true,
   chipDrop: 0.7,
-  greenFirm: 0.4,
+  greenFirm: 0.46, // a step firmer (Dec 10, the Greenkeeper: members putt 1.17 a hole)
   noCart: true,
   yards: 195,
   blurb: 'Moderate trail. All carry over the slot canyon, the river 70 feet down. A ledge swings round the left.',
