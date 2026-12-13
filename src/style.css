@@ -2844,3 +2844,28 @@ p.jv-cal-course { background: none; color: var(--muted); padding: 0; margin: 0; 
 .live-invite small { color: #e6cf9f; }
 .live-invite .btn { background: var(--gold); border-color: var(--gold); color: var(--green); }
 .pm-new { font-style: normal; font-size: 11px; font-weight: 800; letter-spacing: 0.04em; padding: 3px 8px; border-radius: 999px; background: #dff1fa; color: #1d4c66; }
+
+/* the canyon's Play hero (Dec 13): a skyline of mesas, buttes and hoodoo spires; dust on the wind, a tumbleweed, the
+   sunset breathing */
+.looked[data-pattern="mesas"] { --pat: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='64' viewBox='0 0 320 64'%3E%3Cpath d='M0 64 V44 H8 L14 26 H62 L70 44 H96 V40 L100 22 H112 L116 40 H130 L134 34 V18 H140 V34 L144 30 H150 V12 H154 V30 L160 34 H178 L186 14 H262 L270 36 H284 L288 28 H296 L300 40 H320 V64 Z' fill='%23180604' fill-opacity='0.42'/%3E%3Cpath d='M0 64 V54 H30 L36 46 H58 L64 54 H120 L126 48 H150 L156 54 H210 L214 44 H234 L240 54 H320 V64 Z' fill='%23180604' fill-opacity='0.5'/%3E%3C/svg%3E") 0 100% / 320px 64px repeat-x; }
+.play-hero.dusty { position: relative; overflow: hidden; }
+.play-hero.dusty > *:not(.pb-dust) { position: relative; z-index: 1; }
+.play-hero.dusty .pb-dust { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.play-hero.dusty .pb-dust i { position: absolute; left: -8px; top: var(--y); width: var(--s); height: var(--s); border-radius: 50%; background: rgba(255, 214, 160, 0.7); box-shadow: 0 0 6px rgba(255, 196, 120, 0.6); animation: pb-dust var(--d) linear var(--w) infinite; }
+@keyframes pb-dust { from { transform: translate(0, 0); opacity: 0; } 10% { opacity: 1; } 50% { transform: translate(55vw, -14px); } 90% { opacity: 0.8; } to { transform: translate(min(110vw, 780px), 6px); opacity: 0; } }
+.play-hero.dusty .pb-tumble { position: absolute; bottom: 6px; left: -40px; width: 26px; height: 26px; border-radius: 50%; border: 2px dashed rgba(122, 78, 36, 0.95); box-shadow: inset 0 0 0 3px rgba(156, 104, 52, 0.55), inset 0 0 0 7px rgba(122, 78, 36, 0.4); animation: pb-tumble 13s linear 2s infinite; }
+@keyframes pb-tumble {
+  0% { transform: translate(0, 0) rotate(0); opacity: 0; }
+  4% { opacity: 1; }
+  15% { transform: translate(14vw, -14px) rotate(200deg); }
+  25% { transform: translate(26vw, 0) rotate(400deg); }
+  35% { transform: translate(38vw, -9px) rotate(600deg); }
+  45% { transform: translate(50vw, 0) rotate(800deg); }
+  58% { transform: translate(66vw, -12px) rotate(1050deg); }
+  70% { transform: translate(82vw, 0) rotate(1300deg); }
+  80% { transform: translate(min(108vw, 790px), -4px) rotate(1500deg); opacity: 1; }
+  81%, 100% { transform: translate(min(108vw, 790px), 0) rotate(1500deg); opacity: 0; }
+}
+.play-hero.dusty .pb-sun { position: absolute; right: -60px; bottom: -70px; width: 220px; height: 220px; border-radius: 50%; background: radial-gradient(circle, rgba(255, 210, 130, 0.55), rgba(255, 160, 80, 0.18) 45%, transparent 70%); animation: pb-sun 6s ease-in-out infinite alternate; }
+@keyframes pb-sun { from { opacity: 0.55; transform: scale(0.94); } to { opacity: 1; transform: scale(1.06); } }
+@media (prefers-reduced-motion: reduce) { .play-hero.dusty .pb-dust i, .play-hero.dusty .pb-tumble, .play-hero.dusty .pb-sun { animation: none; } .play-hero.dusty .pb-tumble { display: none; } }

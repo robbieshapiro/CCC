@@ -87,7 +87,7 @@ export type CourseLook = {
   ink: string;
   soft: string;
   icon: string;
-  pattern: 'waves' | 'dunes' | 'skyline' | 'peaks' | 'stars' | 'none';
+  pattern: 'waves' | 'dunes' | 'skyline' | 'peaks' | 'stars' | 'mesas' | 'none';
 };
 
 export type Course = {
@@ -242,7 +242,9 @@ const COURSES: Course[] = ([
   },
   {
     id: 'redrock',
-    look: { colors: ['#3a1416', '#9a3a24', '#e2894a'], glow: 'rgba(255, 200, 120, 0.5)', accent: '#3fc7c2', ink: '#1c2a2a', soft: '#ffe0c2', icon: '🏜️', pattern: 'dunes' },
+    // (Dec 13, Robbie: the teal made no sense, more rocky desert) deep canyon red to a sunset on sandstone, gold for the
+    // buttons, a skyline of mesas, buttes and hoodoos, and dust and a tumbleweed drifting across (home.ts)
+    look: { colors: ['#2a0e0a', '#8e2f1a', '#e2894a'], glow: 'rgba(255, 196, 110, 0.55)', accent: '#f4b860', ink: '#2b1208', soft: '#ffe0c2', icon: '🏜️', pattern: 'mesas' },
     // southern Utah in December, built by the Architect for the week of Dec 13: red rock canyon country late on a clear
     // afternoon, in the Hole Lab's canyon look. Seven holes, each a trail (easy, moderate, strenuous): off mesas, over a
     // slot canyon, along the Colorado and the rim, through a hoodoo garden and a great arch to a waterfall. Bighorn,
