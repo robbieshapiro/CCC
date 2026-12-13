@@ -57,6 +57,13 @@ import { millennium } from './holes/chicago/millennium';
 import { navypier } from './holes/chicago/navypier';
 import { river } from './holes/chicago/river';
 import { wrigleyville } from './holes/chicago/wrigleyville';
+import { steamer } from './holes/lakes/steamer';
+import { keapoint } from './holes/lakes/keapoint';
+import { shotover } from './holes/lakes/shotover';
+import { cellardoor } from './holes/lakes/cellardoor';
+import { theledge } from './holes/lakes/theledge';
+import { skippers } from './holes/lakes/skippers';
+import { bungy } from './holes/lakes/bungy';
 import { herons } from './holes/lab/herons';
 import { hoodoogap } from './holes/lab/hoodoogap';
 import { oldkeep } from './holes/lab/oldkeep';
@@ -278,6 +285,29 @@ const COURSES: Course[] = ([
     holes: [sugarsand, gatorslough, pelicanpoint, thebluffs, shellmound, thepier],
     par: par([sugarsand, gatorslough, pelicanpoint, thebluffs, shellmound, thepier]),
     playoff: { hole: thepier, from: { x: 60, y: 720 }, label: 'Up from the beach' },
+  },
+  {
+    id: 'southernlakes',
+    // a New Zealand lake at midsummer: deep glacial blue into turquoise and the gold of the tussock, a golden button
+    look: { colors: ['#0b2545', '#13708a', '#d9b35a'], glow: 'rgba(255, 226, 160, 0.5)', accent: '#ffb627', ink: '#1d2a33', soft: '#e6f6f8', icon: '🏞️', pattern: 'peaks' },
+    // Central Otago, New Zealand, the week after Christmas, built by the Architect for the week of Dec 27: midsummer,
+    // late on a long clear evening, in its own lakes look (looks/lakes.ts). Seven holes along a glacial lake, down a
+    // braided river, through the vineyards, off a schist ledge, along a gold-rush gorge road and over a gorge past the
+    // bungy bridge to a point where the New Year's fireworks go off. Sheep, red deer, kea and a paraglider about, the
+    // old steamer on the lake, jet boats on the river, and a cellar door to find.
+    opens: '2026-12-27',
+    whatsNew: [
+      'Seven holes on a New Zealand lake at midsummer.',
+      "The nor'wester: 11 to 17 mph down the lake, gusting.",
+      'Off the grass is golden tussock. It costs.',
+      'The Shotover and the Bungy bite. The Ledge is a breather.',
+      'The vineyard has a cellar door. Look for it.',
+    ],
+    name: 'The Southern Lakes',
+    tagline: 'Seven holes on a New Zealand lake at midsummer: the old steamer, a braided river, the vineyards, a gold-rush gorge and a bungy bridge to the New Year fireworks.',
+    holes: [steamer, keapoint, shotover, cellardoor, theledge, skippers, bungy],
+    par: par([steamer, keapoint, shotover, cellardoor, theledge, skippers, bungy]),
+    playoff: { hole: bungy, from: { x: 20, y: 640 }, label: 'Down to the point' },
   },
   // ---------- the Hole Lab: one test hole in each new look, for the Committee to play (Admin > Course) ----------
   ...(
