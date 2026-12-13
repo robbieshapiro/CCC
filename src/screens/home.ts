@@ -164,8 +164,9 @@ export function home(snap: Snapshot) {
       ${noticesStrip()}
       <section class="live-invite" id="live-invite" hidden></section>
       ${shoutStrip()}
-      <section class="play-hero${look(course)}${snowsOn(course.holes[0] ?? {}) ? ' snowy' : ''}"${lookAttrs(course)}>
+      <section class="play-hero${look(course)}${snowsOn(course.holes[0] ?? {}) ? ' snowy' : ''}${course.holes[0]?.theme === 'canyon' ? ' dusty' : ''}"${lookAttrs(course)}>
         ${snowsOn(course.holes[0] ?? {}) ? snowFlakes(18) : ''}
+        ${course.holes[0]?.theme === 'canyon' ? desertAir() : ''}
         <div class="play-main">
           <p class="eyebrow">${leaf(course)}${mine ? '' : 'Now open · '}${periodName(snap.month)}</p>
           <h1>${esc(course.name)}</h1>
@@ -345,6 +346,11 @@ const leaf = (c: Course) => (c.holes[0]?.theme === 'autumn' ? '🍁 ' : '');
 const THEME_ICON: Record<string, string> = { autumn: '🍁', volcanic: '🌋', coastal: '🌊', chicago: '🏙️', linksland: '☘️' };
 // snow drifting across a band or the Play hero on the ski course (Nov 24 band; the hero once it's live, Nov 28)
 const snowFlakes = (n = 14) => `<span class="pb-snow" aria-hidden="true">${Array.from({ length: n }, (_, i) => `<i style="--x:${(i * 37) % 100}%;--d:${3 + (i % 5) * 0.7}s;--w:${(i * 0.53) % 3}s;--s:${3 + (i % 3) * 2}px"></i>`).join('')}</span>`;
+
+// the canyon (Dec 13, Robbie: animation, more rocky desert): warm dust drifting across the Play hero on the wind, a
+// tumbleweed bouncing along the foot of the mesas now and then, and the sunset's glow slowly breathing
+const desertAir = (n = 16) =>
+  `<span class="pb-dust" aria-hidden="true">${Array.from({ length: n }, (_, i) => `<i style="--y:${10 + ((i * 41) % 75)}%;--d:${7 + (i % 5) * 1.6}s;--w:${-((i * 1.7) % 9)}s;--s:${2 + (i % 3)}px"></i>`).join('')}<b class="pb-tumble"></b><em class="pb-sun"></em></span>`;
 
 function previewBand(month: string) {
   const next = nextCourse(month);
