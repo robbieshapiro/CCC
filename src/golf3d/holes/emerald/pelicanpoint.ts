@@ -40,8 +40,9 @@ export const pelicanpoint: Hole = {
   blurb: 'Off the bluff and all carry over the bayou to a green on the point. Water short and all down the right.',
   teeTip: 'A mid iron at the left half. Short or right is wet.',
   tee: { x: 0, y: -26 },
-  cup: { x: 2, y: 264 },
-  pins: [{ x: 2, y: 264 }, { x: -12, y: 256 }, { x: 14, y: 268 }, { x: 0, y: 276 }],
+  cup: { x: 12, y: 254 },
+  // the middle pin moved front right toward the bayou (Dec 17, the Greenkeeper)
+  pins: [{ x: 12, y: 254 }, { x: -12, y: 256 }, { x: 14, y: 268 }, { x: 0, y: 276 }],
   aim: -0.01,
   bounds: { x0: -170, y0: -80, x1: 150, y1: 370 },
   border: [

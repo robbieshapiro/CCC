@@ -11,7 +11,8 @@ import { GULF_TURF, oaks, palms, slope } from './common';
 
 const SHORE = 7;
 const MOUND = 14;
-const GREEN = { x: 4, y: 206, rx: 22, ry: 19 };
+// 20 by 17 (Dec 17, the Greenkeeper): was 22 by 19; members hit and hold these greens too easily
+const GREEN = { x: 4, y: 206, rx: 20, ry: 17 };
 // the shell road, up the right of the mound to the green
 const ROAD: V2[] = [
   { x: 68, y: 96 },
@@ -39,8 +40,9 @@ export const shellmound: Hole = {
   blurb: 'Short, but the bay is left and behind. A short iron over the salt marsh to a green on an old shell mound.',
   teeTip: 'A short iron at the middle. Left and long are wet.',
   tee: { x: 0, y: -40 },
-  cup: { x: 4, y: 208 },
-  pins: [{ x: 4, y: 208 }, { x: -12, y: 200 }, { x: 18, y: 212 }, { x: 0, y: 220 }],
+  cup: { x: -6, y: 214 },
+  // the middle pin moved back left toward the bay (Dec 17, the Greenkeeper)
+  pins: [{ x: -6, y: 214 }, { x: -12, y: 200 }, { x: 18, y: 212 }, { x: 0, y: 220 }],
   aim: 0.02,
   bounds: { x0: -160, y0: -100, x1: 170, y1: 340 },
   border: [

@@ -12,7 +12,8 @@ import { bunker, greenComplex, greenside } from '../woods';
 import { GULF_TURF, oaks, palms, profile, slope } from './common';
 
 const TOP = 26;
-const GREEN = { x: 96, y: 936, rx: 22, ry: 19 };
+// 20 by 17 (Dec 17, the Greenkeeper): was 22 by 19; members birdie the par 5s
+const GREEN = { x: 96, y: 936, rx: 20, ry: 17 };
 const BASE = 11;
 // the beach: from the edge of the rough down to the water
 const BEACH_X = 132;
@@ -58,8 +59,9 @@ export const thepier: Hole = {
   blurb: 'The finale. Off the tallest dune, the Gulf down the right, protected dunes left. Through the gap to a green by the pier.',
   teeTip: 'Driver down the middle. Then a wood through the gap by the beach.',
   tee: { x: 0, y: 10 },
-  cup: { x: 96, y: 938 },
-  pins: [{ x: 96, y: 938 }, { x: 82, y: 930 }, { x: 110, y: 944 }, { x: 92, y: 950 }],
+  cup: { x: 108, y: 926 },
+  // the middle pin moved front right, toward the beach and the front bunker (Dec 17, the Greenkeeper)
+  pins: [{ x: 108, y: 926 }, { x: 82, y: 930 }, { x: 110, y: 944 }, { x: 92, y: 950 }],
   aim: 0.01,
   maxTime: 30,
   bounds: { x0: -280, y0: -100, x1: 240, y1: 1060 },
