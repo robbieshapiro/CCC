@@ -358,7 +358,7 @@ Last updated Dec 18, 2026 (Double Card Friday every week. Before that, the Green
 
 ## Setup status
 
-- [ ] #468's `card_bonus()` and new `cards_allowed()` applied live
+- [x] #468's `card_bonus()` and new `cards_allowed()` applied live (Dec 18, checked: 10 today, +5 on Dec 25, 0 Saturday)
 - [x] #455's `submit_bar()` (drive cap 2,000) applied live (Dec 3, checked)
 - [x] #452's Northern Reach rows in `shop_items` applied live (Dec 2, checked: 10 rows, top $15,000)
 - [x] #450's live rounds (`live_rounds`, `live_create`, `live_mine`, `live_start`) applied live (Dec 2, checked: table there, anon can call all three)
