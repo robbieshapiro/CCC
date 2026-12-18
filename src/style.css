@@ -2869,3 +2869,12 @@ p.jv-cal-course { background: none; color: var(--muted); padding: 0; margin: 0; 
 .play-hero.dusty .pb-sun { position: absolute; right: -60px; bottom: -70px; width: 220px; height: 220px; border-radius: 50%; background: radial-gradient(circle, rgba(255, 210, 130, 0.55), rgba(255, 160, 80, 0.18) 45%, transparent 70%); animation: pb-sun 6s ease-in-out infinite alternate; }
 @keyframes pb-sun { from { opacity: 0.55; transform: scale(0.94); } to { opacity: 1; transform: scale(1.06); } }
 @media (prefers-reduced-motion: reduce) { .play-hero.dusty .pb-dust i, .play-hero.dusty .pb-tumble, .play-hero.dusty .pb-sun { animation: none; } .play-hero.dusty .pb-tumble { display: none; } }
+
+/* Double Card Friday (Dec 18): a strip at the top of home every Friday */
+.card-friday { display: flex; align-items: center; gap: 12px; margin: 0 0 12px; padding: 12px 14px; border-radius: 12px; background: linear-gradient(120deg, #163b2c, #1f5a40); color: #f3ecdc; border: 1px solid #b8955a; box-shadow: 0 6px 18px -10px rgba(0, 0, 0, 0.5); }
+.card-friday > span { font-size: 24px; animation: cf-flip 3.2s ease-in-out infinite; }
+.card-friday div { display: grid; }
+.card-friday b { font-family: var(--serif); font-size: 18px; color: #f3d98a; }
+.card-friday small { font-size: 13px; color: #e6dcc6; }
+@keyframes cf-flip { 0%, 70%, 100% { transform: rotateY(0); } 85% { transform: rotateY(180deg); } }
+@media (prefers-reduced-motion: reduce) { .card-friday > span { animation: none; } }

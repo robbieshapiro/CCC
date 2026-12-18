@@ -6,7 +6,7 @@ import type { Snapshot, CardToday } from '../api/types';
 import { portrait } from '../avatar';
 import { courseFor, nextCourse, practiceOpen, type Course } from '../golf3d/courses';
 import { SNOW_LINE, snowfallOn, snowsOn } from '../golf3d/snowfall';
-import { CALDERA_START, cardsOn, GAME_TZ, openPurseOn, periodClosesAt, periodName, span, todayInGameTz, CARDS_A_DAY, LONG_PERIODS, nextStart } from '../day';
+import { CALDERA_START, cardsOn, GAME_TZ, openPurseOn, periodClosesAt, periodName, span, todayInGameTz, cardsFor, isCardFriday, LONG_PERIODS, nextStart } from '../day';
 import { bindOpen } from './open';
 import { bindLive, liveCards, liveNow } from './live';
 import { bindPlayTiles, playTiles } from './playtiles';
@@ -122,9 +122,9 @@ export function home(snap: Snapshot) {
   const cards = cardsOn(snap.month) && !host;
   // all of today's cards in (five a day, the best one counts)
   const todays = snap.rounds.filter((r) => r.playerId === snap.me && r.month === snap.month && todayInGameTz(new Date(r.createdAt)) === snap.today);
-  const cardIn = cards && todays.length >= CARDS_A_DAY;
+  const cardIn = cards && todays.length >= cardsFor(snap.today);
   const dayCards: CardToday | null = cardIn
-    ? { done: true, n: todays.length, of: CARDS_A_DAY, best: Math.min(...todays.map((r) => r.total - r.par)), id: null, course: null, scores: [], shots: 0, spots: [], feats: [] }
+    ? { done: true, n: todays.length, of: cardsFor(snap.today), best: Math.min(...todays.map((r) => r.total - r.par)), id: null, course: null, scores: [], shots: 0, spots: [], feats: [] }
     : null;
 
   const head = course.holes.map((_, i) => `<th class="num">${i + 1}</th>`).join('');
@@ -161,6 +161,7 @@ export function home(snap: Snapshot) {
       ${dailyShotCard(snap.today)}
       ${homeScreenTip()}
       ${playoffCard()}
+      ${cards && isCardFriday(snap.today) ? '<section class="card-friday"><span aria-hidden="true">🃏</span><div><b>Double Card Friday</b><small>10 cards today instead of 5. Your best one counts.</small></div></section>' : ''}
       ${noticesStrip()}
       <section class="live-invite" id="live-invite" hidden></section>
       ${shoutStrip()}
@@ -264,7 +265,7 @@ export function home(snap: Snapshot) {
         bindBarCta();
       }
     });
-  void bindDailyShot(snap.today, cards ? Math.max(0, CARDS_A_DAY - todays.length) : null);
+  void bindDailyShot(snap.today, cards ? Math.max(0, cardsFor(snap.today) - todays.length) : null);
   void bindNotices();
   void bindShoutouts();
   void bindHonours(snap);

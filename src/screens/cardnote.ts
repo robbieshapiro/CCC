@@ -2,7 +2,8 @@ import { startLoad } from './loader';
 // Today's cards, as members meet them on home (and the Committee rehearses it in Admin): the Play tile in each state,
 // the note before a fresh card (the card counts, practice doesn't, pick one), and the line Leave shows mid-card.
 import type { CardToday } from '../api/types';
-import { CARDS_A_DAY } from '../day';
+import { cardsFor, todayInGameTz } from '../day';
+const CARDS_NOW = () => cardsFor(todayInGameTz());
 import type { Course } from '../golf3d/courses';
 import { toParLabel } from '../standings';
 import { esc } from '../ui';
@@ -33,7 +34,7 @@ export function elsewhereLine(t: CardToday): { head: string; line: string; go: s
 }
 
 // "Card 2 of 3", and the line about the best card counting
-const nth = (t: CardToday | null) => Math.min((t?.n ?? 0) + 1, t?.of ?? CARDS_A_DAY);
+const nth = (t: CardToday | null) => Math.min((t?.n ?? 0) + 1, t?.of ?? CARDS_NOW());
 const bestSoFar = (t: CardToday | null) => (t?.best != null ? ` (${toParLabel(t.best)})` : '');
 
 // a live round with friends (Dec 1): on a member's tile, not the Committee's rehearsal
@@ -52,13 +53,13 @@ export function cardTile(state: TileState, course: Course, t: CardToday | null, 
     // the day's golf is done: the button heads to the bar (bindBarCta in barstrip.ts names the Ace Pot when it can)
     return `<a class="btn big" href="#/bar" data-bar-cta>Head to the bar ›</a><p class="fine card-line">All of today's cards are in. Your best one counts${bestSoFar(t)}. New cards at midnight. <a href="${links.practice}">Practice round</a></p>`;
   if (state === 'going' && t)
-    return `<div class="card-going"><p class="eyebrow">Card ${nth(t)} of ${t.of ?? CARDS_A_DAY} · in progress</p><b>${esc(cardStatus(course, t.scores, t.shots))}</b></div>
+    return `<div class="card-going"><p class="eyebrow">Card ${nth(t)} of ${t.of ?? CARDS_NOW()} · in progress</p><b>${esc(cardStatus(course, t.scores, t.shots))}</b></div>
       <a class="btn big" href="${links.play}">Continue card ${nth(t)}</a>
       <p class="fine card-line">Finish it <b>before midnight ET</b>, or this card is forfeited. Practice opens once it's in.</p>`;
   // a card or two in: the next is waiting
   if (t?.n)
-    return `<a class="btn big" href="${links.play}">Play card ${nth(t)} of ${t.of ?? CARDS_A_DAY}</a><p class="fine card-line">${t.n === 1 ? 'Card 1 is' : `${t.n} cards are`} in${bestSoFar(t)}. Your best card counts. <a href="${links.practice}">Practise first</a>${liveLink(links)}</p>`;
-  return `<a class="btn big" href="${links.play}" data-card-note>Play today's card</a><p class="fine card-line">Five cards a day. Your best one counts. <a href="${links.practice}">Practise first</a>${liveLink(links)}</p>`;
+    return `<a class="btn big" href="${links.play}">Play card ${nth(t)} of ${t.of ?? CARDS_NOW()}</a><p class="fine card-line">${t.n === 1 ? 'Card 1 is' : `${t.n} cards are`} in${bestSoFar(t)}. Your best card counts. <a href="${links.practice}">Practise first</a>${liveLink(links)}</p>`;
+  return `<a class="btn big" href="${links.play}" data-card-note>Play today's card</a><p class="fine card-line">${cardsFor(todayInGameTz()) > 5 ? `Double Card Friday: ${cardsFor(todayInGameTz())} cards today.` : 'Five cards a day.'} Your best one counts. <a href="${links.practice}">Practise first</a>${liveLink(links)}</p>`;
 }
 
 const spell = (n: number) => (['One card', 'Two cards', 'Three cards', 'Four cards', 'Five cards', 'Six cards', 'Seven cards'][n - 1] ?? `${n} cards`);
@@ -73,7 +74,7 @@ export function cardNote(): Promise<'card' | 'practice' | null> {
       <button class="cn-opt cn-card" data-pick="card">
         <span class="cn-tag">Counts</span>
         <b>Play today's card</b>
-        <p>${spell(CARDS_A_DAY)} a day. Your best one counts.</p>
+        <p>${cardsFor(todayInGameTz()) > 5 ? `${spell(cardsFor(todayInGameTz()))} today, Double Card Friday.` : `${spell(cardsFor(todayInGameTz()))} a day.`} Your best one counts.</p>
         <span class="cn-go">Tee off →</span>
       </button>
       <button class="cn-opt cn-practice" data-pick="practice">
