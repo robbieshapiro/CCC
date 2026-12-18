@@ -9,7 +9,7 @@ import type { Snapshot } from '../api/types';
 import { crest } from '../brand';
 import { sfx } from '../fx/sound';
 import { Course3D, planVisits, scoreName, type Ghost } from '../golf3d/engine';
-import { CARDS_A_DAY, cardsOn, openPurseOn, todayInGameTz } from '../day';
+import { cardsFor, cardsOn, openPurseOn, todayInGameTz } from '../day';
 import { inPoly, isWater, surfaceAt } from '../golf3d/terrain';
 import { BONUS, FIR_GIR_FROM, MONSTER_PUTT_FT, puttBonus, SECRET_FEATS, shotBonus, shotName } from '../bonus';
 import type { CardToday, RoundShot, Spot } from '../api/types';
@@ -686,11 +686,11 @@ export async function round(snap: Snapshot, opts: { course?: Course; holes?: num
   const asking = !opts.practice && !preview && posted;
   // a practice round of the week's course: is today's card in yet? (Reginald's line says which card is next)
   const cardsInToday = snap.rounds.filter((r) => r.playerId === snap.me && r.month === snap.month && todayInGameTz(new Date(r.createdAt)) === snap.today).length;
-  const cardInToday = cardsInToday >= CARDS_A_DAY;
+  const cardInToday = cardsInToday >= (today?.of ?? cardsFor(todayInGameTz()));
   // a card just posted: which of today's it was, and the better of them so far
   const cardNo = (today?.n ?? 0) + 1;
   const dayBest = Math.min(today?.best ?? Infinity, toPar);
-  const another = card && posted && !rehearsal && cardNo < (today?.of ?? CARDS_A_DAY);
+  const another = card && posted && !rehearsal && cardNo < (today?.of ?? cardsFor(todayInGameTz()));
   const sheet = document.createElement('div');
   sheet.className = 'summary';
   sheet.innerHTML = `
@@ -714,7 +714,7 @@ export async function round(snap: Snapshot, opts: { course?: Course; holes?: num
         ${bonusLine}${classicLine}
         ${!preview && posted && !opts.practice ? row('Trophies', '', 'trophy-line', true) : ''}
       </dl>
-      ${opts.practice ? '' : `<p class="fine">${opts.classic ? 'Free play on a classic course: it counts for the course record only.' : dry ? 'A rehearsal: nothing posted or paid.' : rehearsal ? 'A rehearsal of the card: nothing posted or paid.' : preview ? 'Preview round, not counted.' : posted ? (card ? (another ? `Card ${cardNo} of ${today?.of ?? CARDS_A_DAY} posted. ${(today?.of ?? CARDS_A_DAY) - cardNo === 1 ? 'One more' : `${(today?.of ?? CARDS_A_DAY) - cardNo} more`} today: your best card counts.` : `Card ${cardNo} of ${today?.of ?? CARDS_A_DAY} posted. Your best card counts today: ${toParLabel(dayBest)}.`) : 'Posted to the board.') : esc(notPosted)}</p>`}
+      ${opts.practice ? '' : `<p class="fine">${opts.classic ? 'Free play on a classic course: it counts for the course record only.' : dry ? 'A rehearsal: nothing posted or paid.' : rehearsal ? 'A rehearsal of the card: nothing posted or paid.' : preview ? 'Preview round, not counted.' : posted ? (card ? (another ? `Card ${cardNo} of ${today?.of ?? cardsFor(todayInGameTz())} posted. ${(today?.of ?? cardsFor(todayInGameTz())) - cardNo === 1 ? 'One more' : `${(today?.of ?? cardsFor(todayInGameTz())) - cardNo} more`} today: your best card counts.` : `Card ${cardNo} of ${today?.of ?? cardsFor(todayInGameTz())} posted. Your best card counts today: ${toParLabel(dayBest)}.`) : 'Posted to the board.') : esc(notPosted)}</p>`}
       <div class="summary-actions pair"><button class="btn" data-back>Done</button><button class="btn ghost" data-again>${another ? `Card ${cardNo + 1}` : card ? 'Practice' : opts.practice ? 'Again' : 'Play again'}</button></div>
       <p class="sum-links"><button class="link" data-share-score>${opts.practice ? (canShare() ? 'Send to the group' : 'Copy for the group chat') : canShare() ? 'Share score' : 'Copy score'}</button><span aria-hidden="true">·</span>${asking ? '<button class="link" data-reg-open>Tell Reginald how it played</button>' : '<button class="link" data-feedback>Leave feedback</button>'}</p>
       ${

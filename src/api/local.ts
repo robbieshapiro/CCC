@@ -1,7 +1,7 @@
 // Browser-only backend for playing without Supabase. Mirrors supabase/schema.sql.
 import { seasonPoints } from '../season';
 import { STOCK_BUDDIES } from '../buddies';
-import { CARDS_A_DAY, cardsOn, GAME_TZ, openPurseOn, periodOf, todayInGameTz } from '../day';
+import { cardsFor, cardsOn, GAME_TZ, openPurseOn, periodOf, todayInGameTz } from '../day';
 import { courseById, courseFor } from '../golf3d/courses';
 import { BONUS, bonusOf, dailyPrize, FIR_GIR_FROM, PRIZES_FROM, puttBonus, RAISE_FROM, regulation, SECRET_FEATS } from '../bonus';
 import { makeRng } from '../seed';
@@ -362,7 +362,7 @@ export const localApi: Api & { seedDemo(session: { token: string }): void; local
     const today = todayInGameTz();
     // daily cards: three a day count, the best one is the day's score
     const seats = new Set(db.players.filter((p) => p.name.toLowerCase() === me.name.toLowerCase() && p.pin === me.pin).map((p) => p.id));
-    if (cardsOn(month) && db.rounds.filter((x) => seats.has(x.playerId) && x.month === month && todayInGameTz(new Date(x.createdAt)) === today).length >= CARDS_A_DAY)
+    if (cardsOn(month) && db.rounds.filter((x) => seats.has(x.playerId) && x.month === month && todayInGameTz(new Date(x.createdAt)) === today).length >= cardsFor(today))
       throw new Error("All of today's cards are in. Practise as much as you like.");
     if (cardsOn(month) && (db.cards ?? []).some((c) => seats.has(c.playerId) && c.playerId !== me.id && c.day === today && !c.done))
       throw new Error("Today's card is going at another club. Finish it there.");
@@ -1060,7 +1060,7 @@ export const localApi: Api & { seedDemo(session: { token: string }): void; local
     const seats = new Set(db.players.filter((p) => p.name.toLowerCase() === me.name.toLowerCase() && p.pin === me.pin).map((p) => p.id));
     const c = cards.find((x) => seats.has(x.playerId) && x.day === today && !x.done);
     const forfeits = cards.filter((x) => seats.has(x.playerId) && x.day === today && x.forfeited).length;
-    if (db.rounds.filter((x) => seats.has(x.playerId) && todayInGameTz(new Date(x.createdAt)) === today && cardsOn(x.month)).length + forfeits >= CARDS_A_DAY)
+    if (db.rounds.filter((x) => seats.has(x.playerId) && todayInGameTz(new Date(x.createdAt)) === today && cardsOn(x.month)).length + forfeits >= cardsFor(today))
       throw new Error("All of today's cards are in. Practise as much as you like.");
     if (c && c.playerId !== me.id) throw new Error("Today's card is going at another club. Finish it there.");
     if (c) return c.id;
@@ -1080,12 +1080,12 @@ export const localApi: Api & { seedDemo(session: { token: string }): void; local
     const rs = db.rounds.filter((x) => seats.has(x.playerId) && todayInGameTz(new Date(x.createdAt)) === today && cardsOn(x.month));
     // the cards in: those posted, and those forfeited
     const n = rs.length + (db.cards ?? []).filter((x) => seats.has(x.playerId) && x.day === today && x.forfeited).length;
-    const done = n >= CARDS_A_DAY;
+    const done = n >= cardsFor(today);
     const best = rs.length ? Math.min(...rs.map((x) => x.total - x.par)) : null;
     // the club of a card going at another of this person's clubs
     const atGroup = c ? db.players.find((p) => p.id === c.playerId)?.groupId : undefined;
     const at = atGroup && atGroup !== me.groupId ? { clubId: atGroup, club: Object.values(db.groups).find((g) => g.id === atGroup)?.name ?? null } : {};
-    return c ? { ...c, done, n, of: CARDS_A_DAY, best, ...at } : { done, n, of: CARDS_A_DAY, best, id: null, course: null, scores: [], shots: 0, spots: [], feats: [], ...at };
+    return c ? { ...c, done, n, of: cardsFor(today), best, ...at } : { done, n, of: cardsFor(today), best, id: null, course: null, scores: [], shots: 0, spots: [], feats: [], ...at };
   },
   async forfeitCard(session, id) {
     const db = load();

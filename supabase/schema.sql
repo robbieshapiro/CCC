@@ -1787,9 +1787,15 @@ create table if not exists extra_cards (
 );
 alter table extra_cards enable row level security;
 -- how many cards this person may play today: the three, and any extras for today
+-- Double Card Friday (Robbie, Dec 18): five more on every Friday, ten in all (from Dec 25; Dec 4 and Dec 18 were
+-- given by hand, as extra_cards)
+create or replace function card_bonus(d date) returns int language sql immutable as $$
+  select case when extract(isodow from d) = 5 and d >= date '2026-12-25' then 5 else 0 end
+$$;
 create or replace function cards_allowed(me players) returns int
 language sql stable security definer set search_path = public, extensions as $$
-  select cards_a_day() + coalesce((select sum(e.n) from extra_cards e where e.k = lower(me.name) and e.h = me.pin_hash and e.day = game_today()), 0)::int
+  select cards_a_day() + card_bonus(game_today())
+    + coalesce((select sum(e.n) from extra_cards e where e.k = lower(me.name) and e.h = me.pin_hash and e.day = game_today()), 0)::int
 $$;
 revoke all on function cards_allowed(players) from public, anon, authenticated;
 -- all of today's cards are in

@@ -29,6 +29,9 @@ export const daysLeftIn = (period: string, today: string) =>
 
 // Five cards a day (from Nov 29, Robbie; three from Nov 15, two from Nov 10). The best card is the day's score (cards_a_day() in SQL)
 export const CARDS_A_DAY = 5;
+// Double Card Friday (Robbie, Dec 18): five more cards every Friday, ten in all (card_bonus in supabase/schema.sql)
+export const isCardFriday = (day: string) => new Date(`${day}T12:00:00Z`).getUTCDay() === 5 && day >= '2026-12-04';
+export const cardsFor = (day: string) => CARDS_A_DAY + (isCardFriday(day) ? 5 : 0);
 
 // Daily cards from the first week (see cards_on in supabase/schema.sql); two a day count from Nov 10, three from Nov 15 (CARDS_A_DAY)
 export const cardsOn = (period: string) => period >= FIRST_WEEK;
