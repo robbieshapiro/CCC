@@ -34,6 +34,18 @@ export const RATINGS: Record<string, Rated> = {
       { id: "lavatube", member: 1, strong: 0.8 },
     ],
   },
+  capepeninsula: {
+    at: "2026-12-20",
+    seeds: 6,
+    holes: [
+      { id: "apostles", member: 1.7, strong: 0.7 },
+      { id: "boulders", member: 0.8, strong: 0.8 },
+      { id: "chapmans", member: 0.5, strong: 0.2 },
+      { id: "constantia", member: 0.8, strong: 1.5 },
+      { id: "muizenberg", member: 0.7, strong: 0.5 },
+      { id: "capepoint", member: 1.7, strong: 0.5 },
+    ],
+  },
   southernlakes: {
     at: "2026-12-13",
     seeds: 8,

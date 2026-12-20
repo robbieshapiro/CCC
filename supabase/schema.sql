@@ -2627,6 +2627,9 @@ on conflict (course) do update set pars = excluded.pars;
 -- the Southern Lakes, from Dec 27: seven holes on a New Zealand lake at midsummer (the Architect)
 insert into course_pars (course, pars) values ('southernlakes', '{4,3,5,4,3,4,5}')
 on conflict (course) do update set pars = excluded.pars;
+-- the Cape Peninsula, from Jan 3: six holes round Cape Town in high summer (the Architect)
+insert into course_pars (course, pars) values ('capepeninsula', '{4,3,5,4,3,5}')
+on conflict (course) do update set pars = excluded.pars;
 
 -- every past day's Closest to the Pin winner across all clubs, as a person (lower name, PIN hash), ranked as
 -- daily_crown ranks a day: holed first, holed sooner, then nearest, then the next-best try, then the earlier player

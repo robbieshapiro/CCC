@@ -64,6 +64,12 @@ import { cellardoor } from './holes/lakes/cellardoor';
 import { theledge } from './holes/lakes/theledge';
 import { skippers } from './holes/lakes/skippers';
 import { bungy } from './holes/lakes/bungy';
+import { apostles } from './holes/cape/apostles';
+import { bouldersbeach } from './holes/cape/boulders';
+import { chapmans } from './holes/cape/chapmans';
+import { constantia } from './holes/cape/constantia';
+import { muizenberg } from './holes/cape/muizenberg';
+import { capepoint } from './holes/cape/capepoint';
 import { herons } from './holes/lab/herons';
 import { hoodoogap } from './holes/lab/hoodoogap';
 import { oldkeep } from './holes/lab/oldkeep';
@@ -310,6 +316,32 @@ const COURSES: Course[] = ([
     holes: [steamer, keapoint, shotover, cellardoor, theledge, skippers, bungy],
     par: par([steamer, keapoint, shotover, cellardoor, theledge, skippers, bungy]),
     playoff: { hole: bungy, from: { x: 20, y: 640 }, label: 'Down to the point' },
+  },
+  {
+    id: 'capepeninsula',
+    // Cape Town in high summer: the deep Atlantic into a protea pink, a bright pink button, Table Mountain along the foot
+    look: { colors: ['#0c2340', '#1d5f86', '#c9567a'], glow: 'rgba(255, 176, 196, 0.45)', accent: '#ff6f91', ink: '#2a0f1a', soft: '#ffe3ea', icon: '🐧', pattern: 'mesas' },
+    // the Cape Peninsula, South Africa, the week after New Year, built by the Architect for the week of Jan 3: high
+    // summer, a bright clear afternoon with the southeaster blowing and the tablecloth pouring off Table Mountain, in its
+    // own cape look (looks/cape.ts). Six holes from the Twelve Apostles down the coast: the penguins' cove, the cliff
+    // road, an old wine farm, the beach huts and a green on the very tip of the point under the lighthouse. Penguins,
+    // baboons, ostriches, dassies and seals about, kitesurfers in the wind, and a fish and chips shack to find.
+    opens: '2027-01-03',
+    // a draft for now (Dec 20, the Architect): it rated a member +1.03 a hole, under the +1.2 floor. Playable from
+    // Admin; on the calendar only once Robbie puts it on a week (a pick plays even a draft)
+    draft: true,
+    whatsNew: [
+      'Six holes round the Cape in high summer.',
+      'The southeaster: 11 to 17 mph, gusting.',
+      'Off the grass is fynbos. It grabs.',
+      "Chapman's Peak and Cape Point bite. Muizenberg is a breather.",
+      'Somewhere there are fish and chips.',
+    ],
+    name: 'The Cape Peninsula',
+    tagline: "Six holes round Cape Town in high summer: Table Mountain's tablecloth, a penguin cove, the cliff road, an old wine farm, the beach huts and the lighthouse on the point.",
+    holes: [apostles, bouldersbeach, chapmans, constantia, muizenberg, capepoint],
+    par: par([apostles, bouldersbeach, chapmans, constantia, muizenberg, capepoint]),
+    playoff: { hole: capepoint, from: { x: -40, y: 640 }, label: 'Out along the point' },
   },
   // ---------- the Hole Lab: one test hole in each new look, for the Committee to play (Admin > Course) ----------
   ...(

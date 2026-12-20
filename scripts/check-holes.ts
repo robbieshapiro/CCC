@@ -263,6 +263,12 @@ const SECRET_FROM: Record<string, { from: V2; clubs: ClubId[]; angles: [number, 
   theledge: { from: { x: 0, y: 0 }, clubs: ['shortiron', 'iron'], angles: [-20, -8] },
   skippers: { from: { x: -128, y: 600 }, clubs: ['putter', 'chip'], angles: [0, 16] },
   bungy: { from: { x: 0, y: 440 }, clubs: ['wood'], angles: [-14, -4] },
+  apostles: { from: { x: 60, y: 520 }, clubs: ['putter', 'chip'], angles: [-20, 0] },
+  boulders: { from: { x: 0, y: -50 }, clubs: ['shortiron', 'longiron', 'iron'], angles: [-22, -6] },
+  chapmans: { from: { x: -10, y: 470 }, clubs: ['wood', 'longiron'], angles: [-30, -4] },
+  constantia: { from: { x: 0, y: 0 }, clubs: ['driver', 'wood'], angles: [-22, -6], near: 220 },
+  muizenberg: { from: { x: 0, y: 0 }, clubs: ['shortiron', 'iron'], angles: [-20, -8] },
+  capepoint: { from: { x: 0, y: 440 }, clubs: ['wood'], angles: [4, 14] },
 };
 
 // The best finish (ft from the pin) of any clean shot from the secret's start that uses it.
