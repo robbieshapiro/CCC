@@ -1,20 +1,22 @@
-// Hole 3, The Shotover (par 5, 570 yd as shown), a dogleg left down a braided river. Off the rim of the gorge, 60 ft
-// down to the river flats: one braid crosses in front of the tee, a channel splits the landing in two, and the main
-// river runs down the right and swings across the hole short of the green. The jet boats spin past on it.
-// The bold line: a driver left over the channel to the far bar, 46 ft of grass with the river on one side and the
-// tussock on the other. From its end the green is one big shot away, over the bend.
+// Hole 3, Kimiākau, the Shotover (par 5, 570 yd as shown), a dogleg left down a braided river. Off the rim of the gorge,
+// 60 ft down to the river flats: one braid crosses in front of the tee, two channels split the landing into strips with
+// water down both sides of each, and the main river runs tight down the right, swings across the hole short of the green
+// and sends an arm up its right side. The jet boats spin past on it.
+// The bold line: a driver left over the channel to the far bar, 46 ft of grass with a channel either side. From its end
+// the green is one big shot away, over the bend.
 // The safe line: the flats on the right, a second laid up at the bend, and an iron over the river: three shots.
+// The green (Dec 23): three shelves, the front, then up to the back left, then up again to the back right by the river.
 // The secret: the Island. Where the river splits at the bend, a strip of mown grass sits on a gravel island between
 // the braids, pointing at the green. Land your second on it and you have a short pitch in.
 import { band, blob, rect } from '../../terrain';
 import type { Hole, V2 } from '../../types';
-import { bunker, greenComplex, greenside } from '../woods';
-import { LAKES_WIND, TUSSOCK_TURF, beeches, profile, slope, tors } from './common';
+import { bunker, greenside } from '../woods';
+import { LAKES_WIND, TUSSOCK_TURF, beeches, pinsOn, profile, shelfGreen, tors } from './common';
 
 const TOP = 70;
 const FLOOR = 10;
 const RIVER = 5;
-const GREEN = { x: -128, y: 768, rx: 19, ry: 16 };
+const GREEN = { x: -128, y: 770, rx: 23, ry: 20 };
 // the first braid, across in front of the tee
 const BRAID1: V2[] = [
   { x: -260, y: 100 },
@@ -25,8 +27,8 @@ const BRAID1: V2[] = [
 // the second, down the right and across short of the green
 const BRAID2: V2[] = [
   { x: 260, y: 170 },
-  { x: 150, y: 360 },
-  { x: 110, y: 520 },
+  { x: 96, y: 330 },
+  { x: 88, y: 480 },
   { x: 40, y: 630 },
   { x: -80, y: 676 },
   { x: -280, y: 700 },
@@ -41,7 +43,7 @@ const CHANNEL: V2[] = [
 ];
 // the island between the braids, at the bend (the second braid splits round it)
 const SPLIT: V2[] = [
-  { x: 110, y: 520 },
+  { x: 84, y: 520 },
   { x: 30, y: 554 },
   { x: -60, y: 572 },
   { x: -280, y: 592 },
@@ -51,7 +53,21 @@ const ISLAND: V2[] = [
   { x: -20, y: 614 },
   { x: -100, y: 632 },
 ];
-const traps = [greenside(GREEN, -94, 772, 7, 10, 2, 4, 0), greenside(GREEN, -136, 804, 12, 6, 3, 4, 0.1), greenside(GREEN, -160, 752, 7, 8, 5, 4, 0)];
+// the river's far arm, down the left of the far bar: the bar is an island of grass between two channels
+const FARARM: V2[] = [
+  { x: -200, y: 110 },
+  { x: -162, y: 300 },
+  { x: -158, y: 470 },
+  { x: -176, y: 590 },
+];
+// and a last arm, round the right of the green
+const LASTARM: V2[] = [
+  { x: 0, y: 648 },
+  { x: -64, y: 716 },
+  { x: -76, y: 790 },
+  { x: -72, y: 920 },
+];
+const traps = [greenside(GREEN, -136, 804, 12, 6, 3, 4, 0.1), greenside(GREEN, -160, 752, 7, 8, 5, 4, 0)];
 const mid = bunker(46, 448, 9, 16, 4, 2.4, 0.2);
 
 export const shotover: Hole = {
@@ -68,11 +84,11 @@ export const shotover: Hole = {
   chipDrop: 0.7,
   greenFirm: 0.44,
   yards: 570,
-  blurb: 'The Shotover River. Off the gorge rim to a braided river, and two fairways. The far bar on the left brings the green in reach; the flats on the right take three.',
-  teeTip: 'Left over the channel to go for it in two. Straight at the flats if not.',
+  blurb: 'The Shotover River. Off the gorge rim to fairways cut up by a braided river, water down both sides of each. The far bar on the left brings the green in reach. Three shelves up there.',
+  teeTip: 'Left over the channel to go for it in two. Straight at the flats if not, and mind the river on the right.',
   tee: { x: 0, y: 0 },
-  cup: { x: -128, y: 769 },
-  pins: [{ x: -128, y: 769 }, { x: -139, y: 763 }, { x: -117, y: 771 }, { x: -131, y: 777 }],
+  cup: pinsOn(GREEN, [[-11, 10]])[0],
+  pins: pinsOn(GREEN, [[-8, -12], [8, -12], [-11, 10], [14, 11]]),
   aim: -0.04,
   bounds: { x0: -280, y0: -60, x1: 240, y1: 920 },
   border: [
@@ -96,6 +112,8 @@ export const shotover: Hole = {
     { poly: band(BRAID2, 38), surface: 'sand' },
     { poly: band(SPLIT, 26), surface: 'sand' },
     { poly: band(CHANNEL, 17), surface: 'sand' },
+    { poly: band(FARARM, 18), surface: 'sand' },
+    { poly: band(LASTARM, 16), surface: 'sand' },
     { poly: band(ISLAND, 11), surface: 'fairway' },
     { poly: blob(GREEN.x, GREEN.y, GREEN.rx + 5, GREEN.ry + 5, 3, 0.06), surface: 'fringe' },
     { poly: blob(GREEN.x, GREEN.y, GREEN.rx, GREEN.ry, 3, 0.06), surface: 'green' },
@@ -107,6 +125,8 @@ export const shotover: Hole = {
     { poly: band(BRAID2, 24), level: RIVER, look: 'lake' },
     { poly: band(SPLIT, 14), level: RIVER, look: 'lake' },
     { poly: band(CHANNEL, 11), level: RIVER, look: 'lake' },
+    { poly: band(FARARM, 16), level: RIVER, look: 'lake' },
+    { poly: band(LASTARM, 16), level: RIVER, look: 'lake' },
   ],
   drop: { x: -20, y: 230 },
   terrain: [
@@ -123,13 +143,15 @@ export const shotover: Hole = {
     { kind: 'channel', pts: BRAID2, width: 32, depth: 10 },
     { kind: 'channel', pts: SPLIT, width: 20, depth: 9 },
     { kind: 'channel', pts: CHANNEL, width: 16, depth: 9 },
+    { kind: 'channel', pts: FARARM, width: 24, depth: 11 },
+    { kind: 'channel', pts: LASTARM, width: 20, depth: 13 },
     // the gorge wall rising on the right, leaning the flats toward the river, and the terrace on the left
     { kind: 'hill', x: 330, y: 500, r: 170, h: 26 },
     { kind: 'hill', x: -330, y: 420, r: 170, h: 24 },
     // rollers in the landing
     { kind: 'hill', x: 18, y: 380, r: 28, h: 1.2 },
     { kind: 'hill', x: 0, y: 470, r: 24, h: 1 },
-    ...greenComplex(GREEN, FLOOR + 3.4, { lift: 0.3, edge: 16, tilt: slope(GREEN, 16, [0.6, -0.8], 2.4), rolls: [[-1, -8, 10, 0.55], [12, 5, 9, -0.4], [-12, 7, 9, 0.3]] }),
+    ...shelfGreen(GREEN, FLOOR + 3.7, [0.6, -0.8], 1, [[-40, -3, 40, 40, 0.9], [3, 2, 40, 40, 0.9]]),
     ...mid.pieces,
     ...traps.flatMap((t) => t.pieces),
   ],

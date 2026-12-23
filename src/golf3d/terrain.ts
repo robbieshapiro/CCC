@@ -17,6 +17,14 @@ function piece(p: Piece, x: number, y: number): [number, number] {
       return [swellAt(p.of, x, y), 1];
     case 'tilt':
       return [p.gx * x + p.gy * y, 1];
+    case 'lean':
+      return [(p.gx * (x - p.x) + p.gy * (y - p.y)) * smooth((p.r - Math.hypot(x - p.x, y - p.y)) / p.edge), 1];
+    case 'shelf': {
+      const u = x - p.x;
+      const v = y - p.y;
+      const inside = Math.min(u - p.x0, p.x1 - u, v - p.y0, p.y1 - v);
+      return [p.h * smooth(inside / p.bank) * smooth((p.r - Math.hypot(u, v)) / p.edge), 1];
+    }
     case 'hill': {
       const d = Math.hypot(x - p.x, y - p.y);
       if (d >= p.r) return [0, 0];
