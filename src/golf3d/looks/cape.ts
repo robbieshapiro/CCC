@@ -275,21 +275,26 @@ function tableMountain(anim: Anim) {
   const foot = mesh(new THREE.CylinderGeometry(1100, 1500, 380, 8, 1), slopeM, false);
   foot.scale.z = 0.35;
   foot.position.y = 190;
+  foot.userData.peak = { h: 760, r: 1250, seed: 5, rock: '#8b8778', low: '#63703f', snow: 0, mesa: true, base: -190 };
   g.add(foot);
   // the flat top and its sheer cliff band
   const wall = mesh(new THREE.CylinderGeometry(900, 1000, 420, 10, 1), rockM, false);
   wall.scale.z = 0.25;
   wall.position.y = 380 + 210;
+  wall.userData.hd = 'drop';
   g.add(wall);
   // Devil's Peak (right) and Lion's Head (left)
   const devil = mesh(new THREE.ConeGeometry(420, 820, 6, 1), rockM, false);
   devil.position.set(1150, 410, 120);
+  devil.userData.peak = { h: 860, r: 460, seed: 8, rock: '#87806f', low: '#63703f', snow: 0, base: -410 };
   g.add(devil);
   const lion = mesh(new THREE.ConeGeometry(260, 640, 7, 1), slopeM, false);
   lion.position.set(-1500, 320, 260);
+  lion.userData.peak = { h: 690, r: 330, seed: 9, rock: '#8d8571', low: '#66713f', snow: 0, base: -320 };
   g.add(lion);
   const lionTop = mesh(new THREE.CylinderGeometry(70, 150, 160, 7, 1), rockM, false);
   lionTop.position.set(-1500, 590, 260);
+  lionTop.userData.hd = 'drop';
   g.add(lionTop);
   // the tablecloth: soft white blobs along the top, spilling over and down, drifting along
   const cloth = new THREE.MeshStandardMaterial({ color: '#ffffff', transparent: true, opacity: 0.85, roughness: 1, depthWrite: false });
@@ -417,7 +422,10 @@ export const cape: Kit = {
       const x = cx + Math.cos(a) * r;
       const y = cy + Math.sin(a) * r;
       if (offshore(x, y)) continue;
-      const pk = mesh(new THREE.ConeGeometry(220 + rng.next() * 120, 260 + rng.next() * 220, 6, 1), new THREE.MeshStandardMaterial({ color: i % 2 ? '#7e7a6a' : '#6e7650', roughness: 1, flatShading: true }), false);
+      const pr = 220 + rng.next() * 120;
+      const ph = 260 + rng.next() * 220;
+      const pk = mesh(new THREE.ConeGeometry(pr, ph, 6, 1), new THREE.MeshStandardMaterial({ color: i % 2 ? '#7e7a6a' : '#6e7650', roughness: 1, flatShading: true }), false);
+      pk.userData.peak = { h: ph * 1.1, r: pr, seed: i + 11, rock: '#847c6a', low: '#6b743f', snow: 0, base: -ph / 2 };
       pk.position.set(x, floor + 60, -y);
       pk.rotation.y = i;
       root.add(pk);

@@ -2879,7 +2879,7 @@ p.jv-cal-course { background: none; color: var(--muted); padding: 0; margin: 0; 
 @keyframes cf-flip { 0%, 70%, 100% { transform: rotateY(0); } 85% { transform: rotateY(180deg); } }
 @media (prefers-reduced-motion: reduce) { .card-friday > span { animation: none; } }
 
-/* Real ball flight (Dec 27): the shot type under the strike ball, what the shot will do when it lands, and the readout after */
+/* Real ball flight (Dec 27): the shot type under the strike ball and what the shot will do when it lands */
 .g3-ui .g3-strike .g3-type { grid-column: 1 / -1; justify-self: center; margin-top: 6px; min-width: 62px; min-height: 34px; padding: 5px 10px; border-radius: 999px; border: 1px solid rgba(184, 149, 90, 0.8); background: rgba(15, 42, 31, 0.82); color: #fbf3df; font: 800 12px var(--font); cursor: pointer; }
 .g3-ui .g3-strike .g3-type.on { background: #ffd23f; color: #1c2a20; border-color: #ffd23f; }
 .g3-ui .g3-strike .g3-type[hidden] { display: none; }
@@ -2887,8 +2887,45 @@ p.jv-cal-course { background: none; color: var(--muted); padding: 0; margin: 0; 
 .g3-land span { font-size: 13px; white-space: nowrap; }
 .g3-land span + span { padding-left: 9px; }
 .g3-land b { color: #ffd23f; }
-.g3-shotdata { position: absolute; left: 50%; top: calc(var(--hud-top, 76px) + 44px); transform: translateX(-50%); z-index: 5; display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 12px; width: max-content; max-width: min(520px, calc(100vw - 150px)); padding: 6px 14px; border-radius: 14px; background: rgba(8, 18, 13, 0.72); color: #dbe9df; font-size: 12px; pointer-events: none; }
-.g3-shotdata[hidden] { display: none; }
-@media (max-width: 560px) { .g3-shotdata { left: 14px; transform: none; justify-content: flex-start; max-width: calc(100vw - 122px); } }
-@media (min-width: 561px) { .g3-shotdata { top: calc(var(--hud-top, 76px) + 90px); } }
-.g3-shotdata b { color: #fff; font-variant-numeric: tabular-nums; }
+
+/* The heads-up display, like a TV golf graphic (Dec 23): one menu button, a score bug (hole, par, distance, stroke) and
+   the map along the top, the shot along the bottom, and nothing on top of anything else */
+.g3-top { align-items: stretch; gap: 8px; padding-bottom: 14px; background: linear-gradient(rgba(6, 14, 10, 0.5), rgba(6, 14, 10, 0)) !important; }
+.g3-left { position: relative; display: block; z-index: 9; }
+.g3-ui .g3-menu { display: grid; align-content: center; justify-items: center; gap: 5px; width: 46px; height: 100%; min-height: 50px; border: 0; border-radius: 10px; background: rgba(10, 24, 18, 0.82); cursor: pointer; }
+.g3-menu i { width: 18px; height: 2px; border-radius: 1px; background: #f3ecdc; }
+.g3-sheet { position: absolute; top: calc(100% + 6px); left: 0; display: grid; width: 172px; overflow: hidden; border-radius: 10px; background: rgba(10, 24, 18, 0.95); box-shadow: 0 14px 34px rgba(0, 0, 0, 0.45); }
+.g3-sheet[hidden] { display: none; }
+.g3-ui .g3-sheet .g3-pill { width: 100%; min-height: 46px; padding: 0 16px; border: 0; border-radius: 0; background: none; box-shadow: none; text-align: left; font-size: 15px; letter-spacing: 0.01em; }
+.g3-ui .g3-sheet .g3-pill + .g3-pill { border-top: 1px solid rgba(243, 236, 220, 0.12); }
+.g3-ui .g3-sheet .g3-pill[hidden] { display: none; }
+.g3-title { flex: 0 1 420px; justify-items: start; align-content: center; gap: 1px; padding: 6px 12px; text-align: left; text-shadow: none; border-radius: 10px 0 0 10px; border-left: 4px solid var(--gold); background: rgba(10, 24, 18, 0.82); }
+.g3-title small, .g3-score small { font-size: 9px; letter-spacing: 0.14em; }
+.g3-title b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 20px; line-height: 1.1; }
+.g3-title span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; font-weight: 600; color: #dfe6da; font-variant-numeric: tabular-nums; }
+.g3-title i { font-style: normal; }
+.g3-score { min-width: 58px; margin-left: -8px; justify-items: center; align-content: center; padding: 6px 10px; text-shadow: none; border-radius: 0 10px 10px 0; border-left: 1px solid rgba(243, 236, 220, 0.16); background: rgba(10, 24, 18, 0.82); }
+.g3-score b { font-size: 24px; line-height: 1; }
+.g3-score span { font-size: 11px; white-space: nowrap; }
+.g3-mini { border: 0; border-radius: 10px; background: rgba(10, 24, 18, 0.62); }
+.g3-wind { left: max(14px, env(safe-area-inset-left, 0px)); transform: none; padding: 5px 12px 5px 6px; border: 0; border-radius: 10px; background: rgba(10, 24, 18, 0.72); }
+.g3-drink { top: calc(var(--hud-top, 76px) + 40px); border: 0; border-radius: 10px; }
+.g3-read, .g3-hint { border: 0; border-radius: 10px; background: rgba(10, 24, 18, 0.8); }
+.g3-club, .g3-aim { border: 0; border-radius: 12px; background: rgba(10, 24, 18, 0.82); }
+.g3-club button, .g3-aim button, .g3-club.seven button { border-radius: 9px; }
+.g3-ui .g3-bottom > .g3-pill { border: 0; border-radius: 10px; min-height: 44px; background: rgba(10, 24, 18, 0.82); }
+.g3-ui .g3-bottom > .g3-pill.on { background: var(--gold); }
+.g3-bottom { background: linear-gradient(rgba(6, 14, 10, 0), rgba(6, 14, 10, 0.42)) !important; }
+.g3-ui[data-theme="coastal"] :is(.g3-title, .g3-score, .g3-menu, .g3-mini) { background: rgba(9, 36, 56, 0.82); }
+@media (max-width: 560px) {
+  .g3-club.seven { border-radius: 12px; }
+  .g3-mini { top: var(--hud-top, 78px); }
+  /* what the shot will do, then Hank's word above it */
+  .g3-ui:has(.g3-read:not([hidden])) .g3-hint { bottom: calc(204px + env(safe-area-inset-bottom, 0px)); }
+}
+@media (min-width: 561px) { .g3-read { left: calc(max(14px, env(safe-area-inset-left, 0px)) + 112px); top: var(--hud-top, 76px); transform: none; padding: 5px 12px; } }
+/* the open menu sits over the games' own panels; the Daily's pot goes under the wind */
+.g3-ui:has(.g3-sheet:not([hidden])) { z-index: 9; }
+.shot-hud { top: calc(114px + env(safe-area-inset-top, 0px)); }
+/* nothing to choose while the hole is being shown to you */
+.g3-ui:has(.g3-skip.show) .g3-bottom { visibility: hidden; }

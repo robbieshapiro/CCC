@@ -62,6 +62,7 @@ const db = { groups: { kel: { id: G, name: 'Kellogg' } }, players: [player('p1',
   }
   const g3 = await p.evaluate(() => !!window.__g3);
   if (g3 && o.hole && o.hole > 1) {
+    await p.click('[data-menu]');
     await p.click('[data-holes]');
     await p.waitForTimeout(500);
     await p.click(`.g3-holes [data-i="${o.hole - 1}"]`, { timeout: 120000 });
