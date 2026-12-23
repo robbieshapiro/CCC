@@ -76,25 +76,7 @@ function surfaceTexture(h: Hole, hd: boolean, shade: (paint: (x: number, y: numb
   g.fillStyle = h.outside ?? (h.theme === 'volcanic' ? '#2a2624' : h.theme === 'coastal' ? '#8e8a52' : h.theme === 'haunted' ? HAUNTED_FLOOR : h.theme === 'autumn' ? AUTUMN_FLOOR : LANDS_FLOOR[h.theme ?? ''] ?? kitOf(h)?.floor ?? '#284a25');
   g.fillRect(x0, y0, x1 - x0, y1 - y0);
   const layers: { poly: V2[]; surface: Surface }[] = [{ poly: h.border, surface: h.base }, ...h.regions];
-  let cut = false;
   for (const { poly, surface } of layers) {
-    // the first cut: a strip between fairway and rough, mown a notch longer than the one and shorter than the other
-    // (every fairway's at once, before any of them is filled, so it never crosses one)
-    if (hd && !cut && surface === 'fairway' && h.base === 'rough') {
-      cut = true;
-      g.save();
-      trace(h.border);
-      g.clip();
-      g.lineJoin = 'round';
-      g.lineWidth = 9;
-      g.strokeStyle = '#' + new THREE.Color(surfaceColor(h, 'fairway')).lerp(new THREE.Color(surfaceColor(h, 'rough')), 0.5).getHexString();
-      for (const l of layers) {
-        if (l.surface !== 'fairway') continue;
-        trace(l.poly);
-        g.stroke();
-      }
-      g.restore();
-    }
     g.save();
     trace(h.border);
     g.clip();
@@ -239,8 +221,6 @@ function detailTexture() {
   return detailTex;
 }
 
-const HOLLOW = new THREE.Color('#1f3a14');
-const CREST = new THREE.Color('#d9d08a');
 function terrainMesh(h: Hole, hd: boolean) {
   const { x0, y0, x1, y1 } = h.bounds;
   // about 150k vertices whatever the hole's size: 1 ft on small holes, a little coarser on long ones
@@ -275,14 +255,6 @@ function terrainMesh(h: Hole, hd: boolean) {
         }
         // steep rough turns to scree and rock, the way a mountainside does
         const s = surfaceAt(h, p);
-        // water and good soil gather in the hollows, so the grass is deep and dark there; the crests dry out pale
-        if (hd && (s === 'fairway' || s === 'green' || s === 'fringe' || s === 'rough')) {
-          const n = Math.max(1, Math.round((s === 'green' ? 4 : 8) / S));
-          const at = (a: number, b: number) => pos[(Math.max(0, Math.min(ny - 1, j + b)) * nx + Math.max(0, Math.min(nx - 1, i + a))) * 3 + 1];
-          const dip = ((at(n, 0) + at(-n, 0) + at(0, n) + at(0, -n)) / 4 - at(0, 0)) * (s === 'green' ? 3.2 : 1);
-          // (not on a bank or a lip, where the ground's own shape does the work)
-          if (Math.abs(dip) > 0.02 && Math.abs(dip) < 0.7) paint(p.x, p.y, S, dip > 0 ? HOLLOW : CREST, Math.min(dip > 0 ? 0.42 : 0.3, Math.abs(dip) * 0.9));
-        }
         if (s !== 'rough' && s !== 'fringe') continue;
         const g = gradAt(h, p.x, p.y);
         const steep = Math.min(1, Math.max(0, (Math.hypot(g.x, g.y) - 0.55) / 0.6));

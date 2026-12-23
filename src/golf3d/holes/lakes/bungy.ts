@@ -36,7 +36,7 @@ const lay = bunker(-52, 566, 9, 14, 4, 2.4, 0.2);
 
 export const bungy: Hole = {
   id: 'bungy',
-  name: 'The Bungy',
+  name: 'Kawarau',
   par: 5,
   theme: 'lakes',
   tour: true,
@@ -48,7 +48,7 @@ export const bungy: Hole = {
   chipDrop: 0.7,
   greenFirm: 0.46,
   yards: 570,
-  blurb: 'Over the gorge, past the jumpers on the old bridge. Then the lake cuts right across the line to a green on the point where the fireworks go off.',
+  blurb: 'The river where bungy began. Over the gorge, past the jumpers on the old bridge. Then the lake cuts right across the line to a green on the point where the fireworks go off.',
   teeTip: 'Driver over the gorge. Then a big one straight over the bay, or left round it in two.',
   tee: { x: 0, y: 0 },
   cup: { x: 60, y: 779 },
@@ -137,6 +137,8 @@ export const bungy: Hole = {
   decor: [
     { kind: 'teebox', x: 0, y: 0 },
     { kind: 'sign', x: 22, y: -12, rot: 0 },
+    { kind: 'nzflag', x: -36, y: 58, rot: 0 },
+    { kind: 'rugby', x: -196, y: 420, rot: 1.2 },
     // the old suspension bridge over the gorge, just left, and its jumpers
     { kind: 'bungybridge', x: -110, y: 150, rot: 0, size: [12, 200, 0] },
     { kind: 'fireworks', x: 260, y: 1300 },

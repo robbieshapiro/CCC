@@ -16,7 +16,7 @@ import { MAGNET_FT } from '../powerups';
 import { pour } from './drinks';
 import { Golfer, HANK_SPEC, reactionFor, type GolferSpec, type Reaction } from './golfer';
 import { FLIGHT_FROM, isFlier, TYPES, typesFor } from './flight';
-import { BALL_R, cupR, dropPoint, escapeLoft, G, launch, lieFactor, lieScatter, planFlight, simulate, slopeLie, TOUR_GREEN, type Frame, type Result } from './physics';
+import { BALL_R, cupR, dropPoint, escapeLoft, G, launch, lieFactor, lieScatter, planFlight, simulate, TOUR_GREEN, type Frame, type Result } from './physics';
 import * as stands from './stands';
 import * as props from './props';
 import { buildWorld, w3, type HdScene, type World } from './scene';
@@ -194,6 +194,9 @@ export function scoreName(strokes: number, par: number) {
   const d = strokes - par;
   return d <= -3 ? 'Albatross' : d === -2 ? 'Eagle' : d === -1 ? 'Birdie' : d === 0 ? 'Par' : d === 1 ? 'Bogey' : d === 2 ? 'Double bogey' : 'Triple bogey';
 }
+
+// how New Zealand says it (the lakes course): te reo for the good ones, plain Kiwi for the rest
+const KIWI: Record<string, string> = { 'Hole in one': 'Ka mau te wehi!', Albatross: 'Ka mau te wehi!', Eagle: 'Ka rawe!', Birdie: 'Ka pai!', Par: 'Sweet as', Bogey: "She'll be right" };
 
 // Distances on screen: real-world yards (the course is a scale model, see SCALE), except a putt, which is feet.
 // a bomb carries this much further: about 300 yd instead of 250. On real flight you swing into the red for it (drive()
@@ -1487,11 +1490,7 @@ export class Course3D {
     const lie = surfaceAt(this.hole, this.pos);
     const wet = !!wetIn(this.hole, at);
     const surf = surfaceAt(this.hole, at);
-    // the slope you're standing on, when it's enough to move the ball: the marker has it in already
-    const lean = slopeLie(this.hole, this.pos, this.aim, this.club);
-    const side = !lean || Math.abs(lean.across) < 0.04 ? '' : lean.across > 0 ? 'left' : 'right';
-    const tilt = !lean || Math.abs(lean.along) < 0.05 ? '' : lean.along > 0 ? 'Uphill: <b>shorter</b>' : 'Downhill: <b>longer</b>';
-    const key = [this.club, this.type, plan.power.toFixed(2), this.spin.toFixed(1), plan.boost, plan.cleanLie, lie, surf, wet, side, tilt, this.hole.id].join();
+    const key = [this.club, this.type, plan.power.toFixed(2), this.spin.toFixed(1), plan.boost, plan.cleanLie, lie, surf, wet, this.hole.id].join();
     if (key === this.landKey) return;
     this.landKey = key;
     const box = (r: number) => [{ x: -r, y: -r }, { x: r, y: -r }, { x: r, y: r }, { x: -r, y: r }];
@@ -1502,8 +1501,7 @@ export class Course3D {
     const firm = this.hole.greenFirm ?? 0;
     const ground = wet ? 'Water' : surf === 'green' ? `${firm < 0.2 ? 'Soft' : firm < 0.38 ? 'Medium' : 'Firm'} green` : GROUND[surf];
     const lies = lie === 'rough' && !plan.cleanLie ? '<span>Rough: <b>less spin</b></span>' : lie === 'sand' && !plan.cleanLie ? '<span>Sand: <b>less spin</b></span>' : '';
-    const lay = side ? `<span>Sidehill: <b>curves ${side}</b></span>` : tilt ? `<span>${tilt}</span>` : '';
-    el.innerHTML = `${lay}${lies}<span>${ground}</span><span><b>${act}</b></span>`;
+    el.innerHTML = `${lies}<span>${ground}</span><span><b>${act}</b></span>`;
   }
 
   // a pitch mark where a ball came down on the green
@@ -2546,7 +2544,9 @@ export class Course3D {
       this.replay = { frames, t: 0, end };
       extra = 1200;
     } else this.startReaction(kind);
-    if (this.strokes < this.hole.par + MAX_OVER || delay === 0) this.callout(name, `${this.strokes} ${this.strokes === 1 ? 'stroke' : 'strokes'}`, 2400);
+    const count = `${this.strokes} ${this.strokes === 1 ? 'stroke' : 'strokes'}`;
+    const local = this.hole.theme === 'lakes' ? KIWI[name] : undefined;
+    if (this.strokes < this.hole.par + MAX_OVER || delay === 0) this.callout(local ?? name, local && this.strokes >= this.hole.par ? `${name} · ${count}` : count, 2400);
     const pin = this.world?.root.getObjectByName('pin');
     if (pin) pin.position.y += 1.2;
     this.orbit = 0;

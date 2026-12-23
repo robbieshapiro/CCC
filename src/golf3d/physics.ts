@@ -1,6 +1,6 @@
 // Ball physics on a real heightfield: slopes pull, crests launch, chips fly. Fixed step, deterministic.
 import { CLUBS, carryOf, isIron } from './clubs';
-import { LAUNCH, TYPES, airStep, BITE, FLIER, lieSpin, realLaunch, windSpeed, type Air } from './flight';
+import { airStep, BITE, FLIER, lieSpin, realLaunch, windSpeed, type Air } from './flight';
 import { gradAt, heightAt, inPoly, isWater, surfaceAt } from './terrain';
 import type { Hole, Post, Shot, Surface, V2, Wall } from './types';
 import { along, catchAt, chairsUp, liftLength, releaseOf, seatZ } from './lift';
@@ -239,35 +239,13 @@ export function turfOf(h: Hole, s: Surface) {
   return (own[s] = t);
 }
 
-// The slope you're standing on (Dec 23, Robbie: the land should matter). along: how steeply the ground climbs the way
-// you're aiming; across: how much higher it is on the right of the ball than on the left. A sidehill lie sends the ball
-// downhill, for a lefty the same as a righty; uphill it goes higher and shorter, downhill lower and longer. Nothing off a
-// tee, a green or sand, or for a chip or a putt. The aim guide flies through this too, so its marker already has it in.
-export function slopeLie(h: Hole, from: V2, angle: number, club: Shot['club']) {
-  if (h.flight !== 'real' || club === 'chip' || club === 'putter' || Math.hypot(from.x - h.tee.x, from.y - h.tee.y) < 8) return null;
-  const s = surfaceAt(h, from);
-  if (s !== 'fairway' && s !== 'rough' && s !== 'fringe') return null;
-  const e = 1.5;
-  const gx = (heightAt(h, from.x + e, from.y) - heightAt(h, from.x - e, from.y)) / (2 * e);
-  const gy = (heightAt(h, from.x, from.y + e) - heightAt(h, from.x, from.y - e)) / (2 * e);
-  const dx = Math.sin(angle);
-  const dy = Math.cos(angle);
-  const cap = (v: number) => (Math.abs(v) < 0.02 ? 0 : Math.max(-0.25, Math.min(0.25, v)));
-  return { along: cap(gx * dx + gy * dy), across: cap(gx * dy - gy * dx) };
-}
-
 // A real-flight shot's launch from where it lies: the lie's distance, its spin, and a flier if it jumped
 function realOf(h: Hole, from: V2, shot: Shot) {
   const s = surfaceAt(h, from);
   const clean = !!shot.cleanLie;
   const flier = !!shot.flier && !clean;
-  const lean = slopeLie(h, from, shot.angle, shot.club);
-  // (the loft goes in steps of 2 degrees: each one is a table of flights to work out, once)
-  const tip = lean ? Math.round((Math.atan(lean.along) * 180) / Math.PI / 3) * 2 : 0;
-  const stock = tip && shot.loft === undefined ? Math.max(6, LAUNCH[shot.club].loft * TYPES[shot.type ?? 'stock'].loft + tip) : undefined;
-  if (lean) shot = { ...shot, angle: shot.angle - lean.across * 0.25, shape: Math.max(-1, Math.min(1, (shot.shape ?? 0) - lean.across * 2)), boost: (shot.boost ?? 1) * (1 - lean.along * 0.4) };
   return realLaunch(
-    { ...shot, loft: shot.loft ?? stock ?? escapeLoft(h, from, shot), boost: (shot.boost ?? 1) * (clean ? 1 : lieFactor(h, from, shot.club)) * (flier ? FLIER.boost : 1) },
+    { ...shot, loft: shot.loft ?? escapeLoft(h, from, shot), boost: (shot.boost ?? 1) * (clean ? 1 : lieFactor(h, from, shot.club)) * (flier ? FLIER.boost : 1) },
     (clean ? 1 : lieSpin(s, !!h.wet)) * (flier ? FLIER.spin : 1),
   );
 }

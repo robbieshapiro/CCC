@@ -41,23 +41,10 @@ function maskTexture(h: Hole) {
     poly.forEach((p, i) => (i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y)));
     g.closePath();
   };
-  let cut = false;
   for (const { poly, surface } of [{ poly: h.border, surface: h.base }, ...h.regions]) {
     g.save();
     trace(h.border);
     g.clip();
-    // the first cut round the fairways (scene.ts paints it to match)
-    if (!cut && surface === 'fairway' && h.base === 'rough' && !BARE[h.theme ?? '']) {
-      g.strokeStyle = 'rgb(122,0,0)';
-      g.lineWidth = 9;
-      g.lineJoin = 'round';
-      cut = true;
-      for (const r of h.regions) {
-        if (r.surface !== 'fairway') continue;
-        trace(r.poly);
-        g.stroke();
-      }
-    }
     trace(poly);
     fill(surface);
     g.fill();

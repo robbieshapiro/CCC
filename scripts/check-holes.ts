@@ -7,7 +7,7 @@ import { MIDWAY, MIDWAY_PAR } from '../src/golf3d/midway';
 import { periodClosesAt, periodOf } from '../src/day';
 import { FLIGHT_FROM, isFlier } from '../src/golf3d/flight';
 import { conditionsFor, gusted, withPin } from '../src/golf3d/conditions';
-import { CUP_R, cupR, curbs, DROP_SPEED, dropPoint, lieScatter, simulate, planFlight, slopeLie } from '../src/golf3d/physics';
+import { CUP_R, cupR, curbs, DROP_SPEED, dropPoint, lieScatter, simulate } from '../src/golf3d/physics';
 import { strikeWord, accuracyError, drive, goldHalf, NUKE, OVERSWING, powerSpeed, returnSpeed, type MeterStyle } from '../src/golf3d/swing';
 import { bake, gradAt, heightAt, inPoly, isWater, rect, surfaceAt } from '../src/golf3d/terrain';
 import type { Hole, Shot, V2 } from '../src/golf3d/types';
@@ -507,11 +507,6 @@ if (mode === 'all' || mode === 'basic') {
     ok(pure.every((x) => !x.nuked && x.power <= 1) && red.every((x) => x.nuked && x.power === 1) && !drive(1.08, 0.1).nuked, 'real flight: a pure driver goes to its marker, and only a pure one swung into the red is nuked');
     const say = (c: ClubId, p: number, e = 0, t: 'stock' | 'punch' | 'flop' = 'stock') => strikeWord(c, t, p, e).word;
     ok([say('driver', 1), say('wood', 0.9), say('longiron', 1), say('driver', 0.6), say('wedge', 0.5), say('chip', 0.3), say('longiron', 1, 0, 'punch'), say('wedge', 1, 0, 'flop'), say('driver', 1, 0.1), say('driver', 1, 0.3), say('driver', 1, -0.3), say('driver', 1, 0.8), say('driver', 1, -0.8), say('driver', 1.06, 0.8)].join() === 'Striped it,Striped it,Flushed,Pure,Dialed,Soft hands,Stinger,Filthy,Solid,Push,Pull,Slice,Hook,Got greedy', 'every strike has its own word');
-    // the lie of the land: a sidehill lie sends the ball downhill, uphill is shorter and higher, and a tee is level
-    const bank = (gx: number, gy: number): Hole => ({ ...lab, tee: { x: 0, y: -500 }, base: 'fairway', terrain: [{ kind: 'tilt', gx, gy }] });
-    const land = (gx: number, gy: number) => planFlight(bank(gx, gy), { x: 0, y: 0 }, { angle: 0, power: 0.9, club: 'shortiron', error: 0, clock: 0 }).at(-1)!;
-    ok(land(0.1, 0).x < -2 && land(-0.1, 0).x > 2 && slopeLie({ ...bank(0.1, 0), tee: { x: 0, y: 0 } }, { x: 0, y: 0 }, 0, 'driver') === null, `real flight: a sidehill lie sends it downhill (${(land(0.1, 0).x * SCALE_FT).toFixed(0)}, ${(land(-0.1, 0).x * SCALE_FT).toFixed(0)} ft), a tee doesn't`);
-    ok(land(0, 0.1).y < land(0, 0).y - 2 && land(0, -0.1).y > land(0, 0).y + 2, 'real flight: uphill flies shorter, downhill longer');
     const week = courseFor('2026-12-27').holes.every((h) => h.flight === 'real');
     ok(week && courseFor('2026-12-20').holes.every((h) => h.flight === 'classic') && classics('2027-01-10').filter((c) => c.opens < FLIGHT_FROM).every((c) => c.holes.every((h) => h.flight === 'classic')), 'real flight starts the week of Dec 27; the week of Dec 20 and the classics keep the old flight');
     ok(dailyHoles('2026-12-26').holes.every((x) => x.hole.flight === 'classic') && dailyHoles(FLIGHT_FROM).holes.every((x) => x.hole.flight === 'real' && !x.hole.greenSpin), "the Daily Shot takes on the course's rules the same day");

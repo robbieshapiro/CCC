@@ -79,7 +79,6 @@ import type { Hole, V2 } from './types';
 import { applyTweak, type Tweaks } from './tweaks';
 import { isWeek, nextShown, nextStart } from '../day';
 import { FLIGHT_FROM } from './flight';
-import { contoured } from './contour';
 
 // previewHoles: before it opens, members can practise this many of its holes (all of them if unset); the admin can
 // play them all. whatsNew: up to five short lines, shown in the card on the first tee when its practice starts (Nov 24).
@@ -124,8 +123,7 @@ function withClubSwing(c: Course): Course {
   // real ball flight (flight.ts) on every course from the week of Dec 27, 2026 and the Hole Lab. The ones before it keep
   // the flight they were played with, so their course records stand
   const flight = c.opens >= FLIGHT_FROM ? ('real' as const) : ('classic' as const);
-  // (and the lie of the land with it: contour.ts)
-  return withHoles(c, (h) => ({ ...CLUB_SWING, flight, ...(flight === 'real' ? contoured(h) : h) }));
+  return withHoles(c, (h) => ({ ...CLUB_SWING, flight, ...h }));
 }
 // a course with every hole changed, its playoff hole with them
 function withHoles(c: Course, fn: (h: Hole) => Hole): Course {
@@ -319,14 +317,14 @@ const COURSES: Course[] = ([
     whatsNew: [
       'Real ball flight: backspin holds and zips back, topspin runs. Chips check up.',
       'Nukes are your call: a pure drive goes to the marker. Swing into the red and hit the gold to nuke it to the red ring.',
-      'Rolling ground: a sidehill lie curves the ball downhill, uphill flies shorter. The marker allows for it.',
       'Wind moves a long shot more than a wedge.',
       'New: tap Stock for a punch (low) or a flop (high, soft).',
       'Rough takes your spin off. Now and then it jumps.',
       "Tight and full of choices: play safe, or take on the water. Look for the cellar door.",
+      'Every hole has its Māori name. The card says what it means.',
     ],
-    name: 'The Southern Lakes',
-    tagline: 'Seven holes on a New Zealand lake at midsummer: the old steamer, a braided river, the vineyards, a gold-rush gorge and a bungy bridge to the New Year fireworks.',
+    name: 'Aotearoa New Zealand',
+    tagline: 'Seven holes round Queenstown at midsummer: sheep by the hundred, kiwi in the tussock, the old steamer, the vineyards, a gold-rush gorge and a bungy bridge to the New Year fireworks.',
     holes: [steamer, keapoint, shotover, cellardoor, theledge, skippers, bungy],
     par: par([steamer, keapoint, shotover, cellardoor, theledge, skippers, bungy]),
     playoff: { hole: bungy, from: { x: -34, y: 640 }, label: 'Over the corner of the bay' },

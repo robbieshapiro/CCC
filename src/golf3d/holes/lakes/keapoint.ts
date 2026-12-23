@@ -45,7 +45,7 @@ const traps = [greenside(GREEN, -2, 236, 11, 6, 3, 4.2, 0.1)];
 
 export const keapoint: Hole = {
   id: 'keapoint',
-  name: 'Kea Point',
+  name: 'Tāhuna',
   par: 3,
   theme: 'lakes',
   tour: true,
@@ -58,7 +58,7 @@ export const keapoint: Hole = {
   greenFirm: 0.46,
   noCart: true,
   yards: 190,
-  blurb: 'Across the inlet to a small green on the tip of the point, sand in front and water on the other three sides.',
+  blurb: 'The Māori name for Queenstown. Across the inlet to a small green on the tip of the point, sand in front and water on the other three sides.',
   teeTip: 'A long iron with backspin at the flag. Or play the grass short right and pitch it close.',
   tee: { x: 0, y: 14 },
   cup: { x: 4, y: 263 },
@@ -129,6 +129,7 @@ export const keapoint: Hole = {
   decor: [
     { kind: 'teebox', x: 0, y: 14 },
     { kind: 'sign', x: 22, y: 2, rot: 0 },
+    { kind: 'kiwisign', x: -30, y: 34, rot: 0.3 },
     { kind: 'kea', x: -56, y: 20, rot: 0.6 },
     { kind: 'kea', x: -62, y: 10, rot: -0.4 },
     { kind: 'boatshed', x: 120, y: 160, rot: -1.571 },

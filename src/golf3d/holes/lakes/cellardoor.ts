@@ -37,7 +37,7 @@ const paddock = bunker(168, 430, 8, 18, 6, 2.4, 0);
 
 export const cellardoor: Hole = {
   id: 'cellardoor',
-  name: 'Cellar Door',
+  name: 'Māra Wāina',
   par: 4,
   theme: 'lakes',
   tour: true,
@@ -49,7 +49,7 @@ export const cellardoor: Hole = {
   chipDrop: 0.7,
   greenFirm: 0.46,
   yards: 420,
-  blurb: 'Down into the vineyards, past a row of poplars, then over the old water race to a green on the bench. The vines on the left are out of bounds.',
+  blurb: 'The vineyard. Down into the vineyards, past a row of poplars, then over the old water race to a green on the bench. The vines on the left are out of bounds.',
   teeTip: 'Driver over the poplars to the paddock for a short iron in. The valley is wider, but the race is a long carry from there.',
   tee: { x: 0, y: 0 },
   cup: { x: 170, y: 642 },
@@ -129,6 +129,7 @@ export const cellardoor: Hole = {
   decor: [
     { kind: 'teebox', x: 0, y: 0 },
     { kind: 'sign', x: 22, y: -12, rot: 0 },
+    { kind: 'kiwisign', x: 30, y: 30, rot: -0.3 },
     { kind: 'vines', x: -150, y: 350, size: [140, 760, 0] },
     { kind: 'cellardoor', x: -120, y: 300, rot: -1.571 },
     { kind: 'winery', x: 200, y: 760, rot: 3.1 },

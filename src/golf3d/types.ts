@@ -11,7 +11,6 @@ export type Piece =
   | { kind: 'box'; x0: number; y0: number; x1: number; y1: number; h: number; edge: number; op: 'add' | 'set' }
   | { kind: 'disc'; x: number; y: number; r: number; h: number; edge: number; op: 'add' | 'set' }
   | { kind: 'ramp'; x0: number; y0: number; x1: number; y1: number; axis: 'x' | 'y'; h0: number; h1: number; op: 'add' | 'set'; steps?: number }
-  | { kind: 'swell'; of: Hole } // the lie of the land over a whole hole (contour.ts)
   | { kind: 'channel'; pts: V2[]; width: number; depth: number; taper?: number } // taper: ft over which the far end fades out
   // a raised bed along a line (a road or a causeway): heights at each point, flat for `width` either side, then `edge` of bank
   // wobble: ft the width wanders in and out, so a coastline isn't ruler-straight

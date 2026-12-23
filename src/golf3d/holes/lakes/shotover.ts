@@ -56,7 +56,7 @@ const mid = bunker(46, 448, 9, 16, 4, 2.4, 0.2);
 
 export const shotover: Hole = {
   id: 'shotover',
-  name: 'The Shotover',
+  name: 'Kimiākau',
   par: 5,
   theme: 'lakes',
   tour: true,
@@ -68,7 +68,7 @@ export const shotover: Hole = {
   chipDrop: 0.7,
   greenFirm: 0.44,
   yards: 570,
-  blurb: 'Off the gorge rim to a braided river, and two fairways. The far bar on the left brings the green in reach; the flats on the right take three.',
+  blurb: 'The Shotover River. Off the gorge rim to a braided river, and two fairways. The far bar on the left brings the green in reach; the flats on the right take three.',
   teeTip: 'Left over the channel to go for it in two. Straight at the flats if not.',
   tee: { x: 0, y: 0 },
   cup: { x: -128, y: 769 },
@@ -152,6 +152,7 @@ export const shotover: Hole = {
   decor: [
     { kind: 'teebox', x: 0, y: 0 },
     { kind: 'sign', x: 22, y: -12, rot: 0 },
+    { kind: 'woolshed', x: 178, y: 250, rot: -0.9 },
     // jet boats flying up and down the braids
     { kind: 'jetboat', x: 130, y: 430, rot: 1.768, size: [180, 0, 0] },
     { kind: 'jetboat', x: -120, y: 122, rot: 0.137, size: [200, 0, 0] },

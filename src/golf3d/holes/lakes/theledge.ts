@@ -26,7 +26,7 @@ const traps = [greenside(GREEN, 4, 210, 13, 6, 2, 4.4, 0), greenside(GREEN, -36,
 
 export const theledge: Hole = {
   id: 'theledge',
-  name: 'The Schist Ledge',
+  name: 'Pounamu',
   par: 3,
   theme: 'lakes',
   tour: true,
@@ -39,7 +39,7 @@ export const theledge: Hole = {
   greenFirm: 0.44,
   noCart: true,
   yards: 170,
-  blurb: 'Off one ledge and onto another. 85 feet down to a green high over the lake, with nothing behind it and nothing on its right.',
+  blurb: 'Greenstone, the treasure of these mountains. Off one ledge and onto another. 85 feet down to a green high over the lake, with nothing behind it and nothing on its right.',
   teeTip: 'Two clubs less for the drop. Short left is safe; long or right is the lake.',
   tee: { x: 0, y: 0 },
   cup: { x: -2, y: 236 },
