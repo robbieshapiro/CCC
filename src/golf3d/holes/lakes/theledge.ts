@@ -2,7 +2,8 @@
 // to a green on a second ledge, hung over the lake: the ground stops a few steps past its right edge, a chasm is cut in
 // across its front right, and the water is another 55 ft below, open all the way to the mountains.
 // The green (Dec 23): three shelves, stepping down from the back left toward the cliff.
-// The bold line: a short iron with backspin, two clubs less for the drop, over the front bunker at the pin's shelf.
+// The bold line: a short iron with backspin, two clubs less for the drop, over the front bunker at the pin's shelf. There's
+// sand along the back too.
 // The safe line: the apron short and left, an easy pitch along the green.
 // The secret: the Goat Track. A mown track slants down the bank on the left toward the green. Land a ball on it and
 // it feeds down onto the putting surface.
@@ -27,7 +28,7 @@ const LIP = { x: 25, y: 284 };
 const CHASM = { x: -14, y0: 118, y1: 191 };
 // a cliff's edge, wandering in and out: the ground falls to the lake bed within 14 ft of it
 const brink = (pts: V2[], width: number) => ({ kind: 'embankment' as const, pts, h: pts.map(() => LAKE - 8), width, edge: 14, wobble: 5 });
-const traps = [greenside(GREEN, 4, 210, 13, 6, 2, 4.4, 0), greenside(GREEN, -36, 250, 7, 9, 3, 4, 0)];
+const traps = [greenside(GREEN, -4, 210, 18, 6, 2, 4.4, 0), greenside(GREEN, -8, 270, 15, 5.5, 5, 4, 0), greenside(GREEN, -36, 250, 7, 9, 3, 4, 0)];
 
 export const theledge: Hole = {
   id: 'theledge',
