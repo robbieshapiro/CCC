@@ -46,6 +46,13 @@ function maskTexture(h: Hole) {
     trace(h.border);
     g.clip();
     trace(poly);
+    // the first cut round a fairway (scene.ts paints it to match)
+    if (surface === 'fairway' && h.base === 'rough' && !BARE[h.theme ?? '']) {
+      g.strokeStyle = 'rgb(122,0,0)';
+      g.lineWidth = 9;
+      g.lineJoin = 'round';
+      g.stroke();
+    }
     fill(surface);
     g.fill();
     g.restore();

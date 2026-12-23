@@ -16,7 +16,7 @@ import { MAGNET_FT } from '../powerups';
 import { pour } from './drinks';
 import { Golfer, HANK_SPEC, reactionFor, type GolferSpec, type Reaction } from './golfer';
 import { FLIGHT_FROM, isFlier, TYPES, typesFor } from './flight';
-import { BALL_R, cupR, dropPoint, escapeLoft, G, launch, lieFactor, lieScatter, planFlight, simulate, TOUR_GREEN, type Frame, type Result } from './physics';
+import { BALL_R, cupR, dropPoint, escapeLoft, G, launch, lieFactor, lieScatter, planFlight, simulate, slopeLie, TOUR_GREEN, type Frame, type Result } from './physics';
 import * as stands from './stands';
 import * as props from './props';
 import { buildWorld, w3, type HdScene, type World } from './scene';
@@ -1487,7 +1487,11 @@ export class Course3D {
     const lie = surfaceAt(this.hole, this.pos);
     const wet = !!wetIn(this.hole, at);
     const surf = surfaceAt(this.hole, at);
-    const key = [this.club, this.type, plan.power.toFixed(2), this.spin.toFixed(1), plan.boost, plan.cleanLie, lie, surf, wet, this.hole.id].join();
+    // the slope you're standing on, when it's enough to move the ball: the marker has it in already
+    const lean = slopeLie(this.hole, this.pos, this.aim, this.club);
+    const side = !lean || Math.abs(lean.across) < 0.04 ? '' : lean.across > 0 ? 'left' : 'right';
+    const tilt = !lean || Math.abs(lean.along) < 0.05 ? '' : lean.along > 0 ? 'Uphill: <b>shorter</b>' : 'Downhill: <b>longer</b>';
+    const key = [this.club, this.type, plan.power.toFixed(2), this.spin.toFixed(1), plan.boost, plan.cleanLie, lie, surf, wet, side, tilt, this.hole.id].join();
     if (key === this.landKey) return;
     this.landKey = key;
     const box = (r: number) => [{ x: -r, y: -r }, { x: r, y: -r }, { x: r, y: r }, { x: -r, y: r }];
@@ -1498,7 +1502,8 @@ export class Course3D {
     const firm = this.hole.greenFirm ?? 0;
     const ground = wet ? 'Water' : surf === 'green' ? `${firm < 0.2 ? 'Soft' : firm < 0.38 ? 'Medium' : 'Firm'} green` : GROUND[surf];
     const lies = lie === 'rough' && !plan.cleanLie ? '<span>Rough: <b>less spin</b></span>' : lie === 'sand' && !plan.cleanLie ? '<span>Sand: <b>less spin</b></span>' : '';
-    el.innerHTML = `${lies}<span>${ground}</span><span><b>${act}</b></span>`;
+    const lay = side ? `<span>Sidehill: <b>curves ${side}</b></span>` : tilt ? `<span>${tilt}</span>` : '';
+    el.innerHTML = `${lay}${lies}<span>${ground}</span><span><b>${act}</b></span>`;
   }
 
   // a pitch mark where a ball came down on the green

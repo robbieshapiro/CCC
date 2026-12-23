@@ -25,7 +25,7 @@ export const rpmOf = (spin: number) => Math.round(((Math.abs(spin) * TIME) / BAL
 const spinOf = (rpm: number) => ((rpm * 2 * Math.PI) / 60) * (BALL_R_REAL / TIME);
 
 // loft: launch angle (degrees) of a stock strike; rpm: its spin at full power, less with less speed
-const LAUNCH: Record<ClubId, { loft: number; rpm: number }> = {
+export const LAUNCH: Record<ClubId, { loft: number; rpm: number }> = {
   driver: { loft: 13, rpm: 2700 },
   wood: { loft: 15, rpm: 3900 },
   longiron: { loft: 19, rpm: 5200 },

@@ -79,6 +79,7 @@ import type { Hole, V2 } from './types';
 import { applyTweak, type Tweaks } from './tweaks';
 import { isWeek, nextShown, nextStart } from '../day';
 import { FLIGHT_FROM } from './flight';
+import { contoured } from './contour';
 
 // previewHoles: before it opens, members can practise this many of its holes (all of them if unset); the admin can
 // play them all. whatsNew: up to five short lines, shown in the card on the first tee when its practice starts (Nov 24).
@@ -123,7 +124,8 @@ function withClubSwing(c: Course): Course {
   // real ball flight (flight.ts) on every course from the week of Dec 27, 2026 and the Hole Lab. The ones before it keep
   // the flight they were played with, so their course records stand
   const flight = c.opens >= FLIGHT_FROM ? ('real' as const) : ('classic' as const);
-  return withHoles(c, (h) => ({ ...CLUB_SWING, flight, ...h }));
+  // (and the lie of the land with it: contour.ts)
+  return withHoles(c, (h) => ({ ...CLUB_SWING, flight, ...(flight === 'real' ? contoured(h) : h) }));
 }
 // a course with every hole changed, its playoff hole with them
 function withHoles(c: Course, fn: (h: Hole) => Hole): Course {
