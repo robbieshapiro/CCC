@@ -48,6 +48,16 @@ export function goldHalf(club: ClubId, power: number, sweetMul = 1, style: Meter
   const over = Math.max(0, power - 1);
   return (CLUBS[club].sweet / 2) * sweetMul * (1 - over * (fire ? 1.5 : 2)) * (style === 'vertical' ? WIDER[club] : 1);
 }
+// The nuke, where the ball flies for real (Dec 23, Robbie, Eli and Hunter: a perfect full drive used to go 20% past its
+// marker, into trouble). Now a pure driver goes to the marker, and only one you swung into the red on purpose, this far
+// or more, is nuked: always NUKE times a full driver, however deep into the red. The same off the tee and off the deck.
+export const NUKE_FROM = 1.04;
+export const NUKE = 1.2;
+// what a driver swing is worth: the power it plays at, and whether it's nuked
+export function drive(power: number, error: number): { power: number; nuked: boolean } {
+  if (error !== 0 || power <= 1) return { power, nuked: false };
+  return { power: 1, nuked: power >= NUKE_FROM };
+}
 export const PURE = 0.3; // the gold strip is this share of the window
 
 // miss: how far the needle was from the impact point when tapped (bar-lengths; > 0 early, < 0 late).

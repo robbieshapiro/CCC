@@ -315,7 +315,8 @@ const COURSES: Course[] = ([
     practiceFrom: '2026-12-22',
     opens: '2026-12-27',
     whatsNew: [
-      'Real ball flight: backspin holds and zips back, topspin runs.',
+      'Real ball flight: backspin holds and zips back, topspin runs. Chips check up.',
+      'Nukes are your call: a pure drive goes to the marker. Swing into the red and hit the gold to nuke it to the red ring.',
       'Wind moves a long shot more than a wedge.',
       'New: tap Stock for a punch (low) or a flop (high, soft).',
       'Rough takes your spin off. Now and then it jumps.',

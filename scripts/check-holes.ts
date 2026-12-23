@@ -8,7 +8,7 @@ import { periodClosesAt, periodOf } from '../src/day';
 import { FLIGHT_FROM, isFlier } from '../src/golf3d/flight';
 import { conditionsFor, gusted, withPin } from '../src/golf3d/conditions';
 import { CUP_R, cupR, curbs, DROP_SPEED, dropPoint, lieScatter, simulate } from '../src/golf3d/physics';
-import { accuracyError, goldHalf, OVERSWING, powerSpeed, returnSpeed, type MeterStyle } from '../src/golf3d/swing';
+import { accuracyError, drive, goldHalf, NUKE, OVERSWING, powerSpeed, returnSpeed, type MeterStyle } from '../src/golf3d/swing';
 import { bake, gradAt, heightAt, inPoly, isWater, rect, surfaceAt } from '../src/golf3d/terrain';
 import type { Hole, Shot, V2 } from '../src/golf3d/types';
 import { makeRng } from '../src/seed';
@@ -344,12 +344,15 @@ function novice(base: Hole, seed: string, tally?: { putts: number }) {
     const clock = rng.next() * 30;
     const b = safeShot(h, pos, nav, clock);
     const sw = swing(b.shot.club, b.shot.power, gauss, h.tour ? 'vertical' : 'classic', true, h.meterPace ?? 1);
+    // a pure driver goes to its marker, or is nuked out of the red, as the game plays it
+    const pured = h.flight === 'real' && b.shot.club === 'driver' ? drive(sw.power, sw.error) : null;
     // storm courses gust from shot to shot, and thick rough scatters a shot (only drawn where they apply, so other
     // courses' runs are unchanged)
     const shot = {
       ...b.shot,
       angle: b.shot.angle + (gauss() * 3.5 * Math.PI) / 180,
       ...sw,
+      ...(pured ? { power: pured.power, ...(pured.nuked ? { boost: (b.shot.boost ?? 1) * NUKE } : {}) } : {}),
       error: sw.error + (h.turf ? lieScatter(h, pos, b.shot.club, rng.next()) : 0),
       wind: today.gust ? gusted(today, rng.next()).accel : today.accel,
       // real flight: now and then the rough gives a flier
@@ -493,6 +496,15 @@ if (mode === 'all' || mode === 'basic') {
     ok(hit('wedge', 1, { type: 'flop' }).run <= 4 && hit('wedge', 1, { type: 'flop' }).peak > hit('wedge', 1).peak, 'real flight: a flop goes higher and stops');
     const rough = hit('shortiron', 0.9, {}, { ...lab, regions: [{ poly: rect(-2, -2, 2, 2), surface: 'rough' }] });
     ok(rough.run > hit('shortiron', 0.9).run + 5, 'real flight: out of the rough it runs more, with less spin');
+    // chips check up, backspin holds them, and one at a putt's pace drops (Dec 23)
+    const chip = [0, 1].map((spin) => hit('chip', 0.35, { spin }).run * SCALE_FT);
+    ok(chip[0] > 4 && chip[0] < 20 && chip[1] < 10 && chip[1] < chip[0], `real flight: a 30 ft chip runs a little, less with backspin (${chip.map((x) => x.toFixed(0)).join(', ')} ft)`);
+    const wedges = [18, 27, 41, 68].map((d) => hit('wedge', (d - CLUBS.wedge.carry[0]) / (CLUBS.wedge.carry[1] - CLUBS.wedge.carry[0]), { spin: 1 }).run * SCALE_FT);
+    ok(wedges.every((x) => x < 4), `real flight: a short wedge with full backspin stops where it lands (${wedges.map((x) => x.toFixed(0)).join(', ')} ft)`);
+    // the nuke: only out of the red, only pure, and always the same distance
+    const pure = [0.98, 1, 1.03].map((p) => drive(p, 0));
+    const red = [1.04, 1.07, 1.1].map((p) => drive(p, 0));
+    ok(pure.every((x) => !x.nuked && x.power <= 1) && red.every((x) => x.nuked && x.power === 1) && !drive(1.08, 0.1).nuked, 'real flight: a pure driver goes to its marker, and only a pure one swung into the red is nuked');
     const week = courseFor('2026-12-27').holes.every((h) => h.flight === 'real');
     ok(week && courseFor('2026-12-20').holes.every((h) => h.flight === 'classic') && classics('2027-01-10').filter((c) => c.opens < FLIGHT_FROM).every((c) => c.holes.every((h) => h.flight === 'classic')), 'real flight starts the week of Dec 27; the week of Dec 20 and the classics keep the old flight');
     ok(dailyHoles('2026-12-26').holes.every((x) => x.hole.flight === 'classic') && dailyHoles(FLIGHT_FROM).holes.every((x) => x.hole.flight === 'real' && !x.hole.greenSpin), "the Daily Shot takes on the course's rules the same day");
