@@ -28,7 +28,7 @@ const LIP = { x: 25, y: 284 };
 const CHASM = { x: -14, y0: 118, y1: 191 };
 // a cliff's edge, wandering in and out: the ground falls to the lake bed within 14 ft of it
 const brink = (pts: V2[], width: number) => ({ kind: 'embankment' as const, pts, h: pts.map(() => LAKE - 8), width, edge: 14, wobble: 5 });
-const traps = [greenside(GREEN, -4, 210, 18, 6, 2, 4.4, 0), greenside(GREEN, -8, 270, 15, 5.5, 5, 4, 0), greenside(GREEN, -36, 250, 7, 9, 3, 4, 0)];
+const traps = [greenside(GREEN, 4, 210, 13, 6, 2, 4.4, 0), greenside(GREEN, -14, 268, 11, 6, 5, 4, 0), greenside(GREEN, -36, 250, 7, 9, 3, 4, 0)];
 
 export const theledge: Hole = {
   id: 'theledge',
