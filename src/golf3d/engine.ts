@@ -15,13 +15,14 @@ import { bagFor, carryOf, CLUB_SWING, CLUBS, drinksOn, ironIn, isIron, SCALE, ty
 import { MAGNET_FT } from '../powerups';
 import { pour } from './drinks';
 import { Golfer, HANK_SPEC, reactionFor, type GolferSpec, type Reaction } from './golfer';
-import { BALL_R, dropPoint, escapeLoft, G, launch, lieFactor, lieScatter, simulate, TOUR_GREEN, type Frame, type Result } from './physics';
+import { FLIGHT_FROM, isFlier, rpmOf, TYPES, typesFor } from './flight';
+import { BALL_R, dropPoint, escapeLoft, G, launch, lieFactor, lieScatter, planFlight, simulate, TOUR_GREEN, type Frame, type Result } from './physics';
 import * as stands from './stands';
 import * as props from './props';
 import { buildWorld, w3, type World } from './scene';
 import { gradAt, heightAt, inPoly, surfaceAt, wetIn } from './terrain';
 import { accuracyError, fromMeter, goldHalf, meterPos, OVERSWING, PURE, powerSpeed, returnSpeed, stretched, stretchRate, type MeterStyle } from './swing';
-import type { Hole, Shot, V2 } from './types';
+import type { Hole, Shot, ShotType, Surface, V2 } from './types';
 import { KITS, nightFor, type Kit } from './kits';
 import { gallery } from './looks/chicago';
 
@@ -79,8 +80,10 @@ export type Drill = {
 // never covers it). The tag says whose it is.
 export type Mark = { kind: 'arc' | 'ring'; center: V2; r: number; aim?: number; label: string; sub: string };
 // One counted stroke: the club, the power and the swing's error off the meter, where it was hit from and where it came to
-// rest (hole feet, rounded), the lie it was hit from, and whether it cost a penalty (x) or went in (i)
-export type ShotLog = { c: ClubId; p: number; e: number; f: [number, number]; t: [number, number]; l: string; x: 0 | 1; i: 0 | 1 };
+// rest (hole feet, rounded), the lie it was hit from, and whether it cost a penalty (x) or went in (i).
+// Real flight (from Dec 27) adds, on full shots: s the spin asked for (-1 topspin .. 1 backspin), y the shot type if not
+// stock, j a flier out of the rough, r how far it ran after landing (ft as shown; under 0 it zipped back)
+export type ShotLog = { c: ClubId; p: number; e: number; f: [number, number]; t: [number, number]; l: string; x: 0 | 1; i: 0 | 1; s?: number; y?: ShotType; j?: 1; r?: number };
 export type HoleResult = { strokes: number; feats: string[]; spot: V2 | null }; // spot: where the tee shot came to rest
 // A member who played today, standing where their tee shot finished on each hole.
 // id: their player id, to send them a kudos or a chirp (a made-up member in the Committee's rehearsal has none)
@@ -225,6 +228,16 @@ function targetMarker() {
 
 // When the ball has as good as stopped: the first moment after which it moves less than half a foot.
 // A holed or lost ball plays out in full.
+// how far a shot ran on after it landed, in ft as shown, along the way it was going (under 0: it came back)
+const runOf = (r: Result, from: V2) => {
+  if (!r.data) return 0;
+  const { land } = r.data;
+  const d = Math.hypot(land.x - from.x, land.y - from.y) || 1;
+  const end = r.penalty ? (r.frames[r.frames.length - 1] ?? r.end) : r.end;
+  return (((end.x - land.x) * (land.x - from.x) + (end.y - land.y) * (land.y - from.y)) / d) * SCALE;
+};
+const GROUND: Record<Surface, string> = { green: 'Green', fairway: 'Fairway', fringe: 'Fringe', rough: 'Rough', path: 'Path', stone: 'Stone', wood: 'Boards', sand: 'Sand', rock: 'Rock', cinder: 'Cinders' };
+
 function settleTime(r: Result) {
   const f = r.frames;
   if (r.holed || r.penalty || f.length < 2) return r.duration;
@@ -297,6 +310,7 @@ export class Course3D {
   private meter = { phase: 'power' as 'power' | 'accuracy', p: 0, d: 0, x: 0, speed: 0, half: 0 };
   private wind: Conditions | null = null; // the wind for this shot
   private dayWind: Conditions | null = null; // the day's wind on this hole (a gusting day swings either side of it)
+  private type: ShotType = 'stock'; // stock, punch or flop (real flight only)
   private spin = 0; // -1 topspin .. 1 backspin, from where you strike the ball
   private shape = 0; // -1 draw .. 1 fade
   private strokes = 0;
@@ -321,6 +335,8 @@ export class Course3D {
     clock: number;
     settle: number;
     slow: { from: number; to: number } | null;
+    flier?: boolean; // it jumped out of the rough
+    marked?: boolean; // its pitch mark is on the green
   } | null = null;
   private practice = false; // warm-up swings on the first tee: they don't count
   private fly: { curve: THREE.CatmullRomCurve3; t: number; dur: number; pin: THREE.Vector3 | null } | null = null;
@@ -748,6 +764,8 @@ export class Course3D {
     if (this.lab.pin != null && hole.pins?.[this.lab.pin]) this.wind = { ...this.wind, pin: hole.pins[this.lab.pin] };
     this.dayWind = this.wind;
     hole = withPin(hole, this.wind);
+    // real ball flight (flight.ts): a course says for itself; every other game plays it from Dec 27
+    if (!hole.flight) hole = { ...hole, flight: todayInGameTz() >= FLIGHT_FROM ? 'real' : 'classic' };
     this.hole = hole;
     this.number = number;
     this.world = buildWorld(hole, number);
@@ -1134,7 +1152,8 @@ export class Course3D {
         <small class="t">Top</small><small class="l">Draw</small>
         <div class="g3-ball" data-ball role="slider" aria-label="Strike point: spin and shape" tabindex="0"><i data-dot></i></div>
         <small class="r">Fade</small><small class="b">Back</small>
-        <b data-strike-label>Stock</b>
+        <b data-strike-label>${this.real ? 'Center' : 'Stock'}</b>
+        ${this.real ? '<button class="g3-type" data-type aria-label="Shot type">Stock</button>' : ''}
       </div>
       <div class="g3-wind" data-wind><i data-wind-arrow aria-hidden="true">↑</i><b data-wind-speed></b></div>
       <div class="g3-swing" data-swing hidden>
@@ -1155,6 +1174,8 @@ export class Course3D {
       <div class="g3-intro" data-intro aria-live="polite"></div>
       <div class="g3-hint" data-hint></div>
       <div class="g3-read" data-read hidden></div>
+      <div class="g3-read g3-land" data-land hidden></div>
+      <div class="g3-shotdata" data-shotdata aria-live="polite" hidden></div>
       <div class="g3-cart" data-cart hidden></div>
       <div class="g3-bottom">
         <div class="g3-club${this.bag.length > 6 ? " seven" : ""}" role="group" aria-label="Club">
@@ -1253,6 +1274,9 @@ export class Course3D {
     q('[data-wind-arrow]').hidden = !w.mph;
     q('[data-wind]').hidden = !!this.hole.putterOnly;
     this.bindStrike(q('[data-ball]'));
+    const type = q('[data-type]');
+    if (type) type.onclick = () => this.nextType();
+    this.landKey = this.planKey = '';
     this.showDrink();
   }
 
@@ -1293,8 +1317,77 @@ export class Course3D {
     const label = this.overlay.querySelector('[data-strike-label]');
     if (label) {
       const parts = [this.spin > 0 ? 'Backspin' : this.spin < 0 ? 'Topspin' : '', this.shape < 0 ? 'Draw' : this.shape > 0 ? 'Fade' : ''].filter(Boolean);
-      label.textContent = parts.join(' · ') || 'Stock';
+      label.textContent = parts.join(' · ') || (this.real ? 'Center' : 'Stock');
     }
+  }
+
+  // real ball flight on this hole (flight.ts)
+  private get real() {
+    return this.hole?.flight === 'real';
+  }
+
+  // Stock, punch (low, under the wind, runs) or flop (high and soft, a narrower gold). The plan is worked out again.
+  private setType(t: ShotType) {
+    this.type = this.real && typesFor(this.club).includes(t) ? t : 'stock';
+    const b = this.overlay.querySelector('[data-type]') as HTMLElement | null;
+    if (!b) return;
+    b.textContent = TYPES[this.type].name;
+    b.hidden = typesFor(this.club).length < 2;
+    b.classList.toggle('on', this.type !== 'stock');
+  }
+  private nextType() {
+    if (this.mode !== 'aim' || !this.real || this.club === 'putter') return;
+    const all = typesFor(this.club);
+    if (all.length < 2) return;
+    this.setType(all[(all.indexOf(this.type) + 1) % all.length]);
+    this.power = this.planFor(this.club);
+    sfx('tick');
+  }
+
+  // What the planned shot will do when it lands: your lie, the ground it's going to, and how the ball takes it. No wind
+  // and no slopes in it: those are yours to judge.
+  private landKey = '';
+  private readLanding(plan: Shot, at: V2) {
+    const el = this.overlay.querySelector('[data-land]') as HTMLElement | null;
+    if (!el) return;
+    const lie = surfaceAt(this.hole, this.pos);
+    const wet = !!wetIn(this.hole, at);
+    const surf = surfaceAt(this.hole, at);
+    const key = [this.club, this.type, plan.power.toFixed(2), this.spin.toFixed(1), plan.boost, plan.cleanLie, lie, surf, wet, this.hole.id].join();
+    if (key === this.landKey) return;
+    this.landKey = key;
+    const box = (r: number) => [{ x: -r, y: -r }, { x: r, y: -r }, { x: r, y: r }, { x: -r, y: r }];
+    const flat: Hole = { ...this.hole, terrain: [], water: [], movers: [], pushes: [], walls: [], posts: [], roofs: [], ceilings: [], portals: [], zones: [], stuck: undefined, lift: undefined, base: surf, regions: [{ poly: box(2), surface: lie }], cup: { x: 0, y: 5000 }, border: box(9000) };
+    const r = simulate(flat, { x: 0, y: 0 }, { ...plan, angle: 0, shape: 0, wind: undefined }, false);
+    const run = r.data ? (r.end.y - r.data.land.y) * SCALE : 0;
+    const act = wet ? 'Wet' : surf === 'sand' ? 'Plugs' : run < -3 ? 'Zips back' : run < 6 ? 'Stops' : run < 22 ? 'Checks up' : run < 55 ? 'Releases' : 'Runs out';
+    const firm = this.hole.greenFirm ?? 0;
+    const ground = wet ? 'Water' : surf === 'green' ? `${firm < 0.2 ? 'Soft' : firm < 0.38 ? 'Medium' : 'Firm'} green` : GROUND[surf];
+    const lies = lie === 'rough' && !plan.cleanLie ? '<span>Rough: <b>less spin</b></span>' : lie === 'sand' && !plan.cleanLie ? '<span>Sand: <b>less spin</b></span>' : '';
+    el.innerHTML = `${lies}<span>${ground}</span><span><b>${act}</b></span>`;
+  }
+
+  // After a full shot: how far it carried, how high, its spin, and what it did on the ground
+  private shotDataTimer = 0;
+  private showShotData(r: Result, from: V2, flier: boolean) {
+    const el = this.overlay.querySelector('[data-shotdata]') as HTMLElement | null;
+    if (!el || !r.data) return;
+    const { land, peak, spin } = r.data;
+    const run = runOf(r, from);
+    const ground = r.penalty || r.holed ? '' : run <= -2 ? `zipped back ${Math.round(-run)} ft` : run < 4 ? 'stopped dead' : `ran ${Math.round(run)} ft`;
+    el.innerHTML = [flier ? '<b>Flier!</b>' : '', `<b>${yd(Math.hypot(land.x - from.x, land.y - from.y))}</b> carry`, `<b>${Math.round(peak * SCALE)} ft</b> high`, `<b>${(Math.round(rpmOf(spin) / 100) * 100).toLocaleString('en-US')}</b> rpm`, ground && `<b>${ground}</b>`].filter(Boolean).map((x) => `<span>${x}</span>`).join('');
+    el.hidden = false;
+    window.clearTimeout(this.shotDataTimer);
+    this.shotDataTimer = window.setTimeout(() => (el.hidden = true), 6000);
+  }
+
+  // a pitch mark where a ball came down on the green
+  private pitchMark(at: V2) {
+    if (!this.world) return;
+    const m = new THREE.Mesh(new THREE.CircleGeometry(0.34, 14), new THREE.MeshBasicMaterial({ color: '#24401f', transparent: true, opacity: 0.55, depthWrite: false }));
+    m.rotation.x = -Math.PI / 2;
+    m.position.copy(w3(at.x, at.y, heightAt(this.hole, at.x, at.y) + 0.07));
+    this.world.root.add(m);
   }
 
   private setView(v: 'play' | 'target') {
@@ -1308,6 +1401,7 @@ export class Course3D {
 
   private setClub(c: ClubId) {
     this.club = c;
+    this.setType(this.type);
     this.power = c === 'putter' ? 0 : this.planFor(c);
     this.golfer.holdClub(c);
     if (c === 'putter' && this.hole.tour) this.readGreen();
@@ -1335,14 +1429,14 @@ export class Course3D {
   // Worked out once per club and height (to the nearest 2 ft) and kept.
   private stops = new Map<string, number[]>();
   private stopTable(c: ClubId, rise = 0) {
-    const key = `${this.hole.id}:${c}:${rise}`;
+    const key = `${this.hole.id}:${c}:${rise}:${this.type}`;
     let t = this.stops.get(key);
     if (t) return t;
     // level ground where you stand, then a step up or down to the green's height a few feet out
     const terrain: Hole['terrain'] = rise ? [{ kind: 'box', x0: -2000, y0: 8, x1: 2000, y1: 9000, h: rise, edge: 6, op: 'set' }] : [];
     const flat: Hole = { ...this.hole, terrain, water: [], movers: [], pushes: [], walls: [], posts: [], regions: [], roofs: [], ceilings: [], portals: [], base: 'green', greenFirm: this.hole.greenFirm, cup: { x: 0, y: 5000 }, bounds: { x0: -100, y0: -50, x1: 100, y1: 9000 }, border: [{ x: -100, y: -50 }, { x: 100, y: -50 }, { x: 100, y: 9000 }, { x: -100, y: 9000 }] };
     t = [];
-    for (let i = 0; i <= 20; i++) t.push(simulate(flat, { x: 0, y: 0 }, { angle: 0, power: i / 20, club: c, error: 0, clock: 0 }, false).end.y);
+    for (let i = 0; i <= 20; i++) t.push(simulate(flat, { x: 0, y: 0 }, { angle: 0, power: i / 20, club: c, type: this.type, error: 0, clock: 0 }, false).end.y);
     // never shorter than the last: a plan that goes up with the power
     for (let i = 1; i < t.length; i++) t[i] = Math.max(t[i], t[i - 1] + 0.01);
     this.stops.set(key, t);
@@ -1707,7 +1801,7 @@ export class Course3D {
         : first
         ? this.starter ? `Hank: ${this.starter}` : 'Drag to aim. Tap to swing.'
         : tip
-          ? 'Drag the dot on the ball for spin, or to bend the shot. Mind the wind.'
+          ? this.real ? 'Drag the dot on the ball for spin. Tap Stock for a punch or a flop.' : 'Drag the dot on the ball for spin, or to bend the shot. Mind the wind.'
           : '',
     );
     this.golfer.setPose('address');
@@ -1807,6 +1901,7 @@ export class Course3D {
         e.key === 'x' ? 0 : this.spin + (e.key === 's' ? 0.5 : e.key === 'w' ? -0.5 : 0),
         e.key === 'x' ? 0 : this.shape + (e.key === 'd' ? 0.5 : e.key === 'a' ? -0.5 : 0),
       );
+    else if (e.key === 'p') this.nextType();
     else if (e.key === 'c') this.overlay.querySelector<HTMLButtonElement>(`[data-club="${bag[(idx + 1) % bag.length]}"]:not(:disabled)`)?.click();
     else if (e.key === ' ' && this.club !== 'putter') this.startSwing();
     else if (e.key === ' ' && this.power > 0.03) this.putt();
@@ -1950,7 +2045,7 @@ export class Course3D {
       if (this.mods.powerCap && this.club !== 'putter') m.p = Math.min(m.p, this.mods.powerCap);
       m.phase = 'accuracy';
       const fire = (drink?.boost ?? 1) > 1;
-      m.half = goldHalf(this.club, m.p, drink?.sweet ?? 1, this.style(), fire);
+      m.half = goldHalf(this.club, m.p, (drink?.sweet ?? 1) * TYPES[this.type].sweet, this.style(), fire);
       m.speed = returnSpeed(this.club, m.p, Math.min(1, drink?.needle ?? 1), this.style(), fire);
       const box = this.overlay.querySelector('[data-swing]') as HTMLElement;
       box.classList.add('accuracy');
@@ -2002,15 +2097,18 @@ export class Course3D {
     this.lastShot = { pos: { ...this.pos }, strokes: this.strokes };
     const fx = full ? this.fx() : null;
     if (!fx?.clean) error += lieScatter(this.hole, this.pos, club, Math.random());
-    const shot: Shot = { angle: this.aim, power, club, error, clock: this.clock, boost: full ? this.boost() * (this.bombSwing ? BOMB : 1) : 1, spin: full ? this.spin : 0, shape: full ? this.shape : 0, wind: this.wind && fx && fx.wind !== 1 ? { x: this.wind.accel.x * fx.wind, y: this.wind.accel.y * fx.wind } : this.wind?.accel, cleanLie: !!fx?.clean };
+    const flier = full && this.real && !fx?.clean && !this.scripted && isFlier(surfaceAt(this.hole, this.pos), club, power, Math.random());
+    const type = full ? this.type : 'stock';
+    const shot: Shot = { type, flier, angle: this.aim, power, club, error, clock: this.clock, boost: full ? this.boost() * (this.bombSwing ? BOMB : 1) : 1, spin: full ? this.spin : 0, shape: full ? this.shape : 0, wind: this.wind && fx && fx.wind !== 1 ? { x: this.wind.accel.x * fx.wind, y: this.wind.accel.y * fx.wind } : this.wind?.accel, cleanLie: !!fx?.clean };
     let r = this.scripted ?? simulate(this.hole, this.pos, shot);
     if (this.drill?.catch && !this.scripted) r = this.drill.catch(r);
     this.scripted = null;
     this.lastPlayed = { club, power, aim: this.aim, from: { ...this.pos }, r };
     if (!this.practice && !this.drill)
-      this.onShotLog?.({ c: club, p: Math.round(power * 100) / 100, e: Math.round(swingError * 100) / 100, f: [Math.round(this.pos.x), Math.round(this.pos.y)], t: [Math.round(r.end.x), Math.round(r.end.y)], l: surfaceAt(this.hole, this.pos), x: r.penalty ? 1 : 0, i: r.holed ? 1 : 0 });
+      this.onShotLog?.({ c: club, p: Math.round(power * 100) / 100, e: Math.round(swingError * 100) / 100, f: [Math.round(this.pos.x), Math.round(this.pos.y)], t: [Math.round(r.end.x), Math.round(r.end.y)], l: surfaceAt(this.hole, this.pos), x: r.penalty ? 1 : 0, i: r.holed ? 1 : 0, ...(r.data ? { s: Math.round(shot.spin! * 10) / 10, ...(type !== 'stock' ? { y: type } : {}), ...(flier ? { j: 1 as const } : {}), r: Math.round(runOf(r, this.pos)) } : {}) });
     // every shot starts from a stock strike
     this.setStrike(0, 0);
+    this.setType('stock');
     const practice = this.practice;
     if (this.drill) {
       const el = this.overlay.querySelector('[data-shots]');
@@ -2045,7 +2143,7 @@ export class Course3D {
       const at = r.holed ? r.duration : near.t;
       if (r.holed || gap < 2.5) slow = { from: Math.max(0.1, at - 1.6), to: at + 0.3 };
     }
-    this.shot = { r, t: 0, from: { ...this.pos }, club, next: 0, practice, clock: shot.clock, settle: settleTime(r), slow };
+    this.shot = { r, t: 0, from: { ...this.pos }, club, next: 0, practice, clock: shot.clock, settle: settleTime(r), slow, flier };
     this.trailPts = [];
     this.power = 0;
     const trail = this.trail.material as THREE.LineBasicMaterial;
@@ -2083,6 +2181,10 @@ export class Course3D {
       else if (k === 'land') {
         sfx('bounce');
         this.puff(this.ball.position);
+        if (s.r.data?.surf === 'green' && !s.marked) {
+          s.marked = true;
+          this.pitchMark(s.r.data.land);
+        }
       } else if (k === 'sand') {
         sfx('thump');
         this.puff(this.ball.position, '#e9dcb2');
@@ -2127,7 +2229,9 @@ export class Course3D {
     this.ballSink = 0;
     const mv = this.ball.position.clone().sub(prev);
     mv.y = 0;
-    if (mv.lengthSq() > 1e-4) this.follow.lerp(mv.normalize(), Math.min(1, dt * 2.5)).normalize();
+    // a ball zipping back toward you doesn't swing the camera round with it
+    const back = !!s.r.data && mv.dot(this.follow) < 0 && mv.length() < 12 * dt;
+    if (mv.lengthSq() > 1e-4 && !back) this.follow.lerp(mv.normalize(), Math.min(1, dt * 2.5)).normalize();
     const dist = Math.hypot(b.x - a.x, b.y - a.y) * (dt / Math.max(1e-3, b.t - a.t));
     this.ball.rotateOnWorldAxis(new THREE.Vector3(this.follow.z, 0, -this.follow.x).normalize(), -dist / BALL_R);
     this.trailPts.push(this.ball.position.clone());
@@ -2210,6 +2314,7 @@ export class Course3D {
     const tk = this.overlay.querySelector('[data-ticker]') as HTMLElement | null;
     if (tk) tk.hidden = true;
     const r = s.r;
+    this.showShotData(r, s.from, !!s.flier);
     if (s.practice) {
       // tell them how it went, then put the ball back on the tee
       const last = r.frames[r.frames.length - 1];
@@ -3098,6 +3203,8 @@ export class Course3D {
     if (el) el.hidden = true;
   }
 
+  private planKey = '';
+  private planPath: { x: number; y: number; z: number }[] = [];
   private guide() {
     const m = new THREE.Matrix4();
     let n = 0;
@@ -3105,6 +3212,8 @@ export class Course3D {
     const read = this.overlay.querySelector('[data-read]') as HTMLElement | null;
     if (read) read.hidden = !(this.read && this.mode === 'aim' && this.club === 'putter');
     this.ring.visible = false;
+    const land = this.overlay.querySelector('[data-land]') as HTMLElement | null;
+    if (land) land.hidden = !(this.real && this.mode === 'aim' && this.club !== 'putter');
     if (show) {
       const dx = Math.sin(this.aim);
       const dy = Math.cos(this.aim);
@@ -3126,13 +3235,29 @@ export class Course3D {
         // the flight arc and a landing ring sized to the club's spread
         // the ring shows where the plan carries: on tour courses that's the real plan, however short
         const power = this.hole.tour ? this.power : Math.max(this.power, 0.6);
-        const plan = { angle: this.aim, power, club: this.club, error: 0, clock: 0, boost: this.boost(), spin: this.spin, shape: this.shape, cleanLie: !!this.fx()?.clean };
+        const plan: Shot = { type: this.type, angle: this.aim, power, club: this.club, error: 0, clock: 0, boost: this.boost(), spin: this.spin, shape: this.shape, cleanLie: !!this.fx()?.clean };
         // out of a bunker the arc shows the opened face the shot will really use
-        const v = launch({ ...plan, loft: escapeLoft(this.hole, this.pos, plan), boost: plan.boost * lieFactor(this.hole, this.pos, this.club) });
+        const v = launch({ ...plan, loft: escapeLoft(this.hole, this.pos, plan), boost: (plan.boost ?? 1) * lieFactor(this.hole, this.pos, this.club) });
         const z0 = heightAt(this.hole, this.pos.x, this.pos.y);
         let landed: V2 | null = null;
         const T = (2 * v.vz) / G + 1;
-        for (let i = 1; i < 200 && n < 80; i++) {
+        if (this.real) {
+          // the plan as it would really fly in still air
+          const key = [plan.type, plan.angle.toFixed(4), power.toFixed(3), plan.club, plan.boost, plan.spin, plan.shape, plan.cleanLie, this.pos.x, this.pos.y].join();
+          if (key !== this.planKey) {
+            this.planKey = key;
+            this.planPath = planFlight(this.hole, this.pos, plan);
+          }
+          const path = this.planPath;
+          const every = Math.max(1, Math.ceil(path.length / 48));
+          for (let i = every - 1; i < path.length - 1 && n < 80; i += every) {
+            m.setPosition(w3(path[i].x, path[i].y, path[i].z + BALL_R));
+            this.dots.setMatrixAt(n++, m);
+          }
+          landed = path[path.length - 1] ?? null;
+          if (landed) this.readLanding(plan, landed);
+        }
+        for (let i = 1; !this.real && i < 200 && n < 80; i++) {
           const t = (i / 200) * T;
           const x = this.pos.x + v.vx * t + 0.5 * v.ax * t * t;
           const y = this.pos.y + v.vy * t + 0.5 * v.ay * t * t;

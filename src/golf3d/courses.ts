@@ -78,6 +78,7 @@ import { theloop } from './holes/lab/theloop';
 import type { Hole, V2 } from './types';
 import { applyTweak, type Tweaks } from './tweaks';
 import { isWeek, nextShown, nextStart } from '../day';
+import { FLIGHT_FROM } from './flight';
 
 // previewHoles: before it opens, members can practise this many of its holes (all of them if unset); the admin can
 // play them all. whatsNew: up to five short lines, shown in the card on the first tee when its practice starts (Nov 24).
@@ -119,7 +120,14 @@ const par = (holes: Hole[]) => holes.reduce((a, h) => a + h.par, 0);
 // Every course swings the club's way (Dec 1, Robbie: the Powder Bowl's long and short irons and its slower, redrawn
 // meter on every course, old and new, and on every course built from now on). A hole that sets its own keeps it.
 function withClubSwing(c: Course): Course {
-  const holes = c.holes.map((h) => ({ ...CLUB_SWING, ...h }));
+  // real ball flight (flight.ts) on every course from the week of Dec 27, 2026 and the Hole Lab. The ones before it keep
+  // the flight they were played with, so their course records stand
+  const flight = c.opens >= FLIGHT_FROM ? ('real' as const) : ('classic' as const);
+  return withHoles(c, (h) => ({ ...CLUB_SWING, flight, ...h }));
+}
+// a course with every hole changed, its playoff hole with them
+function withHoles(c: Course, fn: (h: Hole) => Hole): Course {
+  const holes = c.holes.map(fn);
   const at = c.playoff ? c.holes.indexOf(c.playoff.hole) : -1;
   return { ...c, holes, ...(c.playoff && at >= 0 ? { playoff: { ...c.playoff, hole: holes[at] } } : {}) };
 }
@@ -305,11 +313,11 @@ const COURSES: Course[] = ([
     // old steamer on the lake, jet boats on the river, and a cellar door to find.
     opens: '2026-12-27',
     whatsNew: [
-      'Seven holes on a New Zealand lake at midsummer.',
-      "The nor'wester: 11 to 17 mph down the lake, gusting.",
-      'Off the grass is golden tussock. It costs.',
-      'The Shotover and the Bungy bite. The Ledge is a breather.',
-      'The vineyard has a cellar door. Look for it.',
+      'Real ball flight: backspin holds and zips back, topspin runs.',
+      'Wind moves a long shot more than a wedge.',
+      'New: tap Stock for a punch (low) or a flop (high, soft).',
+      'Rough takes your spin off. Now and then it jumps.',
+      "The nor'wester: 11 to 17 mph, gusting. Look for the cellar door.",
     ],
     name: 'The Southern Lakes',
     tagline: 'Seven holes on a New Zealand lake at midsummer: the old steamer, a braided river, the vineyards, a gold-rush gorge and a bungy bridge to the New Year fireworks.',
@@ -379,6 +387,14 @@ const tweakCourse = (c: Course): Course => {
   return { ...c, holes, ...(c.playoff && at >= 0 ? { playoff: { ...c.playoff, hole: holes[at] } } : {}) };
 };
 let live: Course[] | null = null;
+// an older course brought back for a week from Dec 27 plays that week with real flight, like every other week's
+const reals = new WeakMap<Course, Course>();
+const inFlight = (c: Course, period: string): Course => {
+  if (period < FLIGHT_FROM || !c.holes.some((h) => h.flight !== 'real')) return c;
+  let r = reals.get(c);
+  if (!r) reals.set(c, (r = withHoles(c, (h) => ({ ...h, flight: 'real' }))));
+  return r;
+};
 const all = () => (live ??= COURSES.map(tweakCourse));
 // a course as built, without the dials (the Committee Room shows both)
 export const asBuilt = (id: string) => COURSES.find((c) => c.id === id);
@@ -401,7 +417,7 @@ export function courseFor(period: string, own = true): Course {
     .filter((k) => (own ? k <= period : k < period) && playable().some((c) => c.id === schedule[k]))
     .sort()
     .pop();
-  return key && key >= cal.opens ? playable().find((c) => c.id === schedule[key])! : cal;
+  return inFlight(key && key >= cal.opens ? playable().find((c) => c.id === schedule[key])! : cal, period);
 }
 
 export const courseById = (id: string) => all().find((c) => c.id === id);

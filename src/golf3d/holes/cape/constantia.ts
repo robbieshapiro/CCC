@@ -6,7 +6,7 @@
 // The reward: a drive carried over the end of the pines leaves a wedge.
 // The bail-out: the middle of the valley, straight on. Right of the white stakes is out of bounds; right of the
 // green is the dam.
-// The secret: the Avenue. A mown avenue runs through a gap in the pines toward the green. Find it off the tee and
+// The secret: the Avenue. A sandy avenue runs through a gap in the pines toward the green. Find it off the tee and
 // you're left a flick up to the bench.
 import { band, blob, rect } from '../../terrain';
 import type { Hole, V2 } from '../../types';
@@ -43,7 +43,7 @@ export const constantia: Hole = {
   gusts: true,
   weather: 'gale',
   chipDrop: 0.7,
-  greenFirm: 0.5,
+  greenFirm: 0.46,
   yards: 420,
   blurb: 'Down into the old wine farm and round the pines to a green under the homestead. The wall on the right is out.',
   teeTip: 'Driver to the corner, short of the pines. Or over the end of them.',
@@ -65,7 +65,7 @@ export const constantia: Hole = {
     { poly: blob(0, 400, 35, 110, 1, 0.05), surface: 'fairway' },
     // round the corner and up to the bench
     { poly: band([{ x: -20, y: 500 }, { x: -80, y: 560 }, { x: -130, y: 610 }], 28), surface: 'fairway' },
-    { poly: band(AVENUE, 10), surface: 'fairway' },
+    { poly: band(AVENUE, 10), surface: 'path' },
     { poly: blob(DAM.x, DAM.y, DAM.rx + 6, DAM.ry + 6, 5, 0.08), surface: 'sand' },
     { poly: blob(GREEN.x, GREEN.y, GREEN.rx + 5, GREEN.ry + 5, 3, 0.06), surface: 'fringe' },
     { poly: blob(GREEN.x, GREEN.y, GREEN.rx, GREEN.ry, 3, 0.06), surface: 'green' },
@@ -109,7 +109,7 @@ export const constantia: Hole = {
   movers: [],
   pushes: [],
   zones: [{ id: 'avenue', poly: band(AVENUE, 10) }],
-  secret: { name: 'The Avenue', zone: 'avenue', hint: 'A mown avenue runs through a gap in the pines toward the green. Find it off the tee for a flick up to the bench.' },
+  secret: { name: 'The Avenue', zone: 'avenue', hint: 'A sandy avenue runs through a gap in the pines toward the green. Find it off the tee for a flick up to the bench.' },
   flyover: [
     { x: 0, y: -24 },
     { x: 0, y: 380 },

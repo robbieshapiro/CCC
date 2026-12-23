@@ -93,7 +93,7 @@ Run each of these and fix the holes until they pass. Paste the summary lines int
 - Fairways members can hit: landing areas at least 60 ft wide where a drive finishes (the Windy City's were 44 to 48 and were widened to 64 to 68 before it opened). Keep the rough thick so a miss still costs.
 - `npm run check-holes` (all courses) once at the end, so nothing else broke.
 
-Members have found cheap scoring on holes with big, soft greens and easy chip-ins (the Summit, the Lava Field and the Blowhole gave up eagles 37 to 47% of the time). Keep greens roomy (Robbie wants them big), and get the bite back with firmness (`greenFirm`), slope and `chipDrop: 0.7`, not by shrinking them.
+Members have found cheap scoring on holes with big, soft greens and easy chip-ins (the Summit, the Lava Field and the Blowhole gave up eagles 37 to 47% of the time). Keep greens roomy (Robbie wants them big), and get the bite back with slope, pins, firmness (`greenFirm`, never over 0.46: past that backspin stops holding) and `chipDrop: 0.7`, not by shrinking them.
 
 ## 4. Ship it
 

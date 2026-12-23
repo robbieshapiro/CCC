@@ -1,14 +1,15 @@
 import { readFileSync } from 'node:fs';
 // Headless checks for the 3D holes: determinism, slopes, secret routes, a greedy solver, and a novice sim.
 // Run: npm run check-holes
-import { bagFor, bagOf, CLUBS, ironIn, SCALE as SCALE_FT, type ClubId } from '../src/golf3d/clubs';
-import { courseById, courseFor, tourCourses } from '../src/golf3d/courses';
+import { bagFor, bagOf, carryOf, CLUBS, ironIn, SCALE as SCALE_FT, type ClubId } from '../src/golf3d/clubs';
+import { classics, courseById, courseFor, tourCourses } from '../src/golf3d/courses';
 import { MIDWAY, MIDWAY_PAR } from '../src/golf3d/midway';
 import { periodClosesAt, periodOf } from '../src/day';
+import { FLIGHT_FROM, isFlier } from '../src/golf3d/flight';
 import { conditionsFor, gusted, withPin } from '../src/golf3d/conditions';
 import { CUP_R, cupR, curbs, DROP_SPEED, dropPoint, lieScatter, simulate } from '../src/golf3d/physics';
 import { accuracyError, goldHalf, OVERSWING, powerSpeed, returnSpeed, type MeterStyle } from '../src/golf3d/swing';
-import { bake, gradAt, heightAt, inPoly, isWater, surfaceAt } from '../src/golf3d/terrain';
+import { bake, gradAt, heightAt, inPoly, isWater, rect, surfaceAt } from '../src/golf3d/terrain';
 import type { Hole, Shot, V2 } from '../src/golf3d/types';
 import { makeRng } from '../src/seed';
 import { dailyHoles, MID_FROM, SHOT_FROM, STEPS_FROM } from '../src/dailyholes';
@@ -134,7 +135,7 @@ function candidates(h: Hole, pos: V2, nav: (p: V2) => number, clock: number, ste
     // try every power (and spin) in one direction; true if one of them holes out
     const tryAt = (a: number) => {
       for (const power of club === 'putter' && h.tour ? (QUICK ? TOUR_PUTTS.filter((_, i) => i % 2 === 0) : TOUR_PUTTS) : POWERS[club])
-        for (const spin of h.greenFirm && (club === 'iron' || club === 'wedge') ? [0, 1] : [0]) {
+        for (const spin of h.greenFirm && (club === 'iron' || club === 'wedge' || (h.flight === 'real' && club !== 'chip' && club !== 'putter' && club !== 'driver')) ? [0, 1] : [0]) {
           const angle = putt ? toCup + ((a / 4) * Math.PI) / 180 : (a * Math.PI) / 180;
           const shot: Shot = { angle, power, club, error: 0, clock, spin };
           const r = simulate(h, pos, shot, false);
@@ -351,6 +352,8 @@ function novice(base: Hole, seed: string, tally?: { putts: number }) {
       ...sw,
       error: sw.error + (h.turf ? lieScatter(h, pos, b.shot.club, rng.next()) : 0),
       wind: today.gust ? gusted(today, rng.next()).accel : today.accel,
+      // real flight: now and then the rough gives a flier
+      ...(h.flight === 'real' ? { flier: isFlier(surfaceAt(h, pos), b.shot.club, sw.power, rng.next()) } : {}),
     };
     const r = simulate(h, pos, shot, false);
     log.push(`${shot.club[0]}${r.holed ? '!' : r.penalty ? 'x' : ''}`);
@@ -460,11 +463,40 @@ if (mode === 'all' || mode === 'basic') {
     const r = simulate(flat, { x: 0, y: 0 }, { angle: 0, power: 1, club, error: 0, clock: 0 });
     const land = r.frames.find((f, i) => i > 2 && f.z <= 0.01)!;
     const hi = CLUBS[club].carry[1];
-    ok(Math.abs(land.y - hi) < hi * 0.12 && r.end.y > land.y, `${club} carries ${land.y.toFixed(0)} ft (spec ${hi}) and rolls to ${r.end.y.toFixed(0)}`);
+    // (with real flight a full wedge can stop, or zip back a little)
+    ok(Math.abs(land.y - hi) < hi * 0.12 && r.end.y > land.y - (flat.flight === 'real' && club === 'wedge' ? 12 : 0), `${club} carries ${land.y.toFixed(0)} ft (spec ${hi}) and rolls to ${r.end.y.toFixed(0)}`);
   }
   const slice = simulate(flat, { x: 0, y: 0 }, { angle: 0, power: 1, club: 'driver', error: 1, clock: 0 }, false);
   const hook = simulate(flat, { x: 0, y: 0 }, { angle: 0, power: 1, club: 'driver', error: -1, clock: 0 }, false);
   ok(slice.end.x > 20 && hook.end.x < -20, `a slice goes right (${slice.end.x.toFixed(0)}), a hook left (${hook.end.x.toFixed(0)})`);
+  // real ball flight (src/golf3d/flight.ts), on a flat green as firm as the week's courses are
+  {
+    const W = 5.88; // a 14 mph wind, as conditions.ts gives it
+    const lab: Hole = { ...flat, tour: true, flight: 'real', greenFirm: 0.42, base: 'green' };
+    const hit = (club: ClubId, power: number, o: Partial<Shot> = {}, h = lab) => {
+      const r = simulate(h, { x: 0, y: 0 }, { angle: 0, power, club, error: 0, clock: 0, ...o }, false);
+      return { land: r.data!.land, run: r.end.y - r.data!.land.y, peak: r.data!.peak, x: r.end.x };
+    };
+    const full: ClubId[] = ['driver', 'wood', 'longiron', 'shortiron', 'wedge'];
+    const off = full.flatMap((c) => [0.4, 0.7, 1].map((p) => Math.abs(hit(c, p).land.y / carryOf(c, p) - 1)));
+    ok(Math.max(...off) < 0.02, `real flight: every club carries the yardage on its button (within ${(Math.max(...off) * 100).toFixed(1)}%)`);
+    const drift = full.map((c) => hit(c, 1, { wind: { x: W, y: 0 } }).land.x * SCALE_FT);
+    ok(drift.every((d, i) => i === 0 || d < drift[i - 1] + 1) && drift[4] < drift[2] * 0.65, `real flight: the shorter the club, the less a crosswind moves it (${drift.map((d) => d.toFixed(0)).join(', ')} ft in 14 mph)`);
+    const runs = ['wood', 'longiron', 'shortiron', 'wedge'].map((c) => [-1, 0, 1].map((s) => hit(c as ClubId, 0.9, { spin: s }).run * SCALE_FT));
+    ok(runs.every(([t, n, b]) => t > n + 10 && n > b + 5), `real flight: topspin runs, backspin holds, every club (${runs.map((r) => r.map((x) => x.toFixed(0)).join('/')).join(', ')} ft)`);
+    ok(runs[2][2] < 0 && runs[3][2] < 0, 'real flight: a full short iron or wedge with backspin zips back, even on a firm green');
+    const punch = hit('longiron', 0.9, { type: 'punch', wind: { x: 0, y: -W } });
+    const calm = hit('longiron', 0.9, { type: 'punch' });
+    const stock = hit('longiron', 0.9);
+    const into = hit('longiron', 0.9, { wind: { x: 0, y: -W } });
+    ok(punch.peak < into.peak * 0.6 && calm.land.y - punch.land.y < (stock.land.y - into.land.y) * 0.5, 'real flight: a punch stays low and loses less than half as much into the wind');
+    ok(hit('wedge', 1, { type: 'flop' }).run <= 4 && hit('wedge', 1, { type: 'flop' }).peak > hit('wedge', 1).peak, 'real flight: a flop goes higher and stops');
+    const rough = hit('shortiron', 0.9, {}, { ...lab, regions: [{ poly: rect(-2, -2, 2, 2), surface: 'rough' }] });
+    ok(rough.run > hit('shortiron', 0.9).run + 5, 'real flight: out of the rough it runs more, with less spin');
+    const week = courseFor('2026-12-27').holes.every((h) => h.flight === 'real');
+    ok(week && courseFor('2026-12-20').holes.every((h) => h.flight === 'classic') && classics('2027-01-10').filter((c) => c.opens < FLIGHT_FROM).every((c) => c.holes.every((h) => h.flight === 'classic')), 'real flight starts the week of Dec 27; the week of Dec 20 and the classics keep the old flight');
+    ok(dailyHoles('2026-12-26').holes.every((x) => x.hole.flight === 'classic') && dailyHoles(FLIGHT_FROM).holes.every((x) => x.hole.flight === 'real' && !x.hole.greenSpin), "the Daily Shot takes on the course's rules the same day");
+  }
   const cupHole: Hole = { ...flat, cup: { x: CUP_R * 0.8, y: 30 } };
   const fast = simulate(cupHole, { x: 0, y: 0 }, { angle: 0, power: 1, club: 'putter', error: 0, clock: 0 }, false);
   ok(fast.holed, 'a full-speed putt that crosses the cup drops');

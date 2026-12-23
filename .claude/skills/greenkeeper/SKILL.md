@@ -24,7 +24,7 @@ What to look for, and what it has meant so far (week of Nov 8, 29 cards):
 | Members' average to par | about +1, best cards around -4 | +1.7 | Tune step 3 until the robot's `with-1.5-putts` adds up to about +1 for the course |
 | Fairways hit (par 4s and 5s) | 35 to 55% | 6% | Widen landing areas; don't thin the rough |
 | Drives swung past 100% | under 20% | 42%, over half of them full misses | It's the meter, not the course: say so in the note |
-| Putts a hole | 1.5 to 1.8 | 1.3 | Smaller or firmer greens, more break. One step at a time |
+| Putts a hole | 1.5 to 1.8 | 1.3 | Smaller greens, more break (not firmer: that only kills spin). One step at a time |
 | Three-putts | 5 to 12% | 4% | As above |
 | Holes at double or worse | under 10% | 14% | Find the cause: penalties, a stuck spot, sand faces |
 | A hole more than 0.5 over the others | none | The Quarry +0.79 | Look at where its tee shots and penalties finish |
@@ -72,7 +72,8 @@ It takes about a minute a round a hole, so run it in the background and one cour
 
 Tune only next week's course, in its hole files, toward a member average near +1:
 - too hard off the tee: wider fairway blobs (and the rough ring round them), a shorter carry, a kinder landing area;
-- too easy on the greens: `greenFirm` up a step, a smaller green, a pin nearer trouble;
+- too easy on the greens: more tilt, a smaller green, a pin nearer trouble. Firm greens come last, and `greenFirm` stays at or under 0.46: firming every week is what stopped spin working by December. Firmness doesn't touch putting, so never raise it because members putt well;
+- read the spin first (shots from Dec 27 on): `s` is the spin asked for (-1 to 1), `y` the shot type, `j` a flier, `r` how far it ran after landing in ft (under 0: zipped back). If approaches with `s` over 0.5 still run more than 25 ft on average, soften the greens a step;
 - a blow-up spot: move the hazard or flatten the face; don't leave a place a clean swing can't escape.
 
 Small steps: no more than three kinds of change in a week, so next Thursday's data can tell you which one worked. Leave the swing meter, the clubs and the physics alone; if the data points there, say so in the note and stop.

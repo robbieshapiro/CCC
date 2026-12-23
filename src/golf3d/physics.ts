@@ -1,5 +1,6 @@
 // Ball physics on a real heightfield: slopes pull, crests launch, chips fly. Fixed step, deterministic.
 import { CLUBS, carryOf, isIron } from './clubs';
+import { airStep, BITE, FLIER, lieSpin, realLaunch, windSpeed, type Air } from './flight';
 import { gradAt, heightAt, inPoly, isWater, surfaceAt } from './terrain';
 import type { Hole, Post, Shot, Surface, V2, Wall } from './types';
 import { along, catchAt, chairsUp, liftLength, releaseOf, seatZ } from './lift';
@@ -43,6 +44,9 @@ export type Result = {
   frames: Frame[];
   sounds: Sound[];
   duration: number;
+  // real flight: what the ball did, for the readout and the shot log. land: where it first came down; peak: ft over the
+  // ground it was hit from; spin: off the face (surface speed, see rpmOf)
+  data?: { land: V2; surf: Surface; peak: number; spin: number };
 };
 
 // Where a ball that found the lava, the sea or out of bounds is dropped on tour courses: beside the spot where it last
@@ -211,13 +215,76 @@ function offRoof(h: Hole, roof: { poly: V2[] }, p: V2, clock: number): V2 | null
   return null;
 }
 
+// How a surface takes a landing ball on this hole: a green by its firmness, thick rough and soft fairways by the
+// course's own turf, and rain softens everything
+const SKID = 0.5; // a ball skidding along the ground is gripped about half as hard as one coming down on it
+const turfs = new WeakMap<Hole, Partial<Record<Surface, { mu: number; up: number; keep: number }>>>();
+export function turfOf(h: Hole, s: Surface) {
+  let own = turfs.get(h);
+  if (!own) turfs.set(h, (own = {}));
+  const hit = own[s];
+  if (hit) return hit;
+  const t = { ...BITE[s] };
+  if (s === 'green') {
+    const f = Math.max(0, Math.min(1.2, (h.greenFirm ?? 0) / 0.5));
+    t.up += 0.12 * f;
+    t.keep += 0.2 * f;
+    t.mu -= 0.1 * f;
+  } else if (s === 'rough' && h.turf) t.keep *= h.turf.roughKeep / 0.58;
+  else if (s === 'fairway' && h.turf?.fairwayKeep != null) t.keep *= h.turf.fairwayKeep / 0.9;
+  if (h.wet) {
+    t.keep *= 0.92;
+    t.up *= 0.85;
+  }
+  return (own[s] = t);
+}
+
+// A real-flight shot's launch from where it lies: the lie's distance, its spin, and a flier if it jumped
+function realOf(h: Hole, from: V2, shot: Shot) {
+  const s = surfaceAt(h, from);
+  const clean = !!shot.cleanLie;
+  const flier = !!shot.flier && !clean;
+  return realLaunch(
+    { ...shot, loft: shot.loft ?? escapeLoft(h, from, shot), boost: (shot.boost ?? 1) * (clean ? 1 : lieFactor(h, from, shot.club)) * (flier ? FLIER.boost : 1) },
+    (clean ? 1 : lieSpin(s, !!h.wet)) * (flier ? FLIER.spin : 1),
+  );
+}
+
+// The plan's flight in still air, for the aim guide: every few steps from the ball until it meets the ground
+export function planFlight(h: Hole, from: V2, shot: Shot): V2h[] {
+  const l = realOf(h, from, shot);
+  const z0 = heightAt(h, from.x, from.y);
+  const b: Air = { x: from.x, y: from.y, z: z0, vx: l.vx, vy: l.vy, vz: l.vz };
+  const out: V2h[] = [];
+  for (let i = 1; i < 2400; i++) {
+    airStep(b, 0, l.spin, l.dir, l.side, undefined);
+    if (i % 6) continue;
+    out.push({ x: b.x, y: b.y, z: b.z });
+    if (i > 6 && b.z < heightAt(h, b.x, b.y)) break;
+  }
+  return out;
+}
+export type V2h = { x: number; y: number; z: number };
+
 export function simulate(h: Hole, from: V2, shot: Shot, keepFrames = true): Result {
   let { x, y } = from;
   const shotLaunch = launch({ ...shot, loft: shot.loft ?? escapeLoft(h, from, shot), boost: (shot.boost ?? 1) * (shot.cleanLie ? 1 : lieFactor(h, from, shot.club)) });
   let { vx, vy, vz } = shotLaunch;
+  const real = h.flight === 'real' && shot.club !== 'putter' ? realOf(h, from, shot) : null;
+  if (real) ({ vx, vy, vz } = real);
+  const wind = real ? windSpeed(shot.wind) : undefined;
+  const body: Air = { x, y, z: 0, vx, vy, vz };
+  // the ball's spin as the speed of its underside over the ground, on top of its own: backspin runs with the shot.
+  // Rolling is when the two cancel; until then the turf is dragging on it.
+  let sx = 0;
+  let sy = 0;
+  let rolling = true;
+  let data: Result['data'];
+  let peak = 0;
   const exposure = h.windByHeight ? windExposure(vz) : 1;
   const club = CLUBS[shot.club];
   let z = heightAt(h, x, y);
+  const z0 = z;
   let air = shot.club !== 'putter';
   let flying = air; // still on the first flight, so the hook or slice is still working
   // a splash out of a bunker takes the sand with it: for its first foot and a half the ball rides over the lip's little
@@ -256,7 +323,7 @@ export function simulate(h: Hole, from: V2, shot: Shot, keepFrames = true): Resu
   };
   const finish = (holed: boolean, penalty: boolean): Result => {
     if (keepFrames) frames.push({ x, y, z, t });
-    return { end: penalty ? from : { x, y }, holed, penalty, zones: [...zones], frames, sounds, duration: t };
+    return { end: penalty ? from : { x, y }, holed, penalty, zones: [...zones], frames, sounds, duration: t, ...(data ? { data } : {}) };
   };
 
   const limit = h.maxTime ?? MAX_T;
@@ -268,17 +335,24 @@ export function simulate(h: Hole, from: V2, shot: Shot, keepFrames = true): Resu
     if (air) prevGround = ground;
 
     if (air) {
-      vz -= G * DT;
-      if (flying) {
+      if (real && flying) {
+        // through the air: the wind is on it by how high it is and how fast it's going through it
+        Object.assign(body, { x, y, z, vx, vy, vz });
+        airStep(body, z - ground, real.spin, real.dir, real.side, wind);
+        ({ vx, vy, vz } = body);
+        // (the step below moves it)
+      } else vz -= G * DT;
+      if (flying && !real) {
         vx += shotLaunch.ax * DT;
         vy += shotLaunch.ay * DT;
       }
       // with windByHeight, only on the first flight: a ball hopping along the ground is below the wind
-      if (shot.wind && (flying || !h.windByHeight)) {
+      if (!real && shot.wind && (flying || !h.windByHeight)) {
         vx += shot.wind.x * exposure * DT;
         vy += shot.wind.y * exposure * DT;
       }
       z += vz * DT;
+      if (z - z0 > peak) peak = z - z0;
       x += vx * DT;
       y += vy * DT;
       const g2 = heightAt(h, x, y);
@@ -328,33 +402,69 @@ export function simulate(h: Hole, from: V2, shot: Shot, keepFrames = true): Resu
         const vzRel = vz - (vx * gr.x + vy * gr.y);
         // the first landing takes the club's bite; later hops barely scrub
         const hard = Math.min(1, -vzRel / 30);
-        const spin = shot.spin ?? 0;
-        // a firm green lets a plain shot skip on; backspin is what holds it
-        const firm = surf === 'green' ? (h.greenFirm ?? 0) : 0;
-        // greenSpin: how much more spin does on this hole's greens, both ways (backspin bites, topspin releases)
-        const gs = surf === 'green' ? (h.greenSpin ?? 1) : 1;
-        const bite = club.keep + (1 - club.keep) * (1 - hard) + club.release * Math.max(0, -spin) * gs + firm;
-        const keep = (flying ? Math.min(1, bite) : 1 - Math.min(0.4, -vzRel * 0.02)) * landing(surf) * (flying && shot.club === 'chip' ? (h.chipRoll ?? 1) : 1);
-        vx *= keep;
-        vy *= keep;
-        // topspin on a green that takes more spin: it releases, running on harder than the landing alone gives it
-        if (flying && spin < 0 && gs > 1) {
-          vx *= 1 + (gs - 1) * 0.4 * -spin;
-          vy *= 1 + (gs - 1) * 0.4 * -spin;
-        }
-        // backspin grabs on the first landing: it checks up, or zips back if there's enough of it
-        if (flying && spin > 0) {
-          const sp = Math.hypot(vx, vy);
-          // tour turf is cut tight and grabs a spinning ball harder
-          const check = club.check * spin * GRIP[surf] * (0.35 + 0.65 * shot.power) * (h.tour ? TOUR_BITE : 1) * gs;
-          const next = Math.max(sp - check, -0.35 * check * gs); // it can spin back, but only a little
-          if (sp > 1e-6) {
-            vx *= next / sp;
-            vy *= next / sp;
+        let deaden = 1;
+        let up = 0.24;
+        if (real) {
+          const g = turfOf(h, surf);
+          data ??= { land: { x, y }, surf, peak, spin: real.spin };
+          if (flying) {
+            // the spin comes down with the ball, tipped over a little if it was curving
+            const m = Math.hypot(vx, vy) || 1;
+            const dx = vx / m;
+            const dy = vy / m;
+            sx = real.spin * (dx - dy * real.tilt);
+            sy = real.spin * (dy + dx * real.tilt);
+          } else if (rolling) {
+            sx = -vx;
+            sy = -vy;
           }
+          // it digs in: softer ground and a steeper fall take more of its pace
+          const steep = Math.min(1, -vzRel / (Math.hypot(vx, vy) + 1e-6));
+          const dig = (1 - (1 - g.keep) * (0.8 + 0.2 * steep) * hard) * (flying && shot.club === 'chip' ? (h.chipRoll ?? 1) : 1);
+          vx *= dig;
+          vy *= dig;
+          // the turf grabs its underside: backspin is spent holding it, topspin throws it on
+          const slip = Math.hypot(vx + sx, vy + sy);
+          if (slip > 1e-6) {
+            const grab = Math.min(g.mu * (1 + g.up) * -vzRel, (2 / 7) * slip) / slip;
+            const jx = grab * (vx + sx);
+            const jy = grab * (vy + sy);
+            vx -= jx;
+            vy -= jy;
+            sx -= 2.5 * jx;
+            sy -= 2.5 * jy;
+          }
+          rolling = false;
+          up = g.up;
+        } else {
+          const spin = shot.spin ?? 0;
+          // a firm green lets a plain shot skip on; backspin is what holds it
+          const firm = surf === 'green' ? (h.greenFirm ?? 0) : 0;
+          // greenSpin: how much more spin does on this hole's greens, both ways (backspin bites, topspin releases)
+          const gs = surf === 'green' ? (h.greenSpin ?? 1) : 1;
+          const bite = club.keep + (1 - club.keep) * (1 - hard) + club.release * Math.max(0, -spin) * gs + firm;
+          const keep = (flying ? Math.min(1, bite) : 1 - Math.min(0.4, -vzRel * 0.02)) * landing(surf) * (flying && shot.club === 'chip' ? (h.chipRoll ?? 1) : 1);
+          vx *= keep;
+          vy *= keep;
+          // topspin on a green that takes more spin: it releases, running on harder than the landing alone gives it
+          if (flying && spin < 0 && gs > 1) {
+            vx *= 1 + (gs - 1) * 0.4 * -spin;
+            vy *= 1 + (gs - 1) * 0.4 * -spin;
+          }
+          // backspin grabs on the first landing: it checks up, or zips back if there's enough of it
+          if (flying && spin > 0) {
+            const sp = Math.hypot(vx, vy);
+            // tour turf is cut tight and grabs a spinning ball harder
+            const check = club.check * spin * GRIP[surf] * (0.35 + 0.65 * shot.power) * (h.tour ? TOUR_BITE : 1) * gs;
+            const next = Math.max(sp - check, -0.35 * check * gs); // it can spin back, but only a little
+            if (sp > 1e-6) {
+              vx *= next / sp;
+              vy *= next / sp;
+            }
+          }
+          // on tour turf a spinning ball's first bounce is a check, not a hop
+          deaden = flying && h.tour ? 1 - 0.45 * Math.max(0, shot.spin ?? 0) * GRIP[surf] : 1;
         }
-        // on tour turf a spinning ball's first bounce is a check, not a hop
-        const deaden = flying && h.tour ? 1 - 0.45 * Math.max(0, shot.spin ?? 0) * GRIP[surf] : 1;
         flying = false;
         if (surf === 'rock' && vzRel < -4) {
           // rock: a hard, lively bounce, and a kick off line
@@ -367,8 +477,8 @@ export function simulate(h: Hole, from: V2, shot: Shot, keepFrames = true): Resu
           sound('rock', 'wall');
         } else if ((surf === 'path' || surf === 'stone') && vzRel < -5) {
           // concrete and paving: a real bounce, like a cart path (it keeps its pace, so it runs on too)
-          vz = -vzRel * 0.36 * deaden + (vx * gr.x + vy * gr.y);
-        } else if (vzRel < -9 && surf !== 'sand') vz = -vzRel * (surf === 'rough' ? 0.2 : 0.24) * deaden + (vx * gr.x + vy * gr.y);
+          vz = -vzRel * (real ? up : 0.36) * deaden + (vx * gr.x + vy * gr.y);
+        } else if (vzRel < (real ? -6 : -9) && surf !== 'sand') vz = -vzRel * (real ? up : surf === 'rough' ? 0.2 : 0.24) * deaden + (vx * gr.x + vy * gr.y);
         else air = false;
       }
     } else {
@@ -390,6 +500,20 @@ export function simulate(h: Hole, from: V2, shot: Shot, keepFrames = true): Resu
             vy = vy * 0.3 + e.y;
             vent = Math.max(vent, e.z);
           }
+        }
+      }
+      // still spinning against the turf: it drags the ball back (a check, then a zip back) or, with topspin, on
+      if (!rolling) {
+        const slip = Math.hypot(vx + sx, vy + sy);
+        if (slip < 0.25) rolling = true;
+        else {
+          const grab = Math.min(turfOf(h, groundAt(h, { x, y })).mu * SKID * G * DT, (2 / 7) * slip) / slip;
+          const jx = grab * (vx + sx);
+          const jy = grab * (vy + sy);
+          vx -= jx;
+          vy -= jy;
+          sx -= 2.5 * jx;
+          sy -= 2.5 * jy;
         }
       }
       const sp = Math.hypot(vx, vy);

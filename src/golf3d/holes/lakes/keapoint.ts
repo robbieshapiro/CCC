@@ -11,7 +11,7 @@ import { TUSSOCK_TURF, beeches, profile, slope, tors } from './common';
 
 const TOP = 26;
 const LAND = 8;
-const GREEN = { x: 4, y: 262, rx: 24, ry: 20 };
+const GREEN = { x: 4, y: 262, rx: 21, ry: 18 };
 // the inlet, between the tee and the point
 const INLET: V2[] = [
   { x: -260, y: 120 },
@@ -47,7 +47,7 @@ export const keapoint: Hole = {
   gusts: true,
   weather: 'gale',
   chipDrop: 0.7,
-  greenFirm: 0.4,
+  greenFirm: 0.46,
   noCart: true,
   yards: 190,
   blurb: 'Across the inlet to a green out on the point, the lake round its left and back. Right is dry.',

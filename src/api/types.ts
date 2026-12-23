@@ -243,7 +243,7 @@ export type LiveCourse = {
 export type DuelResult = { total: number; mark: number; beat: boolean; tie: boolean; designer: boolean };
 export type MembersHole = { id: number; spec: import('../designer/hole').HoleSpec; par: number; by: string; byId?: string; avatar?: Avatar; approvedAt?: string };
 // One counted stroke of a round (h: the hole's index); see ShotLog in golf3d/engine.ts
-export type RoundShot = { h: number; c: string; p: number; e: number; f: [number, number]; t: [number, number]; l: string; x: 0 | 1; i: 0 | 1 };
+export type RoundShot = { h: number; c: string; p: number; e: number; f: [number, number]; t: [number, number]; l: string; x: 0 | 1; i: 0 | 1; s?: number; y?: string; j?: 1; r?: number };
 // The Committee's hole report for this week's course (admin_holes): how each hole is really being played
 export type HoleReport = {
   hole: number;

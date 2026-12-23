@@ -7,6 +7,7 @@ import { conditionsFor, type Conditions } from './golf3d/conditions';
 import { bagFor, CLUB_SWING, SCALE } from './golf3d/clubs';
 import type { Hole, V2 } from './golf3d/types';
 import { buildHole, type HoleSpec } from './designer/hole';
+import { FLIGHT_FROM } from './golf3d/flight';
 import { surfaceAt } from './golf3d/terrain';
 import { WORLD_PRESETS, type DailyWorld } from './designer/worlds';
 import type { World } from './designer/world';
@@ -64,7 +65,17 @@ const SWING_STEPS = [
   { yards: [134, 142], green: 'large', bunkers: 1, carry: false, pin: 'side', tilt: 0, wind: 1, cap: 11 },
   { yards: [168, 180], green: 'large', bunkers: 2, carry: false, pin: 'side', tilt: 0, wind: 1, cap: 15 },
 ] as const;
-const stepsFor = (day: string) => (day >= SWING_FROM ? SWING_STEPS : day >= MID_FROM ? MID_STEPS : day >= STEPS_FROM ? LONG_STEPS : STEPS);
+// From Sunday Dec 27 (Robbie: the Daily Shot and the course didn't play the same): the week's course's own rules. Real ball
+// flight, greens as firm as the course's, no extra spin, and the wind gusts from shot to shot as it does out there
+// (spin that works brought the misses in by a third, so the holes are longer to keep the day, and the Ace Pot, as hard)
+const FLIGHT_STEPS = [
+  { yards: [156, 164], green: 'large', bunkers: 1, carry: false, pin: 'side', tilt: 0, wind: 1, cap: 9 },
+  { yards: [168, 176], green: 'large', bunkers: 1, carry: false, pin: 'side', tilt: 0, wind: 1, cap: 11 },
+  { yards: [198, 208], green: 'large', bunkers: 2, carry: false, pin: 'side', tilt: 0, wind: 1, cap: 15 },
+] as const;
+export const DAILY_FIRM = 0.44;
+const DAILY_GUST = 0.18;
+const stepsFor = (day: string) => (day >= FLIGHT_FROM ? FLIGHT_STEPS : day >= SWING_FROM ? SWING_STEPS : day >= MID_FROM ? MID_STEPS : day >= STEPS_FROM ? LONG_STEPS : STEPS);
 // the swing a day's holes play: the club's from Dec 1, else the old one (the single iron, the meter at full speed)
 const swingFor = (day: string): Pick<Hole, 'bag' | 'meterPace' | 'meterLook'> => (day >= SWING_FROM ? CLUB_SWING : { bag: bagFor(true), meterPace: 1, meterLook: 'plain' });
 
@@ -207,13 +218,13 @@ export function dailyHoles(day: string): DailyHoles {
           : spots.reduce((b, q) => (trouble(q) < trouble(b) ? q : b), spots[0]);
     // greens that take spin (from Nov 23, Robbie: backspin barely did anything here): spin does half again as much, so a
     // full backspin iron checks and zips back, as on the Windy City's greens (1.35), a touch more
-    const h: Hole = { ...hole, cup: pin, pins: [pin], name: s.name, ...(day >= MID_FROM ? { greenSpin: 1.5 } : {}), ...swingFor(day) };
+    const h: Hole = { ...hole, cup: pin, pins: [pin], name: s.name, ...(day >= FLIGHT_FROM ? { flight: 'real', greenFirm: DAILY_FIRM } : day >= MID_FROM ? { flight: 'classic', greenSpin: 1.5 } : { flight: 'classic' }), ...swingFor(day) };
     const base = conditionsFor(h, day);
     // the step's multiplier, then its cap (from Nov 23), keeping the direction
     const raw = base.mph * step.wind;
     const cap = 'cap' in step ? step.cap : Infinity;
     const k = step.wind * (raw > cap ? cap / raw : 1);
-    const wind = { ...base, pin, mph: Math.round(base.mph * k), accel: { x: base.accel.x * k, y: base.accel.y * k } };
+    const wind = { ...base, ...(day >= FLIGHT_FROM ? { gust: DAILY_GUST } : {}), pin, mph: Math.round(base.mph * k), accel: { x: base.accel.x * k, y: base.accel.y * k } };
     const yards = Math.round((Math.hypot(h.tee.x - pin.x, h.tee.y - pin.y) * SCALE) / 3);
     return { n: i + 1, world: w, spec: s, hole: h, from: h.tee, wind, yards, label: `${yards} yd` };
   });

@@ -80,6 +80,7 @@ export type Hole = {
   wet?: boolean; // raining today: greens and fairways run a little slower
   drizzle?: boolean; // a light drizzle always falling, for the feel only (it never slows the ground)
   maxTime?: number; // seconds a shot may run before the physics calls it (default 24): long roads need longer
+  flight?: 'real' | 'classic'; // real: drag, lift and lasting spin (flight.ts), from the week of Dec 27 2026; classic or unset: the simple arc
   tour?: boolean; // tour greens: quicker, a smaller cup, and a putt has to be dying to drop
   lift?: import('./lift').Lift; // a chairlift that carries a ball rolled onto a passing chair up to the green (lift.ts)
   clearAir?: number; // the haze pushed back by this much (the long drive's summit, Dec 3)
@@ -133,4 +134,6 @@ export type Hole = {
 // error: -1..1 from the swing meter (0 is pure). boost scales carry (drinks).
 // spin: -1 topspin .. 1 backspin. shape: -1 draw (bends left) .. 1 fade (bends right). wind: ft/s² while airborne.
 // loft: degrees, in place of the club's own (an opened face out of a bunker: see escapeLoft in physics.ts).
-export type Shot = { angle: number; power: number; club: ClubId; error: number; clock: number; boost?: number; spin?: number; shape?: number; wind?: V2; loft?: number; cleanLie?: boolean };
+// type: stock, punch or flop; flier: it jumped out of the rough (both real flight only, see flight.ts)
+export type ShotType = 'stock' | 'punch' | 'flop';
+export type Shot = { type?: ShotType; flier?: boolean; angle: number; power: number; club: ClubId; error: number; clock: number; boost?: number; spin?: number; shape?: number; wind?: V2; loft?: number; cleanLie?: boolean };

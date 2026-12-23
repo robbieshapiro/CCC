@@ -4,8 +4,8 @@
 // The play: a mid iron at the middle of the green.
 // The bail-out: left, on the fynbos by the boardwalk. Short is the cove; right and long are the sea. A ball that
 // clips a boulder goes anywhere.
-// The secret: the Boardwalk. The penguin boardwalk runs down the left to the front of the green, its planks mown
-// round and running fast. A low iron landed on it runs on to the putting surface.
+// The secret: the Boardwalk. The penguin boardwalk runs down the left to the front of the green, its old planks
+// running fast. A low iron landed on it runs on to the putting surface.
 import { band, blob, rect } from '../../terrain';
 import type { Hole, V2 } from '../../types';
 import { greenComplex, greenside } from '../woods';
@@ -33,8 +33,9 @@ const SHORE: V2[] = [
 // the boardwalk, down the left to the green
 const BOARDWALK: V2[] = [
   { x: -66, y: 120 },
-  { x: -60, y: 190 },
-  { x: -36, y: 234 },
+  { x: -56, y: 180 },
+  { x: -34, y: 226 },
+  { x: -14, y: 250 },
 ];
 const traps = [greenside(GREEN, -40, 276, 7, 10, 2, 3.0, 0), greenside(GREEN, 16, 238, 10, 6, 3, 3.0, 0.5), greenside(GREEN, -30, 232, 9, 6, 4, 3.0, -0.4)];
 
@@ -70,7 +71,8 @@ export const bouldersbeach: Hole = {
     { poly: rect(-14, -64, 14, -36), surface: 'fairway' },
     // the shore on the left where the point joins it, and the boardwalk's strip
     { poly: blob(-70, 150, 30, 40, 1, 0.06), surface: 'fairway' },
-    { poly: band(BOARDWALK, 10), surface: 'fairway' },
+    // weathered planks: a ball runs on them (and rolls true, where bare wood kicked it off)
+    { poly: band(BOARDWALK, 10), surface: 'cinder' },
     { poly: band(COVE, 40), surface: 'sand' },
     { poly: band(SHORE, 12), surface: 'sand' },
     { poly: blob(GREEN.x, GREEN.y, GREEN.rx + 5, GREEN.ry + 5, 3, 0.06), surface: 'fringe' },

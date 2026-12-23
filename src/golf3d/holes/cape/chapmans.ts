@@ -52,7 +52,7 @@ export const chapmans: Hole = {
   gusts: true,
   weather: 'gale',
   chipDrop: 0.7,
-  greenFirm: 0.5,
+  greenFirm: 0.46,
   yards: 680,
   blurb: 'The hard one. Along the cliff road high over the sea, round the headland and over a ravine. Over the lip is out.',
   teeTip: 'Driver up the right half. The mountain leans everything left, toward the edge.',

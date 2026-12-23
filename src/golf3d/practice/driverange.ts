@@ -50,6 +50,9 @@ export function driveRange(base: Hole): Hole {
     par: 5,
     theme: base.theme,
     tour: true,
+    // always the simple arc, never real flight (flight.ts): the mountain is tuned to it, and on real flight the same swing
+    // goes about 40% shorter, which would put the club's longest drive out of reach for good
+    flight: 'classic',
     // a big drive rolls a long way: let it run out to a stop rather than cut it off at the usual 24 seconds
     maxTime: 45,
     // off the summit, the tee view looks down the mountain
