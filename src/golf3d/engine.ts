@@ -16,14 +16,14 @@ import { MAGNET_FT } from '../powerups';
 import { pour } from './drinks';
 import { Golfer, HANK_SPEC, reactionFor, type GolferSpec, type Reaction } from './golfer';
 import { FLIGHT_FROM, isFlier, TYPES, typesFor } from './flight';
-import { BALL_R, dropPoint, escapeLoft, G, launch, lieFactor, lieScatter, planFlight, simulate, TOUR_GREEN, type Frame, type Result } from './physics';
+import { BALL_R, cupR, dropPoint, escapeLoft, G, launch, lieFactor, lieScatter, planFlight, simulate, TOUR_GREEN, type Frame, type Result } from './physics';
 import * as stands from './stands';
 import * as props from './props';
 import { buildWorld, w3, type HdScene, type World } from './scene';
 import { hdFor, hdQuality } from './hd';
 import { skyDome, skyEnvironment, skyUniforms, type SkyUniforms } from './hd/sky';
 import { gradAt, heightAt, inPoly, surfaceAt, wetIn } from './terrain';
-import { accuracyError, fromMeter, goldHalf, meterPos, OVERSWING, PURE, powerSpeed, returnSpeed, stretched, stretchRate, type MeterStyle } from './swing';
+import { accuracyError, drive, fromMeter, goldHalf, meterPos, NUKE, NUKE_FROM, OVERSWING, PURE, powerSpeed, returnSpeed, stretched, stretchRate, type MeterStyle } from './swing';
 import type { Hole, Shot, ShotType, Surface, V2 } from './types';
 import { KITS, nightFor, type Kit } from './kits';
 import { gallery } from './looks/chicago';
@@ -196,8 +196,9 @@ export function scoreName(strokes: number, par: number) {
 }
 
 // Distances on screen: real-world yards (the course is a scale model, see SCALE), except a putt, which is feet.
-// a bomb (full-power driver, dead centre) carries this much further: about 300 yd instead of 250
-const BOMB = 1.2;
+// a bomb carries this much further: about 300 yd instead of 250. On real flight you swing into the red for it (drive()
+// in swing.ts); on the old flight it's any full-power driver, dead centre
+const BOMB = NUKE;
 const yd = (ft: number) => `${Math.round((ft * SCALE) / 3)} yd`;
 const away = (ft: number, putt: boolean) => (putt ? `${Math.round(ft * SCALE)} ft` : yd(ft));
 
@@ -206,6 +207,29 @@ const LABEL: Record<ClubId, string> = { driver: 'Driver', wood: 'Wood', iron: 'I
 // The swing bar: the impact point sits near the left end; power runs from there to the right, overswing last.
 const IMPACT = 0.12;
 const barX = (p: number) => IMPACT + 0.04 + (p / OVERSWING) * (1 - IMPACT - 0.04);
+
+// The nuke's marker: one thin red ring and a faint beam, so it never passes for the real target
+function nukeMarker() {
+  const g = new THREE.Group();
+  const flat = (r0: number, r1: number, color: string, opacity: number) => {
+    const m = new THREE.Mesh(new THREE.RingGeometry(r0, r1, 40), new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false, fog: false }));
+    m.rotation.x = -Math.PI / 2;
+    m.renderOrder = 2;
+    g.add(m);
+  };
+  flat(2.9, 3.9, '#2a0d0a', 0.45);
+  flat(3.05, 3.75, '#ff5a3a', 0.95);
+  flat(0, 0.55, '#ff5a3a', 0.95);
+  const beam = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.1, 0.1, 12, 6, 1, true),
+    new THREE.MeshBasicMaterial({ color: '#ff8a6a', transparent: true, opacity: 0.35, depthWrite: false, fog: false }),
+  );
+  beam.position.y = 6;
+  g.add(beam);
+  return g;
+}
+
+const CUPS: Record<number, string> = { 1: '½ cup', 2: '1 cup', 3: '1½ cups' };
 
 function targetMarker() {
   const g = new THREE.Group();
@@ -295,6 +319,7 @@ export class Course3D {
   // camera shakes and the ball goes off in gold, and about 20% further (BOMB).
   private bombSwing = false;
   private bombShake = 0;
+  private nukeRing = nukeMarker(); // where a nuked driver would come down
   private clouds: THREE.Object3D[] = [];
   private birds: THREE.Object3D[] = [];
   private petals: THREE.Points | null = null;
@@ -453,6 +478,8 @@ export class Course3D {
     this.dots.frustumCulled = false;
     this.scene.add(this.dots);
     this.scene.add(this.ring);
+    this.scene.add(this.nukeRing);
+    this.nukeRing.visible = false;
     const tg = new THREE.BufferGeometry();
     tg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(TRAIL * 3), 3));
     tg.setAttribute('color', new THREE.BufferAttribute(new Float32Array(TRAIL * 3).fill(1), 3));
@@ -1256,7 +1283,7 @@ export class Course3D {
         <small class="g3-swing-tag" data-swing-tag hidden></small>
         <div class="g3-swing-track">
           <b class="g3-swing-pct" data-pct></b>
-          <div class="g3-swing-ticks" aria-hidden="true"><i data-full style="--at:${barX(1) * 100}%">100</i></div>
+          <div class="g3-swing-ticks" aria-hidden="true"><i data-full style="--at:${barX(1) * 100}%">100</i><i class="nuke" data-nuke style="--at:${barX(1.08) * 100}%" hidden>nuke</i></div>
           <div class="g3-swing-bar">
             <span class="over"></span><span class="fill" data-fill></span>
             <span class="gold" data-gold></span><span class="pure" data-pure></span>
@@ -1543,6 +1570,8 @@ export class Course3D {
     const iron = ironIn(this.bag);
     const allowed: ClubId[] = s === 'sand' ? ['wedge', iron] : s === 'green' ? ['putter', 'chip', 'wedge'] : this.bag;
     const d = Math.hypot(this.hole.cup.x - this.pos.x, this.hole.cup.y - this.pos.y);
+    // off the tee of a par 4 or 5 it's the driver, whatever the distance: Hank says when less is better (Dec 23, Eli)
+    if (this.real && this.strokes === 0 && !this.drill && this.hole.par >= 4 && s !== 'green' && allowed.includes('driver')) return { allowed, want: 'driver' as ClubId, d };
     const want: ClubId = s === 'green' ? 'putter' : this.hole.tour && s !== 'sand' && d >= 26 ? this.reachFor(d, s, allowed) : s === 'sand' ? (d > 110 ? iron : 'wedge') : d < 26 && s !== 'rough' ? 'putter' : d < 40 && s !== 'rough' ? 'chip' : d < 95 ? 'wedge' : d < 215 || s === 'rough' ? iron : 'driver';
     return { allowed, want, d };
   }
@@ -2057,6 +2086,7 @@ export class Course3D {
 
   // the 100% mark, where full power sits for this club (the wedge and chip read on a stretched scale)
   private markFull() {
+    (this.overlay.querySelector('[data-nuke]') as HTMLElement).hidden = !(this.real && this.club === 'driver') || !!this.mods.powerCap;
     (this.overlay.querySelector('[data-full]') as HTMLElement).style.setProperty('--at', `${barX(this.meterAt(1)) * 100}%`);
   }
   private resultTimer = 0;
@@ -2145,7 +2175,7 @@ export class Course3D {
       box.classList.add('accuracy');
       this.span(this.overlay.querySelector('[data-gold]') as HTMLElement, IMPACT - m.half, m.half * 2);
       this.span(this.overlay.querySelector('[data-pure]') as HTMLElement, IMPACT - m.half * PURE, m.half * PURE * 2);
-      (this.overlay.querySelector('[data-swing-tip]') as HTMLElement).textContent = m.p > 1 ? (fire ? 'In the fire! Tap in the gold' : 'Overswing! Tap in the gold') : 'Tap in the gold';
+      (this.overlay.querySelector('[data-swing-tip]') as HTMLElement).textContent = m.p > 1 ? (fire ? 'In the fire! Tap in the gold' : this.real && this.club === 'driver' && m.p >= NUKE_FROM ? 'In the red! Hit the gold to nuke it' : 'Overswing! Tap in the gold') : 'Tap in the gold';
       sfx('tick');
       return;
     }
@@ -2157,12 +2187,14 @@ export class Course3D {
     const off = Math.round((m.p - this.power) * 100);
     const power = `${Math.round(m.p * 100)}%${Math.abs(off) >= 4 ? (off > 0 ? ' · long' : ' · short') : ''}`;
     // a bomb: full power, and the inner part of the bright heart (the vertical meter's gold is wider, the heart isn't)
-    const bomb = this.club === 'driver' && Math.abs(miss) <= m.half * PURE * 0.7 && m.p >= 0.97;
+    // on real flight only a swing into the red is nuked; a pure one short of that goes to the marker
+    const real = this.real && this.club === 'driver' ? drive(m.p, error) : null;
+    const bomb = real ? real.nuked : this.club === 'driver' && Math.abs(miss) <= m.half * PURE * 0.7 && m.p >= 0.97;
     if (bomb) this.bombSwing = true;
     else if (error === 0) this.callout('Pure', power, 900);
     else if (Math.abs(error) <= 0.12) this.callout('Good', power, 800);
     else this.callout(Math.abs(error) > 0.5 ? (error > 0 ? 'Slice' : 'Hook') : error > 0 ? 'Push' : 'Pull', power, 900);
-    this.power = m.p;
+    this.power = real ? real.power : m.p;
     // on the vertical meter the club is already back down at the ball: straight into the strike
     // a bomb starts from the top so you see the whole downswing in slow motion
     this.swing(error, this.bombSwing ? 'top' : this.style() === 'vertical' ? 'impact' : 'start');
@@ -3286,8 +3318,37 @@ export class Course3D {
     const s = half(this.read.slope);
     const b = half(this.read.brk);
     const slope = s < 0.5 ? '<b>Flat</b>' : `<i>${this.read.slope > 0 ? '↑' : '↓'}</i><b>${this.read.slope > 0 ? 'Up' : 'Down'} ${s}°</b>`;
-    const brk = b < 0.5 ? '<b>Straight</b>' : `<i>${this.read.brk > 0 ? '←' : '→'}</i><b>Breaks ${b}° ${this.read.brk > 0 ? 'left' : 'right'}</b>`;
+    const cups = b < 0.5 && this.real ? this.cupsOff() : 0;
+    const brk = cups ? `<i>${cups > 0 ? '→' : '←'}</i><b>${CUPS[Math.abs(cups)] ?? '2 cups'} ${cups > 0 ? 'right' : 'left'}</b>` : b < 0.5 ? '<b>Straight</b>' : `<i>${this.read.brk > 0 ? '←' : '→'}</i><b>Breaks ${b}° ${this.read.brk > 0 ? 'left' : 'right'}</b>`;
     el.innerHTML = `<small>The read</small><span>${slope}</span><span>${brk}</span>`;
+  }
+
+  // How far a putt sent dead at the cup wanders by the time it gets there, at a soft pace (it would stop a foot or so
+  // past): in half cups, + for right. The read only says Straight when even that one goes in (Dec 23, Hunter: "straight"
+  // putts missed by up to a cup). Rolled for real, on the same ground, with the cup too small to fall in.
+  private cupsOff() {
+    const from = { ...this.pos };
+    const cup = this.hole.cup;
+    const d = Math.hypot(cup.x - from.x, cup.y - from.y);
+    const ux = (cup.x - from.x) / d;
+    const uy = (cup.y - from.y) / d;
+    const open: Hole = { ...this.hole, cupScale: 0.01 };
+    const roll = (power: number) => simulate(open, from, { club: 'putter', power, error: 0, angle: Math.atan2(ux, uy), clock: 0 });
+    const along = (p: V2) => (p.x - from.x) * ux + (p.y - from.y) * uy;
+    let lo = 0;
+    let hi = 1.2;
+    for (let i = 0; i < 9; i++) {
+      const mid = (lo + hi) / 2;
+      if (along(roll(mid).end) > d + 0.5) hi = mid;
+      else lo = mid;
+    }
+    const at = roll(hi).frames.find((f) => along(f) >= d);
+    if (!at) return 0;
+    const off = (at.x - from.x) * uy - (at.y - from.y) * ux;
+    const half = cupR(this.hole);
+    // inside three quarters of the hole's edge it still falls
+    if (Math.abs(off) < half * 0.75) return 0;
+    return Math.sign(off) * Math.max(1, Math.round(Math.abs(off) / half));
   }
 
   private clearRead() {
@@ -3297,6 +3358,8 @@ export class Course3D {
   }
 
   private planKey = '';
+  private nukeKey = '';
+  private nukeAt: V2 | null = null;
   private planPath: { x: number; y: number; z: number }[] = [];
   private guide() {
     const m = new THREE.Matrix4();
@@ -3305,6 +3368,7 @@ export class Course3D {
     const read = this.overlay.querySelector('[data-read]') as HTMLElement | null;
     if (read) read.hidden = !(this.read && this.mode === 'aim' && this.club === 'putter');
     this.ring.visible = false;
+    this.nukeRing.visible = false;
     const land = this.overlay.querySelector('[data-land]') as HTMLElement | null;
     if (land) land.hidden = !(this.real && this.mode === 'aim' && this.club !== 'putter');
     if (show) {
@@ -3349,6 +3413,21 @@ export class Course3D {
           }
           landed = path[path.length - 1] ?? null;
           if (landed) this.readLanding(plan, landed);
+          // with the driver, a second, fainter marker: where it comes down if you swing into the red and nuke it
+          if (this.club === 'driver' && !this.mods.powerCap) {
+            const nkey = `${key}:nuke`;
+            if (nkey !== this.nukeKey) {
+              this.nukeKey = nkey;
+              const far = planFlight(this.hole, this.pos, { ...plan, power: 1, boost: (plan.boost ?? 1) * NUKE });
+              this.nukeAt = far[far.length - 1] ?? null;
+            }
+            const at = this.nukeAt;
+            if (at) {
+              this.nukeRing.position.copy(w3(at.x, at.y, Math.max(heightAt(this.hole, at.x, at.y), wetIn(this.hole, at)?.level ?? -Infinity) + 0.2));
+              this.nukeRing.rotation.y = -this.aim;
+              this.nukeRing.visible = true;
+            }
+          }
         }
         for (let i = 1; !this.real && i < 200 && n < 80; i++) {
           const t = (i / 200) * T;

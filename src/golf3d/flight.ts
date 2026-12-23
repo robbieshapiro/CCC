@@ -32,7 +32,8 @@ const LAUNCH: Record<ClubId, { loft: number; rpm: number }> = {
   iron: { loft: 22, rpm: 6200 },
   shortiron: { loft: 25, rpm: 7400 },
   wedge: { loft: 43, rpm: 7200 },
-  chip: { loft: 27, rpm: 3600 },
+  // (27 degrees and 3600 until Dec 23: a chip ran out as far as it flew, and backspin hardly showed. Hunter)
+  chip: { loft: 33, rpm: 5000 },
   putter: { loft: 0, rpm: 0 },
 };
 

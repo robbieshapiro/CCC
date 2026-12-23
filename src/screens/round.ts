@@ -412,7 +412,7 @@ export async function round(snap: Snapshot, opts: { course?: Course; holes?: num
         store.set('ccc-overswing-tip', '1');
         const tip = document.createElement('p');
         tip.className = 'shout-tip';
-        tip.textContent = 'That was an overswing. Past the 100% line the gold is smaller and the needle quicker. Stop the bar on the line for a full, safe swing.';
+        tip.textContent = `That was an overswing. Past the 100% line the gold is smaller and the needle quicker.${s.c === 'driver' ? ' Hit the gold there and you nuke it.' : ''} Stop the bar on the line for a full, safe swing.`;
         el.appendChild(tip);
         window.setTimeout(() => tip.remove(), 9000);
       }
