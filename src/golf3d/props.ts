@@ -372,6 +372,7 @@ export function mountain(height: number, radius: number, seed = 0) {
   cap.position.y = height - capH / 2 + 0.5;
   cap.rotation.y = seed;
   g.add(cap);
+  g.userData.peak = { h: height, r: radius, seed, rock: '#7d8078', low: '#4d6440', snow: 0.38 };
   return g;
 }
 
@@ -422,8 +423,11 @@ export function volcano(height: number, radius: number) {
   const body = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.16, radius, height, 11, 1), haze('#8a8d99'));
   body.position.y = height / 2;
   g.add(body);
+  // (the realistic look replaces these with a weathered cone: hd/nature.ts; the glow stays)
+  body.userData.peak = { h: height * 1.02, r: radius * 0.98, seed: 3, rock: '#5b5560', low: '#55633f', snow: 0, cone: true, base: -height / 2 };
   const shoulder = new THREE.Mesh(new THREE.ConeGeometry(radius * 1.25, height * 0.45, 9, 1), haze('#959aa5'));
   shoulder.position.set(radius * 0.4, height * 0.22, radius * 0.1);
+  shoulder.userData.hd = 'drop';
   g.add(shoulder);
   const glow = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.15, radius * 0.15, 4, 11), haze('#ff7a2e'));
   glow.position.y = height + 1;
@@ -438,6 +442,7 @@ export function seaStack(height: number, seed = 0) {
   const s = new THREE.Mesh(new THREE.CylinderGeometry(height * 0.18, height * 0.3, height, 6 + (seed % 3)), haze);
   s.position.y = height / 2 - 4;
   s.rotation.y = seed;
+  s.userData.peak = { h: height, r: height * 0.24, seed, rock: '#6d6a62', low: '#6a6f55', snow: 0, mesa: true, base: -height / 2 };
   g.add(s);
   return g;
 }

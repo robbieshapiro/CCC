@@ -15,6 +15,10 @@ import { mat, mesh, P } from './props';
 import { gradAt, heightAt, inPoly, levelOf, surfaceAt, wetIn } from './terrain';
 import type { Hole, Surface, V2, Wall, Water } from './types';
 import { kitOf } from './kits';
+import { grass, groundMaterial, groundUniforms, type Ground, type Grid } from './hd/ground';
+import { leafClock, naturalise, plain } from './hd/nature';
+import { waterMaterial } from './hd/water';
+import type { SkyUniforms } from './hd/sky';
 
 export const w3 = (x: number, y: number, h: number) => new THREE.Vector3(x, h, -y);
 
@@ -46,10 +50,15 @@ export type World = {
   occluders: Occluder[];
   update: (clock: number, dt: number) => void;
   dispose: () => void;
+  // the grass round the camera (the realistic look only)
+  turf?: ReturnType<typeof grass>;
 };
 
+// What the realistic look (hd/) needs from the engine: the sky it reflects, the haze, and the wind on the water
+export type HdScene = { sky: SkyUniforms; fog: THREE.Fog; reach: { value: THREE.Vector2 }; blow: { value: THREE.Vector2 } };
+
 // The ground's colours, painted at ~5 px per foot so region edges and mowing stripes stay sharp up close.
-function surfaceTexture(h: Hole, shade: (paint: (x: number, y: number, size: number, color: THREE.Color, alpha: number) => void) => void) {
+function surfaceTexture(h: Hole, hd: boolean, shade: (paint: (x: number, y: number, size: number, color: THREE.Color, alpha: number) => void) => void) {
   const { x0, y0, x1, y1 } = h.bounds;
   const ppf = Math.min(5, 4096 / Math.max(x1 - x0, y1 - y0));
   const c = document.createElement('canvas');
@@ -77,7 +86,16 @@ function surfaceTexture(h: Hole, shade: (paint: (x: number, y: number, size: num
     g.fillRect(x0, y0, x1 - x0, y1 - y0);
     // mowing patterns
     g.fillStyle = hex(surface, 0.035);
-    if (surface === 'green') {
+    if (hd && (surface === 'green' || surface === 'fairway')) {
+      // as a mower leaves it: bands both ways, light where it was cut going away from you
+      const w = surface === 'green' ? 5 : 15;
+      g.fillStyle = hex(surface, 0.075);
+      g.globalAlpha = 0.6;
+      for (let x = Math.floor(x0 / w / 2) * w * 2; x < x1; x += w * 2) g.fillRect(x, y0, w, y1 - y0);
+      g.globalAlpha = surface === 'green' ? 0.3 : 0.18;
+      for (let y = Math.floor(y0 / w / 2) * w * 2; y < y1; y += w * 2) g.fillRect(x0, y, x1 - x0, w);
+      g.globalAlpha = 1;
+    } else if (surface === 'green') {
       // (to x1 plus the hole's whole length: a hole whose bounds start well below zero, the River's tee set far back, lost
       // its stripes on the green's far side when this stopped at x1 + y1)
       for (let d = Math.floor((x0 + y0) / 10) * 10 - (y1 - y0); d < x1 + (y1 - y0) + 10; d += 10) {
@@ -136,17 +154,33 @@ function surfaceTexture(h: Hole, shade: (paint: (x: number, y: number, size: num
     // still in course coordinates (y flipped), so row j of the cells lands at y0 + j * size
     g.drawImage(off, x0 - size / 2, y0 - size / 2, w * size, h * size);
   }
+  if (hd) {
+    // the shade under every tree and stone, soft on the ground, whatever the sun's shadows are doing
+    for (const p of h.posts) {
+      if (p.look === 'ghost') continue;
+      const r = Math.max(p.r * 1.5, p.soft || p.h > 12 ? 8 : 2.5);
+      const s = g.createRadialGradient(p.x, p.y, 0, p.x, p.y, r);
+      s.addColorStop(0, 'rgba(12,18,8,0.5)');
+      s.addColorStop(0.45, 'rgba(12,18,8,0.26)');
+      s.addColorStop(1, 'rgba(12,18,8,0)');
+      g.fillStyle = s;
+      g.fillRect(p.x - r, p.y - r, r * 2, r * 2);
+    }
+  }
   g.setTransform(1, 0, 0, 1, 0, 0);
   // grain, so close-up grass isn't flat colour
-  const img = g.getImageData(0, 0, c.width, c.height);
-  const rng = makeRng(`grain:${h.id}`);
-  for (let i = 0; i < img.data.length; i += 4) {
-    const n = (rng.next() - 0.5) * 14;
-    img.data[i] += n;
-    img.data[i + 1] += n;
-    img.data[i + 2] += n;
+  // (the realistic look has its own, in the shader)
+  if (!hd) {
+    const img = g.getImageData(0, 0, c.width, c.height);
+    const rng = makeRng(`grain:${h.id}`);
+    for (let i = 0; i < img.data.length; i += 4) {
+      const n = (rng.next() - 0.5) * 14;
+      img.data[i] += n;
+      img.data[i + 1] += n;
+      img.data[i + 2] += n;
+    }
+    g.putImageData(img, 0, 0);
   }
-  g.putImageData(img, 0, 0);
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 16;
@@ -187,7 +221,7 @@ function detailTexture() {
   return detailTex;
 }
 
-function terrainMesh(h: Hole) {
+function terrainMesh(h: Hole, hd: boolean) {
   const { x0, y0, x1, y1 } = h.bounds;
   // about 150k vertices whatever the hole's size: 1 ft on small holes, a little coarser on long ones
   const S = Math.max(1, Math.sqrt(((x1 - x0) * (y1 - y0)) / 150000));
@@ -207,7 +241,7 @@ function terrainMesh(h: Hole) {
       pos[k + 1] = heightAt(h, x, y);
       pos[k + 2] = -y;
     }
-  const map = surfaceTexture(h, (paint) => {
+  const map = surfaceTexture(h, hd, (paint) => {
     for (let j = 0; j < ny; j++)
       for (let i = 0; i < nx; i++) {
         const p = { x: x0 + i * S, y: y0 + j * S };
@@ -245,7 +279,12 @@ function terrainMesh(h: Hole) {
   geo.computeVertexNormals();
   const material = new THREE.MeshStandardMaterial({ roughness: 0.92, map });
   // tour courses: a fine grain tiled over the painted ground, so turf and rock stay crisp right up close
-  if (h.tour) {
+  let ground: Ground | null = null;
+  if (hd) {
+    const grid: Grid = { x0, y0, S, nx, ny, pos };
+    ground = groundUniforms(h, grid, cliff.clone());
+    groundMaterial(material, ground.uniforms, true);
+  } else if (h.tour) {
     const detail = detailTexture();
     material.onBeforeCompile = (sh) => {
       sh.uniforms.detailMap = { value: detail };
@@ -260,7 +299,7 @@ function terrainMesh(h: Hole) {
   m.receiveShadow = true;
   let low = Infinity;
   for (let k = 1; k < pos.length; k += 3) low = Math.min(low, pos[k]);
-  return { mesh: m, low };
+  return { mesh: m, low, ground, map };
 }
 
 // Lava: cooled basalt plates, near black, split by thin cracks of molten rock, with the odd pool where the crust has
@@ -472,7 +511,7 @@ function dryRuns(h: Hole, w: Wall, level: number): Wall[] {
   return out;
 }
 
-export function buildWorld(h: Hole, number: number): World {
+export function buildWorld(h: Hole, number: number, hd?: HdScene): World {
   const root = new THREE.Group();
   const anim: ((clock: number, dt: number) => void)[] = [];
   const at = (o: THREE.Object3D, x: number, y: number, lift = 0) => {
@@ -480,7 +519,8 @@ export function buildWorld(h: Hole, number: number): World {
     return o;
   };
 
-  const terrain = terrainMesh(h);
+  const terrain = terrainMesh(h, !!hd);
+  const wet = (color: string, swell: number, hills: boolean) => waterMaterial({ color, swell, hills }, hd!.sky, terrain.ground!.uniforms, hd!.fog.color, hd!.reach, hd!.blow);
   root.add(terrain.mesh);
   const volcanic = h.theme === 'volcanic';
   const haunted = h.theme === 'haunted';
@@ -498,6 +538,10 @@ export function buildWorld(h: Hole, number: number): World {
       ? new THREE.MeshStandardMaterial({ color: volcanic ? '#2b6d84' : coastal ? PACIFIC : '#4d6f7a', roughness: 0.08, metalness: 0.25, envMapIntensity: 1.4 })
       : new THREE.MeshStandardMaterial({ color: haunted ? HAUNTED_FLOOR : autumn ? AUTUMN_FLOOR : LANDS_FLOOR[h.theme ?? ''] ?? kit?.floor ?? '#284a25', roughness: 1 }),
   );
+  if (hd) {
+    if (seaside && (volcanic || sea)) ground.material = wet(volcanic ? '#2b6d84' : coastal ? '#1f6f8f' : '#4d6f7a', 0.25, false) as unknown as THREE.MeshStandardMaterial;
+    else groundMaterial(ground.material as THREE.MeshStandardMaterial, terrain.ground!.uniforms, false, h.theme === 'alpine' || h.theme === 'canyon' || lands ? new THREE.Vector3(0.1, 0.5, 0) : volcanic || h.theme === 'chicago' || h.theme === 'city' ? new THREE.Vector3(0.2, 0, 0.5) : new THREE.Vector3(1, 0, 0));
+  }
   ground.rotation.x = -Math.PI / 2;
   ground.position.y = floor - (seaside && sea ? 0.05 : 0);
   ground.receiveShadow = true;
@@ -512,6 +556,15 @@ export function buildWorld(h: Hole, number: number): World {
     if (w.look === 'slime') slimeBubbles(h, w, root, anim);
     if (coastal && w.look === 'sea') surf(h, w, root, anim);
     const lava = w.look === 'lava';
+    if (hd && !lava && w.look !== 'slime') {
+      const salt = w.look === 'sea';
+      (water.material as THREE.Material).dispose();
+      (water as THREE.Mesh).material = wet(salt ? (coastal ? '#1f7f9f' : (kit?.sea ?? '#2b6d84')) : (kit?.lake ?? '#3a6f80'), salt ? 0.25 : 0.08, !coastal && !volcanic);
+      water.receiveShadow = false;
+      water.renderOrder = 1;
+      anim.push((clock) => (water.position.y = levelOf(w, clock) - w.level));
+      continue;
+    }
     const material = water.material as THREE.MeshStandardMaterial;
     // the ripples run on the graphics chip: the sheet is sent once, and each frame only the time changes (moving every
     // point of a sea on the processor and re-sending it each frame made tablets stutter)
@@ -992,14 +1045,29 @@ export function buildWorld(h: Hole, number: number): World {
     root.add(peak);
   }
 
+  // the realistic look: real leaves, stone and peaks in place of the simple shapes, water beyond the grounds, and grass
+  let turf: ReturnType<typeof grass> = null;
+  if (hd) {
+    naturalise(root, new Set(occluders.map((o) => o.obj)));
+    root.traverse((o) => {
+      const open = o.userData.openWater as string | undefined;
+      if (open) (o as THREE.Mesh).material = wet(open, 0.2, true);
+    });
+    turf = grass(h, terrain.ground!.uniforms, terrain.map);
+    if (turf) root.add(turf.mesh);
+    anim.push((clock) => leafClock(clock));
+  } else plain(root);
+
   return {
     root,
     occluders,
+    turf,
     update: (clock, dt) => anim.forEach((f) => f(clock, dt)),
     // Let go of everything the hole drew with, textures included. The ground alone can be a 4096 px image, and
     // phones and iPads have little graphics memory: keep a few old holes and the next one comes out scrambled or blank.
     // Shared materials and textures are fine to dispose too; three.js uploads them again the next time they're drawn.
     dispose: () => {
+      terrain.ground?.dispose();
       const textures = new Set<THREE.Texture>();
       root.traverse((o) => {
         const m = o as THREE.Mesh;

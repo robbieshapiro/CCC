@@ -34,7 +34,7 @@ const CYPRESS_TOPS = new THREE.MeshStandardMaterial({ color: CYPRESS_LIGHT, roug
 // Two trees, built the same way: a trunk of tapered pieces joined with knuckles (so the bends don't show seams) and
 // foliage of closed, flattened clumps, merged into three meshes (bark, shade, sunlit tops) so a hillside stays cheap.
 const UP = new THREE.Vector3(0, 1, 0);
-type Parts = { bark: THREE.BufferGeometry[]; shade: THREE.BufferGeometry[]; lit: THREE.BufferGeometry[] };
+type Parts = { bark: THREE.BufferGeometry[]; shade: THREE.BufferGeometry[]; lit: THREE.BufferGeometry[]; clumps: { at: [number, number, number]; w: number; h: number }[] };
 const limbTo = (parts: Parts, a: THREE.Vector3, b: THREE.Vector3, r0: number, r1: number) => {
   const d = b.clone().sub(a);
   const g = new THREE.CylinderGeometry(r1, r0, d.length(), 6);
@@ -53,6 +53,7 @@ const clump = (parts: Parts, at: THREE.Vector3, w: number, h: number, rng: { nex
     pos.setXYZ(i, pos.getX(i) * w * k, pos.getY(i) * h * k, pos.getZ(i) * w * (0.85 + rng.next() * 0.3));
   }
   g.computeVertexNormals();
+  parts.clumps.push({ at: [at.x, at.y + h * 0.15, at.z], w, h });
   parts.shade.push(g.clone().translate(at.x, at.y, at.z));
   // the sunlit top: a smaller cap a little higher
   parts.lit.push(g.scale(0.78, 0.7, 0.78).translate(at.x + w * 0.08, at.y + h * 0.42, at.z));
@@ -65,6 +66,9 @@ const assemble = (parts: Parts, bark: THREE.Material, shade: THREE.Material, lit
     const out = new THREE.Mesh(geo, m);
     out.castShadow = true;
     out.receiveShadow = true;
+    // for the realistic look (hd/nature.ts): where the leaves go, and which piece they replace
+    if (list === parts.shade) geo.userData.crown = { clumps: parts.clumps.map((c) => ({ ...c, color: '#' + (lit as THREE.MeshStandardMaterial).color.clone().lerp((shade as THREE.MeshStandardMaterial).color, 0.5).getHexString() })), wood: null };
+    if (list === parts.lit) out.userData.hd = 'drop';
     g.add(out);
   }
   return g;
@@ -74,7 +78,7 @@ const assemble = (parts: Parts, bark: THREE.Material, shade: THREE.Material, lit
 // flat-topped crown in layered shelves, swept downwind (+x) by the wind off the Pacific.
 export function montereyCypress(scale = 1, seed = 0) {
   const rng = makeRng(`cypress:${seed}`);
-  const parts: Parts = { bark: [], shade: [], lit: [] };
+  const parts: Parts = { bark: [], shade: [], lit: [], clumps: [] };
   const lean = 0.2 + rng.next() * 0.25;
   let at = new THREE.Vector3();
   let r = 0.95;
@@ -111,7 +115,7 @@ const PINE_NEEDLES = new THREE.MeshStandardMaterial({ color: '#3f5b3e', roughnes
 const PINE_TIPS = new THREE.MeshStandardMaterial({ color: '#61805a', roughness: 0.9, flatShading: true });
 export function torreyPine(scale = 1, seed = 0) {
   const rng = makeRng(`torrey:${seed}`);
-  const parts: Parts = { bark: [], shade: [], lit: [] };
+  const parts: Parts = { bark: [], shade: [], lit: [], clumps: [] };
   // the trunk: three bends, leaning with the wind
   const lean = new THREE.Vector3(0.3 + rng.next() * 0.3, 1, (rng.next() - 0.5) * 0.4);
   let at = new THREE.Vector3();

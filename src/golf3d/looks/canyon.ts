@@ -52,6 +52,7 @@ function butte(hgt: number, w: number, seed: number, snow = false) {
   const scree = mesh(new THREE.ConeGeometry(w * 1.5, hgt * 0.35, 9), mat('#b8714a'), false);
   scree.position.y = hgt * 0.17;
   g.add(scree);
+  g.userData.peak = { h: hgt, r: w, seed, rock: '#b5623c', low: '#c98a5c', snow: 0, mesa: true };
   return g;
 }
 

@@ -84,6 +84,7 @@ function mapleShape(v: number) {
   const leaf2 = rng.next() < 0.6 ? leaf : LEAVES[Math.floor(rng.next() * LEAVES.length)];
   const tall = 0.9 + rng.next() * 0.25;
   const bark = '#43342a';
+  const clumps: { at: [number, number, number]; w: number; h: number; color: string }[] = [];
   const parts = [paint(new THREE.CylinderGeometry(0.32, 0.62, 8 * tall, 7).translate(0, 4 * tall, 0), bark, (y) => 0.8 + y * 0.02)];
   // the fork: three or four limbs reaching up and out into the crown
   const limbs = 3 + Math.floor(rng.next() * 2);
@@ -94,6 +95,7 @@ function mapleShape(v: number) {
     limb.rotateZ(0.55 + rng.next() * 0.35).rotateY(a).translate(0, 6.2 * tall, 0);
     parts.push(paint(limb, bark));
   }
+  const wood = mergeGeometries(parts.map((p) => p.clone()), false);
   // the crown: a dozen clusters through a wide, slightly flattened dome
   const top = 10.4 * tall;
   const shade = (y: number) => 0.62 + Math.min(1, Math.max(0, (y - (top - 4.5)) / 8)) * 0.5;
@@ -105,6 +107,7 @@ function mapleShape(v: number) {
     const z = Math.sin(a) * ring * 4.4;
     const y = top + (rng.next() - 0.45) * 4.4 * (1 - ring * 0.4);
     const r = 1.7 + rng.next() * 1.3;
+    clumps.push({ at: [x, y, z], w: r, h: r * 0.82, color: i % 3 ? leaf : leaf2 });
     parts.push(paint(cluster(r, rng).translate(x, y, z), i % 3 ? leaf : leaf2, shade, rng, true));
   }
   // the fallen leaves: a ragged patch just off the ground, a shade darker than the tree
@@ -115,6 +118,7 @@ function mapleShape(v: number) {
   parts.push(paint(disc.rotateX(-Math.PI / 2).translate(0, 0.22, 0), fallen));
   geo = mergeGeometries(parts, false);
   parts.forEach((p) => p.dispose());
+  geo.userData.crown = { clumps, wood }; // for the realistic look (hd/nature.ts): where its leaves go
   mapleShapes.set(v, geo);
   return geo;
 }

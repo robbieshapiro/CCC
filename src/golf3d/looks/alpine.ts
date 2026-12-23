@@ -553,6 +553,7 @@ function peak(hgt: number, r: number, seed: number) {
   cap.position.y = hgt - hgt * 0.275 + 1;
   g.add(cap);
   g.rotation.y = seed;
+  g.userData.peak = { h: hgt, r, seed, rock: '#6a6f77', low: '#5d6a62', snow: 0.8 };
   return g;
 }
 

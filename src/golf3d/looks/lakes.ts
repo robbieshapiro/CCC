@@ -62,6 +62,7 @@ export function tor(hgt: number, seed = 0) {
     const slab = mesh(new THREE.BoxGeometry(w, t, w * (0.6 + rng.next() * 0.4)), mat(SCHIST[(i + seed) % SCHIST.length]));
     slab.position.set((rng.next() - 0.5) * 1.6, y + t / 2, (rng.next() - 0.5) * 1.6);
     slab.rotation.set((rng.next() - 0.5) * 0.25, rng.next() * 3, (rng.next() - 0.5) * 0.25);
+    slab.userData.hd = 'rock';
     g.add(slab);
     y += t;
   }
@@ -84,6 +85,8 @@ function range(hgt: number, r: number, seed: number) {
   cap.position.y = hgt - capH / 2 + 0.5;
   g.add(cap);
   g.rotation.y = seed * 1.7;
+  // (the realistic look draws it with ridges, bush and snow: hd/nature.ts)
+  g.userData.peak = { h: hgt, r, seed, rock: seed % 2 ? '#77736a' : '#827c70', low: '#857f45', snow: 0.42 };
   return g;
 }
 
@@ -262,6 +265,7 @@ function vines(h: Hole, d: Decor) {
   const g = new THREE.Group();
   const [across, along] = d.size ?? [140, 600];
   const leaf = new THREE.InstancedMesh(new THREE.BoxGeometry(2.4, 3.6, 1), mat('#4f7a2e'), Math.ceil(across / 10) * Math.ceil(along / 8));
+  leaf.userData.hd = 'leaf'; // (leaves, not boxes, in the realistic look: hd/nature.ts)
   const m = new THREE.Matrix4();
   let n = 0;
   for (let x = -across / 2; x <= across / 2; x += 10)
@@ -435,6 +439,7 @@ export const lakes: Kit = {
       lake.rotation.x = -Math.PI / 2;
       lake.position.set((p.x0 + p.x1) / 2, p.level - 0.08, -(p.y0 + p.y1) / 2);
       lake.receiveShadow = true;
+      lake.userData.openWater = '#1f94ad';
       root.add(lake);
     }
     const offshore = (x: number, y: number) => open.planes.some((p) => x > p.x0 && x < p.x1 && y > p.y0 && y < p.y1);

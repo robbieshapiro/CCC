@@ -15,11 +15,13 @@ import { bagFor, carryOf, CLUB_SWING, CLUBS, drinksOn, ironIn, isIron, SCALE, ty
 import { MAGNET_FT } from '../powerups';
 import { pour } from './drinks';
 import { Golfer, HANK_SPEC, reactionFor, type GolferSpec, type Reaction } from './golfer';
-import { FLIGHT_FROM, isFlier, rpmOf, TYPES, typesFor } from './flight';
+import { FLIGHT_FROM, isFlier, TYPES, typesFor } from './flight';
 import { BALL_R, dropPoint, escapeLoft, G, launch, lieFactor, lieScatter, planFlight, simulate, TOUR_GREEN, type Frame, type Result } from './physics';
 import * as stands from './stands';
 import * as props from './props';
-import { buildWorld, w3, type World } from './scene';
+import { buildWorld, w3, type HdScene, type World } from './scene';
+import { hdFor, hdQuality } from './hd';
+import { skyDome, skyEnvironment, skyUniforms, type SkyUniforms } from './hd/sky';
 import { gradAt, heightAt, inPoly, surfaceAt, wetIn } from './terrain';
 import { accuracyError, fromMeter, goldHalf, meterPos, OVERSWING, PURE, powerSpeed, returnSpeed, stretched, stretchRate, type MeterStyle } from './swing';
 import type { Hole, Shot, ShotType, Surface, V2 } from './types';
@@ -149,6 +151,9 @@ export function planVisits(n: number, r: () => number = Math.random): (Visit | u
 }
 
 type Look = string;
+// the sky's colours (overhead, mid, horizon) and where its sun is, for the looks that aren't kits (see sky())
+const SKIES: Record<string, [string, string, string]> = { day: ['#3f7fbe', '#a3c8e6', '#e6ecea'], night: ['#05030b', '#1c1033', '#3d2452'], links: ['#7f8f9c', '#aab5bc', '#d9dcd6'], desert: ['#2f7fcf', '#8fc1e8', '#f1dcb4'], autumn: ['#4f86c0', '#9fc0de', '#efd9b0'], coastal: ['#3474ac', '#a6cbe0', '#ffcc8e'], storm: ['#6c7378', '#9aa2a6', '#c3c7c4'], tempest: ['#474c57', '#6c717d', '#86685f'] };
+const SUNS: Record<string, [number, number, number] | undefined> = { day: [-900, 700, 1200], links: [-900, 620, 1200], desert: [-700, 900, 1100], autumn: [-1000, 420, 1100], coastal: [1250, 230, -900] };
 const LOOKS: Record<Look, { sky: string; ground: string; hemi: number; sunColor: string; sun: number; fog: string; near: number; far: number; env: number }> = {
   day: { sky: '#d6e8f5', ground: '#46612f', hemi: 1.25, sunColor: '#ffeccc', sun: 2.6, fog: '#e3ebe2', near: 420, far: 1300, env: 1 },
   night: { sky: '#6f63a8', ground: '#231a33', hemi: 1.1, sunColor: '#aebcff', sun: 1.5, fog: '#24163a', near: 90, far: 620, env: 0.35 },
@@ -768,7 +773,11 @@ export class Course3D {
     if (!hole.flight) hole = { ...hole, flight: todayInGameTz() >= FLIGHT_FROM ? 'real' : 'classic' };
     this.hole = hole;
     this.number = number;
-    this.world = buildWorld(hole, number);
+    this.hd = hdFor(hole);
+    const look = this.lookOf(hole);
+    if (this.look !== look || this.hdLook !== this.hd) this.setLook(look);
+    if (this.hdSky) this.hdBlow.value.set(this.wind.accel.x * 0.4 || 0.6, -this.wind.accel.y * 0.4 || 0.3);
+    this.world = buildWorld(hole, number, this.hdSky ? this.hdScene() : undefined);
     this.scene.add(this.world.root);
     window.dispatchEvent(new Event('g3:built'));
     this.firstFrame = true;
@@ -802,8 +811,6 @@ export class Course3D {
     this.sharpen(!!hole.tour);
     // the Caldera challenge's last days: a storm over the volcano (see tempestOn)
     const tempest = tempestOn(hole);
-    const look: Look = tempest ? 'tempest' : hole.theme && KITS[hole.theme] ? (KITS[`${hole.theme}@night`] && nightFor(hole) ? `${hole.theme}@night` : hole.theme) : hole.theme === 'haunted' ? 'night' : hole.theme === 'links' ? 'links' : hole.theme === 'desert' ? 'desert' : hole.theme === 'autumn' ? (hole.wet ? 'storm' : 'autumn') : hole.theme === 'coastal' ? 'coastal' : 'day';
-    if (this.look !== look) this.setLook(look);
     this.fitShadows();
     this.petalsFor(hole);
     this.snowFor(hole);
@@ -926,6 +933,87 @@ export class Course3D {
 
   // Sky, light and fog for the country the hole is in. The haunted mini golf is played by moonlight: cold blue light,
   // a purple fog close in, no clouds, bats not birds. Links: soft grey light and sea haze. Desert: hard warm light.
+  private lookOf(hole: Hole): Look {
+    return tempestOn(hole) ? 'tempest' : hole.theme && KITS[hole.theme] ? (KITS[`${hole.theme}@night`] && nightFor(hole) ? `${hole.theme}@night` : hole.theme) : hole.theme === 'haunted' ? 'night' : hole.theme === 'links' ? 'links' : hole.theme === 'desert' ? 'desert' : hole.theme === 'autumn' ? (hole.wet ? 'storm' : 'autumn') : hole.theme === 'coastal' ? 'coastal' : 'day';
+  }
+
+  // ---------- the realistic look (hd/) ----------
+  private hd = false;
+  private hdLook: boolean | null = null; // the look as last set was the realistic one
+  private hdSky: { u: SkyUniforms; dome: THREE.Mesh; env: THREE.WebGLRenderTarget } | null = null;
+  private hdBlow = { value: new THREE.Vector2(0.6, 0.3) };
+  private plainEnv: THREE.Texture | null = null;
+  private hdScene = (): HdScene => ({ sky: this.hdSky!.u, fog: this.scene.fog as THREE.Fog, reach: this.hdReach, blow: this.hdBlow });
+  private hdReach = { value: new THREE.Vector2(420, 1300) };
+
+  private setHdSky(look: Look, L: (typeof LOOKS)[Look]) {
+    if (this.hdSky) {
+      this.scene.remove(this.hdSky.dome);
+      this.hdSky.dome.geometry.dispose();
+      (this.hdSky.dome.material as THREE.Material).dispose();
+      this.hdSky.env.dispose();
+      this.hdSky = null;
+    }
+    this.plainEnv ??= this.scene.environment;
+    this.scene.environment = this.plainEnv;
+    this.renderer.toneMappingExposure = 1.08;
+    if (!this.hd) return;
+    const kit = KITS[look];
+    const colors = kit?.skyColors ?? SKIES[look] ?? SKIES.day;
+    // the painted sun, and the light comes from it (never so low that the course is all shadow)
+    const seen = kit?.sun?.at ?? SUNS[look];
+    const at = new THREE.Vector3(...(seen ?? SUNS.day!)).normalize();
+    const cover = look === 'storm' || look === 'tempest' ? 1.5 : look === 'links' ? 1.15 : look === 'desert' || look === 'canyon' ? 0.3 : kit && !kit.clouds ? 0.35 : 0.72;
+    const u = skyUniforms({ top: colors[0], mid: colors[1], low: L.fog, sun: at, sunColor: kit?.sun?.color ?? L.sunColor, clouds: this.night || kit?.stars || look.endsWith('@night') ? 0.2 : cover, glow: seen ? 1 : 0 });
+    const dome = skyDome(u);
+    this.scene.add(dome);
+    const env = skyEnvironment(this.renderer, u, new THREE.Color(L.ground).multiplyScalar(0.5));
+    this.scene.environment = env.texture;
+    this.hdSky = { u, dome, env };
+    // the old painted sky and its puffs step aside (the moon and the stars stay)
+    this.skies[look]?.forEach((o, i) => (o.visible = i > 0 && !seen));
+    this.clouds.forEach((c) => (c.visible = false));
+    // less flat fill, more sun: shape comes from the light
+    this.hemi.intensity = L.hemi * 0.42;
+    this.sun.intensity = L.sun * 1.3;
+    this.scene.environmentIntensity = L.env * 0.62;
+    const flat = Math.hypot(at.x, at.z) || 1;
+    const up = Math.min(0.95, Math.max(0.5, at.y / flat));
+    this.hdSun.set(at.x / flat, up, at.z / flat).normalize();
+  }
+  private hdSun = new THREE.Vector3(-0.45, 0.68, 0.58);
+
+  // Sharp shadows where you're looking: the sun's shadow map covers the ground round the camera's subject and moves with
+  // it, in whole texels so edges don't crawl
+  private hdShadows() {
+    const c = this.sun.shadow.camera;
+    const dir = new THREE.Vector3();
+    this.camera.getWorldDirection(dir);
+    const gy = this.ball.position.y;
+    const high = Math.max(0, this.camera.position.y - gy);
+    const r = [110, 165, 250, 380][high < 30 ? 0 : high < 60 ? 1 : high < 110 ? 2 : 3];
+    const f = Math.hypot(dir.x, dir.z) || 1;
+    const at = this.camera.position.clone().add(new THREE.Vector3((dir.x / f) * r * 0.7, 0, (dir.z / f) * r * 0.7));
+    const texel = (2 * r) / this.sun.shadow.mapSize.x;
+    // snap across the light's own axes
+    const right = new THREE.Vector3(0, 1, 0).cross(this.hdSun).normalize();
+    const upv = this.hdSun.clone().cross(right);
+    const a = Math.round(at.dot(right) / texel) * texel;
+    const b = Math.round(at.dot(upv) / texel) * texel;
+    const d = at.dot(this.hdSun);
+    at.set(0, 0, 0).addScaledVector(right, a).addScaledVector(upv, b).addScaledVector(this.hdSun, d);
+    this.sun.target.position.copy(at);
+    this.sun.position.copy(at).addScaledVector(this.hdSun, 700);
+    if (c.right !== r) {
+      c.left = c.bottom = -r;
+      c.right = c.top = r;
+      c.near = 10;
+      c.far = 1500;
+      c.updateProjectionMatrix();
+      this.sun.shadow.normalBias = r * 0.0022;
+    }
+  }
+
   private setLook(look: Look) {
     // a kit made after the engine started (a member's world): its sky is made the first time it's needed
     if (!this.skies[look] && KITS[look]) {
@@ -946,6 +1034,8 @@ export class Course3D {
     this.sun.intensity = L.sun;
     this.scene.fog = new THREE.Fog(L.fog, L.near, L.far);
     this.scene.environmentIntensity = L.env;
+    this.hdLook = this.hd;
+    this.setHdSky(look, L);
   }
 
   // Tour courses draw at the phone's full resolution, with finer shadows. The frame-rate guard in the loop still
@@ -968,6 +1058,11 @@ export class Course3D {
   }
 
   private fitShadows() {
+    if (this.hdSky) {
+      this.sun.shadow.camera.right = 0; // fitted afresh as the camera moves (hdShadows)
+      return;
+    }
+    this.sun.shadow.normalBias = 0.5;
     const { x0, y0, x1, y1 } = this.hole.bounds;
     const cx = (x0 + x1) / 2;
     const cy = (y0 + y1) / 2;
@@ -1115,6 +1210,7 @@ export class Course3D {
 
   // The wind pill and the green read sit just under the hole's title, however many lines the title wraps to on a
   // narrow phone (--hud-top; the stylesheet's 76px until it's measured)
+  private canvasDown = () => {}; // shuts the menu
   private fitHud() {
     const title = this.overlay?.querySelector('.g3-title');
     if (!title) return;
@@ -1136,7 +1232,7 @@ export class Course3D {
       <div class="g3-focus" data-focus aria-hidden="true"></div>
       <div class="g3-flash" data-flash aria-hidden="true"></div>
       <div class="g3-top">
-        <div class="g3-left"><button class="g3-pill" data-quit>${this.leaveText || 'Leave'}</button><button class="g3-pill g3-help" data-help aria-label="How to play">?</button>${this.menu ? '<button class="g3-pill" data-holes>Holes</button>' : ''}${this.drill ? '' : '<button class="g3-pill" data-flyover>Flyover</button>'}${this.openControls ? '<button class="g3-pill g3-controls" data-controls>Controls</button>' : ''}</div>
+        <div class="g3-left"><button class="g3-menu" data-menu aria-label="Menu" aria-expanded="false"><i></i><i></i><i></i></button><div class="g3-sheet" data-sheet hidden><button class="g3-pill" data-quit>${this.leaveText || 'Leave'}</button><button class="g3-pill g3-help" data-help >How to play</button>${this.menu ? '<button class="g3-pill" data-holes>Holes</button>' : ''}${this.drill ? '' : '<button class="g3-pill" data-flyover>Flyover</button>'}${this.openControls ? '<button class="g3-pill g3-controls" data-controls>Controls</button>' : ''}</div></div>
         ${
           this.drill
             ? `<div class="g3-title"><small>${this.drill.eyebrow ?? 'Practice facility'}</small><b>${this.drill.title}</b><span><em data-station-name>${this.drill.stations[this.drill.at].name}</em>${this.drill.stations.length > 1 ? ' · <i data-dist></i>' : ''}</span></div>
@@ -1175,7 +1271,6 @@ export class Course3D {
       <div class="g3-hint" data-hint></div>
       <div class="g3-read" data-read hidden></div>
       <div class="g3-read g3-land" data-land hidden></div>
-      <div class="g3-shotdata" data-shotdata aria-live="polite" hidden></div>
       <div class="g3-cart" data-cart hidden></div>
       <div class="g3-bottom">
         <div class="g3-club${this.bag.length > 6 ? " seven" : ""}" role="group" aria-label="Club">
@@ -1191,6 +1286,18 @@ export class Course3D {
       </div>
       <button class="g3-skip" data-skip>Skip flyover</button>`;
     const q = (s: string) => this.overlay.querySelector(s) as HTMLElement;
+    // everything that isn't the shot lives behind one menu button; a tap anywhere shuts it again
+    const sheet = q('[data-sheet]');
+    const openMenu = (on: boolean) => {
+      sheet.hidden = !on;
+      q('[data-menu]').setAttribute('aria-expanded', String(on));
+    };
+    q('[data-menu]').onclick = () => {
+      openMenu(sheet.hidden);
+      sfx('tick');
+    };
+    sheet.addEventListener('click', () => openMenu(false));
+    this.canvasDown = () => openMenu(false);
     q('[data-quit]').onclick = async () => {
       if (this.leaveText) return this.onQuit();
       const o = this.quitAsk?.() ?? { title: 'Leave the round?', body: "<p>An unfinished round doesn't count.</p>", ok: 'Leave', cancel: 'Keep playing' };
@@ -1365,20 +1472,6 @@ export class Course3D {
     const ground = wet ? 'Water' : surf === 'green' ? `${firm < 0.2 ? 'Soft' : firm < 0.38 ? 'Medium' : 'Firm'} green` : GROUND[surf];
     const lies = lie === 'rough' && !plan.cleanLie ? '<span>Rough: <b>less spin</b></span>' : lie === 'sand' && !plan.cleanLie ? '<span>Sand: <b>less spin</b></span>' : '';
     el.innerHTML = `${lies}<span>${ground}</span><span><b>${act}</b></span>`;
-  }
-
-  // After a full shot: how far it carried, how high, its spin, and what it did on the ground
-  private shotDataTimer = 0;
-  private showShotData(r: Result, from: V2, flier: boolean) {
-    const el = this.overlay.querySelector('[data-shotdata]') as HTMLElement | null;
-    if (!el || !r.data) return;
-    const { land, peak, spin } = r.data;
-    const run = runOf(r, from);
-    const ground = r.penalty || r.holed ? '' : run <= -2 ? `zipped back ${Math.round(-run)} ft` : run < 4 ? 'stopped dead' : `ran ${Math.round(run)} ft`;
-    el.innerHTML = [flier ? '<b>Flier!</b>' : '', `<b>${yd(Math.hypot(land.x - from.x, land.y - from.y))}</b> carry`, `<b>${Math.round(peak * SCALE)} ft</b> high`, `<b>${(Math.round(rpmOf(spin) / 100) * 100).toLocaleString('en-US')}</b> rpm`, ground && `<b>${ground}</b>`].filter(Boolean).map((x) => `<span>${x}</span>`).join('');
-    el.hidden = false;
-    window.clearTimeout(this.shotDataTimer);
-    this.shotDataTimer = window.setTimeout(() => (el.hidden = true), 6000);
   }
 
   // a pitch mark where a ball came down on the green
@@ -1813,6 +1906,7 @@ export class Course3D {
     const el = this.renderer.domElement;
     el.style.touchAction = 'none';
     el.addEventListener('pointerdown', (e) => {
+      this.canvasDown();
       if (this.mode === 'fly') return this.endFlyover();
       // the hole's over: a tap skips the replay, then the close-up
       if (this.mode === 'done') {
@@ -2314,7 +2408,6 @@ export class Course3D {
     const tk = this.overlay.querySelector('[data-ticker]') as HTMLElement | null;
     if (tk) tk.hidden = true;
     const r = s.r;
-    this.showShotData(r, s.from, !!s.flier);
     if (s.practice) {
       // tell them how it went, then put the ball back on the tee
       const last = r.frames[r.frames.length - 1];
@@ -3424,7 +3517,11 @@ export class Course3D {
     if (raw < 0.25) this.frameAvg += (raw - this.frameAvg) * 0.1;
     this.slow = this.frameAvg > 1 / 48 ? this.slow + Math.min(raw, 0.1) : Math.max(0, this.slow - raw);
     // in half steps, so a struggling phone gets a little softer, not suddenly blurry
-    if (this.slow > 2 && this.renderer.getPixelRatio() > 1) {
+    if (this.slow > 2 && this.hdSky && hdQuality.level > 0) {
+      // the grass thins out first, then the picture softens
+      hdQuality.level--;
+      this.slow = 0;
+    } else if (this.slow > 2 && this.renderer.getPixelRatio() > 1) {
       this.renderer.setPixelRatio(Math.max(1, this.renderer.getPixelRatio() - 0.5));
       this.resize();
       this.slow = 0;
@@ -3520,6 +3617,15 @@ export class Course3D {
     this.fadeOccluders(dt);
     this.effects(dt);
     this.mini();
+    if (this.hdSky) {
+      this.hdSky.u.uSkyT.value = this.clock;
+      const fog = this.scene.fog as THREE.Fog;
+      this.hdReach.value.set(fog.near, fog.far);
+      this.hdSky.dome.position.copy(this.camera.position);
+      this.hdShadows();
+      const dir = this.camera.getWorldDirection(new THREE.Vector3());
+      this.world?.turf?.update(this.clock, this.camera.position, dir, this.ball.position, this.wind?.accel ?? { x: 0, y: 0 });
+    }
     this.renderer.render(this.scene, this.camera);
     if (this.firstFrame) {
       this.firstFrame = false;
