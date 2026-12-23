@@ -2,13 +2,17 @@
 // long, clear evening, with the light going gold on the mountains. A glacial lake the colour of turquoise, braided
 // rivers in gorges of grey schist, vineyards, Lombardy poplars and red beech. Off the grass is golden tussock: it
 // grabs a landing ball and takes a little off the next swing. The fairways run firm and dry; the bunkers are grey
-// schist sand. And the nor'wester blows down the lake every day.
+// schist sand. And the nor'wester blows down the lake every day, 10 to 12 mph.
 import type { Hole, Post, V2 } from '../../types';
 import { treeLine } from '../woods';
 
-// tussock: a landing ball keeps about a quarter of its pace, a full club gets about 72% out and it can come off the
+// tussock: a landing ball keeps about a quarter of its pace, a full club gets six tenths out and it can come off the
 // face; firm, dry summer fairways; coarse schist sand in the bunkers
-export const TUSSOCK_TURF: NonNullable<Hole['turf']> = { roughKeep: 0.25, roughDrag: 1.8, roughLie: 0.72, roughScatter: 0.22, fairwayRoll: 0.86, sandLie: 0.7, sandScatter: 0.32 };
+export const TUSSOCK_TURF: NonNullable<Hole['turf']> = { roughKeep: 0.25, roughDrag: 1.8, roughLie: 0.6, roughScatter: 0.36, fairwayRoll: 0.86, sandLie: 0.62, sandScatter: 0.4 };
+
+// the nor'wester, eased (Dec 23, Robbie: tighter, not windier): a gale day here never blows more than 12 mph, gusts
+// included, so the holes are hard for their shape and not for the weather
+export const LAKES_WIND = 12;
 
 // red beech: dark, dense crowns (see treeLine in ../woods)
 export const beeches = (pts: V2[], every: number, seed: string, out: 1 | -1, rows = 1): Post[] =>

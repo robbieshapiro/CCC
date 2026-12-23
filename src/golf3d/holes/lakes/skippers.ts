@@ -2,17 +2,18 @@
 // the lip of the gorge with the river far below on the right, the ground leaning that way off the hills on the left,
 // a band of bare schist across the fairway where the drives come down, then a ravine with a creek in it and a climb to
 // a green on a shelf under the bluff.
-// The play: a driver up the left half, then a wood over the ravine and up the hill, or a lay-up short of it.
-// The bail-out: left, in the tussock under the bluff. Right is over the edge of the gorge: out of bounds.
+// The bold line: a driver up the left half, then a wood over the ravine and up the hill to a small green.
+// The safe line: lay up short of the ravine, and an iron up to the shelf. Left is tussock under the bluff; right is over
+// the edge of the gorge: out of bounds.
 // The secret: the Miners' Road. An old cart road, mown short, climbs the left side under the bluff, over the ravine on
 // the miners' plank bridge, and swings onto the shelf. From its foot, a low runner rides it all the way up onto the green.
 import { band, blob, rect } from '../../terrain';
 import type { Hole, V2 } from '../../types';
 import { bunker, greenComplex, greenside } from '../woods';
-import { TUSSOCK_TURF, beeches, cliff, profile, slope, stoneBridge, tors } from './common';
+import { LAKES_WIND, TUSSOCK_TURF, beeches, cliff, profile, slope, stoneBridge, tors } from './common';
 
 const TOP = 34;
-const GREEN = { x: -80, y: 724, rx: 23, ry: 19 };
+const GREEN = { x: -80, y: 724, rx: 20, ry: 16 };
 const SHELF = 29.6;
 // the lip of the gorge, down the right
 const LIP = 48;
@@ -43,7 +44,7 @@ const bridge = {
   walls: plank.walls.map((w) => ({ ...w, look: 'wood' as const })),
   decor: { ...plank.decor, kind: 'plankbridge' },
 };
-const traps = [greenside(GREEN, -48, 712, 8, 10, 2, 3.2, 0), greenside(GREEN, -76, 692, 12, 6, 3, 3.2, 0.2), greenside(GREEN, -84, 758, 12, 6, 5, 3.2, 0)];
+const traps = [greenside(GREEN, -44, 726, 7, 10, 2, 4, 0), greenside(GREEN, -74, 692, 11, 6, 3, 4, 0.2), greenside(GREEN, -84, 758, 11, 6, 5, 4, 0)];
 const pot = bunker(-36, 528, 9, 13, 4, 2.2, 0.3);
 
 export const skippers: Hole = {
@@ -56,14 +57,15 @@ export const skippers: Hole = {
   windByHeight: true,
   gusts: true,
   weather: 'gale',
+  windCap: LAKES_WIND,
   chipDrop: 0.7,
-  greenFirm: 0.46,
+  greenFirm: 0.44,
   yards: 500,
   blurb: 'The long one. Along the lip of the gorge, a schist band across the landing, then over a ravine and up to the shelf. Right is over the edge.',
-  teeTip: 'Driver up the left half. The ground pulls everything right.',
+  teeTip: 'Driver up the left half. Then a wood over the ravine, or lay up short of it.',
   tee: { x: 0, y: -40 },
   cup: { x: -80, y: 726 },
-  pins: [{ x: -80, y: 726 }, { x: -94, y: 718 }, { x: -66, y: 732 }, { x: -82, y: 738 }],
+  pins: [{ x: -80, y: 726 }, { x: -91, y: 720 }, { x: -69, y: 727 }, { x: -83, y: 734 }],
   aim: -0.03,
   bounds: { x0: -260, y0: -100, x1: 170, y1: 880 },
   border: [
@@ -78,8 +80,8 @@ export const skippers: Hole = {
   outside: '#6e7072',
   regions: [
     { poly: rect(-14, -54, 14, -26), surface: 'fairway' },
-    // the fairway: 62 ft across, up to the schist band and on beyond it
-    { poly: band([{ x: -14, y: 220 }, { x: -16, y: 400 }, { x: -28, y: 560 }], 31), surface: 'fairway' },
+    // the fairway: 56 ft across, up to the schist band and on beyond it
+    { poly: band([{ x: -14, y: 220 }, { x: -16, y: 400 }, { x: -28, y: 580 }], 28), surface: 'fairway' },
     // round the bluff and up to the shelf
     { poly: band([{ x: -46, y: 684 }, { x: -64, y: 700 }], 22), surface: 'fairway' },
     // the ravine's bare schist faces
@@ -127,7 +129,7 @@ export const skippers: Hole = {
     // rollers
     { kind: 'hill', x: 14, y: 300, r: 24, h: 1.2 },
     { kind: 'hill', x: -20, y: 480, r: 22, h: 1 },
-    ...greenComplex(GREEN, SHELF, { lift: 0.3, edge: 16, tilt: slope(GREEN, 16, [0.6, -0.8], 2.4), rolls: [[-10, -8, 10, 0.35], [12, 8, 9, -0.3]] }),
+    ...greenComplex(GREEN, SHELF, { lift: 0.3, edge: 16, tilt: slope(GREEN, 16, [0.6, -0.8], 2.4), rolls: [[0, -8, 10, 0.5], [12, 5, 9, -0.35], [-12, 6, 9, 0.3]] }),
     ...pot.pieces,
     ...traps.flatMap((t) => t.pieces),
     // off the lip: a long way down to the river

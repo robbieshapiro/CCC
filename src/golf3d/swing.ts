@@ -2,7 +2,8 @@
 // Tap 1 starts the power bar. Tap 2 stops it (aim for your planned power; 100-110% is overswing).
 // Tap 3 stops the needle on its way back: the gold strip is pure, the silver either side of it is close.
 // (In the code the whole window is still `gold` and the strip is `pure`.)
-import { CLUBS, type ClubId } from './clubs';
+import { CLUBS, isIron, type ClubId } from './clubs';
+import type { ShotType } from './types';
 
 export const OVERSWING = 1.1; // the bar runs past 100% to here
 
@@ -57,6 +58,25 @@ export const NUKE = 1.2;
 export function drive(power: number, error: number): { power: number; nuked: boolean } {
   if (error !== 0 || power <= 1) return { power, nuked: false };
   return { power: 1, nuked: power >= NUKE_FROM };
+}
+// What the game says about a strike on real flight (Dec 23, Robbie's list): one phrase a swing, always the same, so the
+// words come to mean something. A nuke and a flyer out of the rough say their own (engine.ts). `way` is the big miss's
+// direction, for when the word itself doesn't give it.
+export const FULL_SWING = 0.85; // short of this, a perfect long club is just Pure
+export function strikeWord(club: ClubId, type: ShotType, power: number, error: number): { word: string; way?: string } {
+  const miss = Math.abs(error);
+  if (miss === 0) {
+    if (type === 'punch') return { word: 'Stinger' };
+    if (type === 'flop') return { word: 'Filthy' };
+    if (club === 'chip') return { word: 'Soft hands' };
+    if (club === 'wedge') return { word: 'Dialed' };
+    if (power < FULL_SWING) return { word: 'Pure' };
+    return { word: isIron(club) ? 'Flushed' : 'Striped it' };
+  }
+  if (miss <= 0.12) return { word: 'Solid' };
+  if (miss <= 0.5) return { word: error > 0 ? 'Push' : 'Pull' };
+  const way = error > 0 ? 'Slice' : 'Hook';
+  return power > 1 ? { word: 'Got greedy', way: way.toLowerCase() } : { word: way };
 }
 export const PURE = 0.3; // the gold strip is this share of the window
 

@@ -796,6 +796,8 @@ td.who > div { display: flex; align-items: center; gap: 10px; }
 .g3-swing.clear .g3-swing-ticks i { position: absolute; bottom: var(--at); transform: translateY(50%); font: 800 12px var(--font); font-style: normal; color: #fff; text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8); white-space: nowrap; }
 .g3-swing.clear .g3-swing-ticks i::before { content: ''; display: inline-block; width: 10px; height: 3px; margin-right: 3px; vertical-align: middle; background: #fff; box-shadow: 0 0 4px rgba(0, 0, 0, 0.6); }
 .g3-swing.clear .g3-swing-ticks i[hidden] { display: none; }
+/* only once the bar is in the red: below it a perfect strike is Pure, not a nuke (Dec 23, Robbie) */
+.g3-swing.clear:not(.over) .g3-swing-ticks i.nuke { display: none; }
 .g3-swing.clear .g3-swing-ticks i.nuke { color: #ffc2b0; text-shadow: 0 0 3px #000, 0 1px 4px #000; }
 .g3-swing.clear .g3-swing-ticks i.nuke::before { background: #ff6a4a; }
 .g3-swing.clear.vertical p { margin-top: 4px; }

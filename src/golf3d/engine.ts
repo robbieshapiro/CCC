@@ -23,7 +23,7 @@ import { buildWorld, w3, type HdScene, type World } from './scene';
 import { hdFor, hdQuality } from './hd';
 import { skyDome, skyEnvironment, skyUniforms, type SkyUniforms } from './hd/sky';
 import { gradAt, heightAt, inPoly, surfaceAt, wetIn } from './terrain';
-import { accuracyError, drive, fromMeter, goldHalf, meterPos, NUKE, NUKE_FROM, OVERSWING, PURE, powerSpeed, returnSpeed, stretched, stretchRate, type MeterStyle } from './swing';
+import { accuracyError, drive, fromMeter, goldHalf, meterPos, NUKE, NUKE_FROM, OVERSWING, PURE, powerSpeed, returnSpeed, stretched, stretchRate, strikeWord, type MeterStyle } from './swing';
 import type { Hole, Shot, ShotType, Surface, V2 } from './types';
 import { KITS, nightFor, type Kit } from './kits';
 import { gallery } from './looks/chicago';
@@ -2191,7 +2191,10 @@ export class Course3D {
     const real = this.real && this.club === 'driver' ? drive(m.p, error) : null;
     const bomb = real ? real.nuked : this.club === 'driver' && Math.abs(miss) <= m.half * PURE * 0.7 && m.p >= 0.97;
     if (bomb) this.bombSwing = true;
-    else if (error === 0) this.callout('Pure', power, 900);
+    else if (this.real) {
+      const s = strikeWord(this.club, this.type, m.p, error);
+      this.callout(s.word, s.way ? `${Math.round(m.p * 100)}% · ${s.way}` : power, error === 0 ? 1100 : 900);
+    } else if (error === 0) this.callout('Pure', power, 900);
     else if (Math.abs(error) <= 0.12) this.callout('Good', power, 800);
     else this.callout(Math.abs(error) > 0.5 ? (error > 0 ? 'Slice' : 'Hook') : error > 0 ? 'Push' : 'Pull', power, 900);
     this.power = real ? real.power : m.p;
@@ -2224,6 +2227,7 @@ export class Course3D {
     const fx = full ? this.fx() : null;
     if (!fx?.clean) error += lieScatter(this.hole, this.pos, club, Math.random());
     const flier = full && this.real && !fx?.clean && !this.scripted && isFlier(surfaceAt(this.hole, this.pos), club, power, Math.random());
+    if (flier && !this.bombSwing) this.callout('Flyer', 'It jumped out of the rough', 1400);
     const type = full ? this.type : 'stock';
     const shot: Shot = { type, flier, angle: this.aim, power, club, error, clock: this.clock, boost: full ? this.boost() * (this.bombSwing ? BOMB : 1) : 1, spin: full ? this.spin : 0, shape: full ? this.shape : 0, wind: this.wind && fx && fx.wind !== 1 ? { x: this.wind.accel.x * fx.wind, y: this.wind.accel.y * fx.wind } : this.wind?.accel, cleanLie: !!fx?.clean };
     let r = this.scripted ?? simulate(this.hole, this.pos, shot);
