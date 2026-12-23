@@ -25,7 +25,7 @@ function toLine(p: V2, line: V2[]) {
 }
 
 // somewhere an animal may stand: dry land, not where the golf is
-function grazing(h: Hole, p: V2) {
+export function grazing(h: Hole, p: V2) {
   const { x0, y0, x1, y1 } = h.bounds;
   const inside = p.x > x0 && p.x < x1 && p.y > y0 && p.y < y1;
   if (inside) {

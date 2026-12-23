@@ -43,7 +43,7 @@ const crest = bunker(40, 374, 9, 17, 4, 2.4, -0.1);
 
 export const steamer: Hole = {
   id: 'steamer',
-  name: 'The Steamer',
+  name: 'Whakatipu',
   par: 4,
   theme: 'lakes',
   tour: true,
@@ -55,7 +55,7 @@ export const steamer: Hole = {
   chipDrop: 0.7,
   greenFirm: 0.44,
   yards: 430,
-  blurb: 'Off the high tee to a fairway that pinches between the lake and the sand. Then over the cove to a small green on the shore.',
+  blurb: 'Kia ora! Whakatipu Waimāori is the lake, and that is the old steamer on it. Off the high tee to a fairway that pinches between the lake and the sand. Then over the cove to a small green on the shore.',
   teeTip: 'Driver into the neck gets you home in two. A wood short of it is safe, and leaves three.',
   tee: { x: 0, y: -40 },
   cup: { x: -50, y: 651 },
@@ -132,6 +132,7 @@ export const steamer: Hole = {
   decor: [
     { kind: 'teebox', x: 0, y: -40 },
     { kind: 'sign', x: 22, y: -52, rot: 0 },
+    { kind: 'nzflag', x: -34, y: 24, rot: 0 },
     { kind: 'jetty', x: -104, y: 750, rot: 0 },
     { kind: 'steamer', x: -420, y: 500, rot: 1.571 },
     { kind: 'kayak', x: -190, y: 320, rot: 1.4 },

@@ -49,7 +49,7 @@ const pot = bunker(-36, 528, 9, 13, 4, 2.2, 0.3);
 
 export const skippers: Hole = {
   id: 'skippers',
-  name: 'Skippers',
+  name: 'Kōura',
   par: 4,
   theme: 'lakes',
   tour: true,
@@ -61,7 +61,7 @@ export const skippers: Hole = {
   chipDrop: 0.7,
   greenFirm: 0.44,
   yards: 500,
-  blurb: 'The long one. Along the lip of the gorge, a schist band across the landing, then over a ravine and up to the shelf. Right is over the edge.',
+  blurb: 'Gold, and the rush that cut this road. The long one. Along the lip of the gorge, a schist band across the landing, then over a ravine and up to the shelf. Right is over the edge.',
   teeTip: 'Driver up the left half. Then a wood over the ravine, or lay up short of it.',
   tee: { x: 0, y: -40 },
   cup: { x: -80, y: 726 },
@@ -154,6 +154,7 @@ export const skippers: Hole = {
   decor: [
     { kind: 'teebox', x: 0, y: -40 },
     { kind: 'sign', x: 22, y: -52, rot: 0 },
+    { kind: 'kiwisign', x: -30, y: -8, rot: 0.3 },
     { kind: 'miners', x: -200, y: 500, rot: 1.2 },
     bridge.decor,
     { kind: 'overlook', x: LIP - 4, y: 10, rot: -1.571 },

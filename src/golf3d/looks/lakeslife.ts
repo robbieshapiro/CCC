@@ -9,6 +9,7 @@ import { mat, mesh } from '../props';
 import { heightAt } from '../terrain';
 import type { Hole, V2 } from '../types';
 import { flock } from './livestock';
+import { movingMob } from './aotearoa';
 import { beast, graze, spot } from './mountainlife';
 
 // a person: a body in a coloured top and a head. sitting: legs out in front (in a kayak)
@@ -148,7 +149,7 @@ export function lakesLife(h: Hole, floor: number, anim: Anim) {
     root.add(o);
   };
   // merino on the tussock
-  root.add(flock(h, floor, 18 + Math.floor(rng.next() * 14)));
+  root.add(flock(h, floor, 80 + Math.floor(rng.next() * 14)));
   // a few red deer in the open, a stag and his hinds
   if (rng.next() < 0.7) {
     const p = spot(h, rng, 14);
@@ -209,13 +210,17 @@ export function lakesLife(h: Hole, floor: number, anim: Anim) {
   // the farmer on the quad bike, across the far end and back
   const bike = quad();
   root.add(bike);
-  anim.push((clock) => {
+  const round = (clock: number) => {
     const t = (clock * 0.01) % 2;
     const k = t < 1 ? t : 2 - t;
-    const x = x0 - 80 + (x1 - x0 + 160) * k;
-    const y = y1 + 70;
-    bike.position.set(x, Math.max(floor, heightAt(h, x, y)), -y);
-    bike.rotation.y = t < 1 ? 0 : Math.PI;
+    return { x: x0 - 80 + (x1 - x0 + 160) * k, y: y1 + 70, dir: (t < 1 ? 1 : -1) as 1 | -1 };
+  };
+  anim.push((clock) => {
+    const p = round(clock);
+    bike.position.set(p.x, Math.max(floor, heightAt(h, p.x, p.y)), -p.y);
+    bike.rotation.y = p.dir > 0 ? 0 : Math.PI;
   });
+  // the mob he's moving, unless that end is lake
+  if (!h.water.some((w) => w.poly.some((q) => q.y > y1 - 10))) root.add(movingMob(rng, (x, y) => Math.max(floor, heightAt(h, x, y)), anim, round));
   return root;
 }

@@ -10,6 +10,7 @@ import { mat, mesh } from '../props';
 import { heightAt, inPoly, levelOf } from '../terrain';
 import type { Decor, Hole } from '../types';
 import { gulfDecor, openWater } from './gulflife';
+import { aotearoa, kiwiSign, nzFlag, rugby, woolshed } from './aotearoa';
 import { lakesLife, kea, deer, person } from './lakeslife';
 
 const SCHIST = ['#7d7f80', '#8c8d8a', '#6f7273', '#9a9a94'];
@@ -59,7 +60,7 @@ export function tor(hgt: number, seed = 0) {
   for (let i = 0; i < n; i++) {
     const t = hgt / n;
     const w = (7 - i * 0.8) * (0.8 + rng.next() * 0.4);
-    const slab = mesh(new THREE.BoxGeometry(w, t, w * (0.6 + rng.next() * 0.4)), mat(SCHIST[(i + seed) % SCHIST.length]));
+    const slab = mesh(new THREE.BoxGeometry(w, t, w * (0.6 + rng.next() * 0.4)), mat(SCHIST[(i + Math.abs(seed)) % SCHIST.length]));
     slab.position.set((rng.next() - 0.5) * 1.6, y + t / 2, (rng.next() - 0.5) * 1.6);
     slab.rotation.set((rng.next() - 0.5) * 0.25, rng.next() * 3, (rng.next() - 0.5) * 0.25);
     slab.userData.hd = 'rock';
@@ -421,6 +422,10 @@ export const lakes: Kit = {
     if (d.kind === 'miners') return miners();
     if (d.kind === 'overlook') return lookout();
     if (d.kind === 'fireworks') return fireworks(anim);
+    if (d.kind === 'nzflag') return nzFlag(anim);
+    if (d.kind === 'kiwisign') return kiwiSign();
+    if (d.kind === 'rugby') return rugby(anim, person);
+    if (d.kind === 'woolshed') return woolshed();
     if (d.kind === 'kea') return kea(anim, Math.round(d.x + d.y));
     if (d.kind === 'deer') return deer(anim, Math.round(d.x + d.y));
     // the miners' plank bridge (the Emerald Coast's)
@@ -476,5 +481,7 @@ export const lakes: Kit = {
     }
     // the lake's and the hills' life, out of play
     root.add(lakesLife(h, floor, anim));
+    // and New Zealand: the hills full of sheep, kiwi, the bush and the long white cloud
+    root.add(aotearoa(h, floor, anim, (x, y) => offshore(x, y) || h.water.some((w) => inPoly({ x, y }, w.poly))));
   },
 };

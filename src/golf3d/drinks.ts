@@ -87,7 +87,7 @@ const MENUS: Record<string, Menu> = {
     espresso: { name: 'Flat white', colour: '#b98a5e', note: 'Invented here, they say' },
     transfusion: { name: 'Central Otago pinot noir', colour: '#7a1f35', note: 'From the cellar door' },
     water: { name: 'Glacier water', colour: '#d6f2f2', note: 'Off the Remarkables' },
-    fireball: { name: 'Manuka honey whisky', colour: '#d08a2a', note: 'Sweet and smoky' },
+    fireball: { name: 'Mānuka honey whisky', colour: '#d08a2a', note: 'Sweet and smoky' },
   },
   cape: {
     palmer: { name: 'Rooibos iced tea', colour: '#b8562a', note: 'Calming' },
