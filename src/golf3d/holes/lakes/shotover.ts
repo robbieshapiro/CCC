@@ -55,10 +55,10 @@ const ISLAND: V2[] = [
 ];
 // the river's far arm, down the left of the far bar: the bar is an island of grass between two channels
 const FARARM: V2[] = [
-  { x: -200, y: 110 },
-  { x: -162, y: 300 },
-  { x: -158, y: 470 },
-  { x: -176, y: 590 },
+  { x: -214, y: 110 },
+  { x: -176, y: 300 },
+  { x: -170, y: 470 },
+  { x: -184, y: 590 },
 ];
 // and a last arm, round the right of the green
 const LASTARM: V2[] = [
@@ -109,11 +109,11 @@ export const shotover: Hole = {
     { poly: band([{ x: -112, y: 726 }, { x: -122, y: 746 }], 20), surface: 'fairway' },
     // the gravel bars along the braids
     { poly: band(BRAID1, 40), surface: 'sand' },
-    { poly: band(BRAID2, 38), surface: 'sand' },
-    { poly: band(SPLIT, 26), surface: 'sand' },
+    { poly: band(BRAID2, 31), surface: 'sand' },
+    { poly: band(SPLIT, 18), surface: 'sand' },
     { poly: band(CHANNEL, 17), surface: 'sand' },
-    { poly: band(FARARM, 18), surface: 'sand' },
-    { poly: band(LASTARM, 16), surface: 'sand' },
+    { poly: band(FARARM, 14), surface: 'sand' },
+    { poly: band(LASTARM, 12), surface: 'sand' },
     { poly: band(ISLAND, 11), surface: 'fairway' },
     { poly: blob(GREEN.x, GREEN.y, GREEN.rx + 5, GREEN.ry + 5, 3, 0.06), surface: 'fringe' },
     { poly: blob(GREEN.x, GREEN.y, GREEN.rx, GREEN.ry, 3, 0.06), surface: 'green' },
@@ -159,7 +159,7 @@ export const shotover: Hole = {
   posts: [
     ...tors([[180, 40, 30], [-220, 60, 26], [200, 720, 34], [-250, 540, 28]]),
     ...beeches([{ x: -240, y: 240 }, { x: -250, y: 520 }], 28, 'sh-l', 1),
-    ...beeches([{ x: -20, y: 860 }, { x: -260, y: 850 }], 26, 'sh-g', -1),
+    ...beeches([{ x: -112, y: 856 }, { x: -260, y: 850 }], 26, 'sh-g', -1),
   ],
   movers: [],
   pushes: [],
@@ -174,9 +174,9 @@ export const shotover: Hole = {
   decor: [
     { kind: 'teebox', x: 0, y: 0 },
     { kind: 'sign', x: 22, y: -12, rot: 0 },
-    { kind: 'woolshed', x: 178, y: 250, rot: -0.9 },
+    { kind: 'woolshed', x: 190, y: 340, rot: -0.9 },
     // jet boats flying up and down the braids
-    { kind: 'jetboat', x: 130, y: 430, rot: 1.768, size: [180, 0, 0] },
+    { kind: 'jetboat', x: 92, y: 405, rot: 1.624, size: [130, 0, 0] },
     { kind: 'jetboat', x: -120, y: 122, rot: 0.137, size: [200, 0, 0] },
   ],
 };

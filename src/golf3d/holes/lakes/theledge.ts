@@ -22,9 +22,11 @@ const TRACK: V2[] = [
   { x: -38, y: 228 },
 ];
 // the lip of the second cliff, down the right of the green and round its back
-const LIP = { x: 25, y: 278 };
+const LIP = { x: 25, y: 284 };
 // the chasm, cut in from the lake across the front right: short right is gone too
-const CHASM = { x: -2, y0: 122, y1: 196 };
+const CHASM = { x: -14, y0: 118, y1: 191 };
+// a cliff's edge, wandering in and out: the ground falls to the lake bed within 14 ft of it
+const brink = (pts: V2[], width: number) => ({ kind: 'embankment' as const, pts, h: pts.map(() => LAKE - 8), width, edge: 14, wobble: 5 });
 const traps = [greenside(GREEN, 4, 210, 13, 6, 2, 4.4, 0), greenside(GREEN, -36, 250, 7, 9, 3, 4, 0)];
 
 export const theledge: Hole = {
@@ -61,7 +63,7 @@ export const theledge: Hole = {
     // the bare face below the tee
     { poly: rect(-200, 24, 200, 110), surface: 'rock' },
     // the apron in front of the green
-    { poly: blob(-26, 182, 26, 17, 1, 0.06), surface: 'fairway' },
+    { poly: blob(-46, 180, 23, 17, 1, 0.06), surface: 'fairway' },
     { poly: band(TRACK, 9), surface: 'fairway' },
     // the bare lip of the cliff and its face
     { poly: rect(LIP.x - 2, 112, 200, 400), surface: 'rock' },
@@ -77,7 +79,7 @@ export const theledge: Hole = {
     { poly: rect(-200, LIP.y + 4, LIP.x + 4, 400), level: LAKE, look: 'sea' },
     { poly: rect(CHASM.x + 4, CHASM.y0 + 4, LIP.x + 4, CHASM.y1 - 4), level: LAKE, look: 'sea' },
   ],
-  drop: { x: -24, y: 184 },
+  drop: { x: -46, y: 182 },
   terrain: [
     // straight down off the ledge to the valley floor
     ...profile(-200, 200, [
@@ -89,9 +91,9 @@ export const theledge: Hole = {
     ]),
     { kind: 'disc', x: 0, y: 0, r: 16, h: TOP + 1, edge: 8, op: 'set' },
     // the cliff: down off the right of the green, and off the ledge beyond its back
-    { kind: 'box', x0: LIP.x, y0: 60, x1: 900, y1: 1200, h: LAKE - 8, edge: 14, op: 'set' },
-    { kind: 'box', x0: -900, y0: LIP.y, x1: 900, y1: 1200, h: LAKE - 8, edge: 14, op: 'set' },
-    { kind: 'box', x0: CHASM.x, y0: CHASM.y0, x1: 900, y1: CHASM.y1, h: LAKE - 8, edge: 14, op: 'set' },
+    brink([{ x: LIP.x + 400, y: 60 }, { x: LIP.x + 400, y: 1200 }], 386),
+    brink([{ x: -900, y: LIP.y + 400 }, { x: 900, y: LIP.y + 400 }], 386),
+    brink([{ x: CHASM.x + 37, y: (CHASM.y0 + CHASM.y1) / 2 }, { x: 400, y: (CHASM.y0 + CHASM.y1) / 2 }], 23),
     // the left bank, falling to the green: the goat track runs down it
     { kind: 'hill', x: -110, y: 200, r: 70, h: 12 },
     { kind: 'hill', x: -78, y: 206, r: 44, h: 6 },
@@ -100,7 +102,7 @@ export const theledge: Hole = {
   ],
   walls: [],
   posts: [
-    ...tors([[-40, 10, 16], [44, -10, 20], [-150, 120, 30], [-24, 118, 18]]),
+    ...tors([[-40, 10, 16], [-34, -34, 20], [-150, 120, 30], [-24, 118, 18]]),
     ...beeches([{ x: -180, y: 150 }, { x: -176, y: 250 }], 24, 'le-l', 1),
   ],
   movers: [],

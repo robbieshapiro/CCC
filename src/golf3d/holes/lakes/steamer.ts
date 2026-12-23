@@ -41,15 +41,15 @@ const TRACK: V2[] = [
 const traps = [greenside(GREEN, -64, 620, 10, 6, 2, 4, 0.2), greenside(GREEN, -10, 660, 7, 10, 3, 4, 0), greenside(GREEN, -56, 690, 11, 6, 5, 4, 0.1)];
 // the lagoon, up the right of the neck: water both sides of the drive
 const LAGOON: V2[] = [
-  { x: 76, y: 300 },
-  { x: 66, y: 370 },
-  { x: 70, y: 452 },
+  { x: 84, y: 296 },
+  { x: 72, y: 356 },
+  { x: 74, y: 430 },
 ];
 // its outlet, running out across the fairway to the lake: two fairways, one short of it and one beyond
 const OUTLET: V2[] = [
-  { x: 74, y: 446 },
-  { x: 10, y: 456 },
-  { x: -90, y: 462 },
+  { x: 70, y: 392 },
+  { x: 10, y: 408 },
+  { x: -80, y: 404 },
 ];
 
 export const steamer: Hole = {
@@ -90,11 +90,10 @@ export const steamer: Hole = {
     { poly: band(TRACK, 9), surface: 'fairway' },
     // the stony beach
     { poly: band(SHORE, 14), surface: 'sand' },
-    { poly: band(COVE, 34), surface: 'sand' },
+    { poly: band(COVE, 30), surface: 'sand' },
     { poly: blob(GREEN.x, GREEN.y, GREEN.rx + 5, GREEN.ry + 5, 3, 0.06), surface: 'fringe' },
     { poly: blob(GREEN.x, GREEN.y, GREEN.rx, GREEN.ry, 3, 0.06), surface: 'green' },
     { poly: band(LAGOON, 28), surface: 'sand' },
-    { poly: band(OUTLET, 11), surface: 'sand' },
     ...traps.map((t) => t.region),
   ],
   // the lake: wet is a penalty, dropped on the bank
