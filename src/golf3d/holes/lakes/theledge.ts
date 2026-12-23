@@ -91,7 +91,7 @@ export const theledge: Hole = {
     ]),
     { kind: 'disc', x: 0, y: 0, r: 16, h: TOP + 1, edge: 8, op: 'set' },
     // the cliff: down off the right of the green, and off the ledge beyond its back
-    brink([{ x: LIP.x + 400, y: 60 }, { x: LIP.x + 400, y: 1200 }], 386),
+    brink([{ x: LIP.x + 400, y: 60 }, { x: LIP.x + 400, y: 1200 }], 382),
     brink([{ x: -900, y: LIP.y + 400 }, { x: 900, y: LIP.y + 400 }], 386),
     brink([{ x: CHASM.x + 37, y: (CHASM.y0 + CHASM.y1) / 2 }, { x: 400, y: (CHASM.y0 + CHASM.y1) / 2 }], 23),
     // the left bank, falling to the green: the goat track runs down it
