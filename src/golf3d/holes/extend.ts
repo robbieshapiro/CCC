@@ -12,6 +12,8 @@ export function extend(h: Hole, at: number, by: number): Hole {
       case 'tilt':
         return p;
       case 'hill':
+      case 'lean':
+      case 'shelf':
       case 'disc':
         return { ...p, y: y(p.y) };
       case 'box':

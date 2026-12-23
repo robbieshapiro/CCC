@@ -48,15 +48,15 @@ export const RATINGS: Record<string, Rated> = {
   },
   southernlakes: {
     at: "2026-12-23",
-    seeds: 6,
+    seeds: 8,
     holes: [
-      { id: "steamer", member: 1.7, strong: 0.3 },
-      { id: "keapoint", member: 1, strong: 0.7 },
-      { id: "shotover", member: 1.8, strong: 1.2 },
-      { id: "cellardoor", member: 1.3, strong: 1.3 },
-      { id: "theledge", member: 0.8, strong: 0.3 },
-      { id: "skippers", member: 2.3, strong: 2.2 },
-      { id: "bungy", member: 1, strong: 1 },
+      { id: "steamer", member: 1.6, strong: 1.3 },
+      { id: "keapoint", member: 1, strong: 0.6 },
+      { id: "shotover", member: 2.4, strong: 1.8 },
+      { id: "cellardoor", member: 2.3, strong: 1.4 },
+      { id: "theledge", member: 0.6, strong: 0.8 },
+      { id: "skippers", member: 2.1, strong: 1.8 },
+      { id: "bungy", member: 1.4, strong: 0.4 },
     ],
   },
   emeraldcoast: {

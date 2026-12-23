@@ -1,19 +1,20 @@
-// Hole 7, The Bungy (par 5, 570 yd as shown), the finale. Off the near rim, straight over a gorge 100 ft deep, the
+// Hole 7, Kawarau, the Bungy (par 5, 570 yd as shown), the finale. Off the near rim, straight over a gorge 100 ft deep, the
 // river rushing through the bottom and the old suspension bridge just left, with the jumpers dropping off it on
-// their ropes. Then down the far side, where a bay of the lake cuts clean across the line to a green on the point,
-// and they set the New Year's fireworks off.
+// their ropes. A side gorge runs down the left of the landing and an arm of the lake up its right. Then down the far side,
+// where a bay of the lake cuts clean across the line to a green on the point, and they set the New Year's fireworks off.
 // The bold line: a full driver over the gorge, then another off the deck, all carry over the bay to the point.
 // The safe line: left round the head of the bay: a second short of the bunker or past it, then an iron to the point.
 // Short off the tee is the gorge: a penalty, dropped on the far rim.
+// The green (Dec 23): three shelves, the front, then up to the back right by the lake, then up again to the back left.
 // The secret: the Coach Road. An old road, mown short, cuts down the left round the bay and feeds onto the point.
 // From the end of a good drive, a wood held down it runs on toward the green.
 import { band, blob, rect } from '../../terrain';
 import type { Hole, V2 } from '../../types';
-import { bunker, greenComplex, greenside } from '../woods';
-import { LAKES_WIND, TUSSOCK_TURF, beeches, profile, slope, tors } from './common';
+import { bunker, greenside } from '../woods';
+import { LAKES_WIND, TUSSOCK_TURF, beeches, pinsOn, profile, shelfGreen, tors } from './common';
 
 const TOP = 60;
-const GREEN = { x: 60, y: 778, rx: 20, ry: 16 };
+const GREEN = { x: 58, y: 776, rx: 24, ry: 20 };
 // the gorge, across in front of the tee
 const GORGE: V2[] = [
   { x: -300, y: 140 },
@@ -29,9 +30,21 @@ const ROAD: V2[] = [
   { x: -40, y: 720 },
   { x: 38, y: 772 },
 ];
-const traps = [greenside(GREEN, 26, 800, 8, 9, 2, 4, 0), greenside(GREEN, 66, 744, 12, 6, 3, 4, 0), greenside(GREEN, 60, 812, 11, 5, 5, 4, 0)];
-// the right side of the landing, and where a lay-up wants to finish
-const crest = bunker(42, 392, 9, 18, 6, 2.4, 0.1);
+const traps = [greenside(GREEN, 26, 800, 8, 9, 2, 4, 0), greenside(GREEN, 66, 744, 12, 6, 3, 4, 0)];
+// a side gorge, down the left of the landing
+const SIDE: V2[] = [
+  { x: -90, y: 180 },
+  { x: -64, y: 300 },
+  { x: -62, y: 400 },
+  { x: -96, y: 500 },
+];
+// and the lake's arm up its right
+const ARM: V2[] = [
+  { x: 130, y: 470 },
+  { x: 78, y: 440 },
+  { x: 72, y: 330 },
+];
+// where a lay-up wants to finish
 const lay = bunker(-52, 566, 9, 14, 4, 2.4, 0.2);
 
 export const bungy: Hole = {
@@ -48,11 +61,11 @@ export const bungy: Hole = {
   chipDrop: 0.7,
   greenFirm: 0.46,
   yards: 570,
-  blurb: 'The river where bungy began. Over the gorge, past the jumpers on the old bridge. Then the lake cuts right across the line to a green on the point where the fireworks go off.',
-  teeTip: 'Driver over the gorge. Then a big one straight over the bay, or left round it in two.',
+  blurb: 'The river where bungy began. Over the gorge to a fairway with a side gorge on its left and the lake on its right. Then the lake cuts right across the line to a three-shelf green on the point where the fireworks go off.',
+  teeTip: 'Driver over the gorge, and keep it straight. Then a big one over the bay, or left round it in two.',
   tee: { x: 0, y: 0 },
-  cup: { x: 60, y: 779 },
-  pins: [{ x: 60, y: 779 }, { x: 49, y: 775 }, { x: 72, y: 780 }, { x: 58, y: 788 }],
+  cup: pinsOn(GREEN, [[12, 11]])[0],
+  pins: pinsOn(GREEN, [[-9, -12], [9, -12], [-14, 11], [12, 11]]),
   aim: 0,
   bounds: { x0: -260, y0: -80, x1: 240, y1: 960 },
   border: [
@@ -74,9 +87,10 @@ export const bungy: Hole = {
     // the lake's stony shore
     { poly: rect(BAY.x0 - 6, BAY.y0 - 6, 236, BAY.y1 + 6), surface: 'sand' },
     { poly: rect(90, 420, 236, 1016), surface: 'sand' },
-    { poly: rect(-256, 827, 236, 1016), surface: 'sand' },
+    { poly: rect(-256, 810, 236, 1016), surface: 'sand' },
     lay.region,
-    crest.region,
+    { poly: band(SIDE, 22), surface: 'rock' },
+    { poly: band(ARM, 24), surface: 'sand' },
     { poly: blob(GREEN.x, GREEN.y, GREEN.rx + 5, GREEN.ry + 5, 3, 0.06), surface: 'fringe' },
     { poly: blob(GREEN.x, GREEN.y, GREEN.rx, GREEN.ry, 3, 0.06), surface: 'green' },
     ...traps.map((t) => t.region),
@@ -87,7 +101,9 @@ export const bungy: Hole = {
     // the lake, round the right and the back of the point
     { poly: rect(95, 420, 236, 1016), level: 0, look: 'sea' },
     { poly: rect(BAY.x0, BAY.y0, 95, BAY.y1), level: 0, look: 'sea' },
-    { poly: rect(-256, 832, 95, 1016), level: 0, look: 'sea' },
+    { poly: rect(-256, 816, 95, 1016), level: 0, look: 'sea' },
+    { poly: band(SIDE, 18), level: 22, look: 'lake' },
+    { poly: band(ARM, 26), level: 35, look: 'lake' },
   ],
   drop: { x: 0, y: 270 },
   terrain: [
@@ -108,20 +124,20 @@ export const bungy: Hole = {
     // the far side leans toward the lake
     { kind: 'hill', x: -300, y: 560, r: 170, h: 18 },
     { kind: 'hill', x: -20, y: 400, r: 26, h: 1.2 },
-    ...greenComplex(GREEN, 17.6, { lift: 0.3, edge: 16, tilt: slope(GREEN, 16, [0.6, -0.8], 2.4), rolls: [[0, -8, 10, 0.55], [12, 5, 9, -0.4], [-12, 6, 9, 0.3]] }),
+    ...shelfGreen(GREEN, 17.9, [0.6, -0.8], 1.1, [[-42, -3, 42, 42, 0.9], [-42, 2, -2, 42, 0.9]]),
     ...traps.flatMap((t) => t.pieces),
     ...lay.pieces,
-    ...crest.pieces,
+    { kind: 'channel', pts: SIDE, width: 24, depth: 34, taper: 40 },
+    { kind: 'channel', pts: ARM, width: 28, depth: 16, taper: 24 },
     // the lake bed off the point
     { kind: 'box', x0: 88, y0: 380, x1: 900, y1: 1400, h: -8, edge: 26, op: 'set' },
     { kind: 'box', x0: BAY.x0 - 4, y0: BAY.y0 - 8, x1: 900, y1: BAY.y1 + 8, h: -8, edge: 22, op: 'set' },
-    { kind: 'box', x0: -900, y0: 822, x1: 900, y1: 1400, h: -8, edge: 30, op: 'set' },
+    { kind: 'box', x0: -900, y0: 804, x1: 900, y1: 1400, h: -8, edge: 30, op: 'set' },
   ],
   walls: [],
   posts: [
     ...tors([[-200, 260, 30], [180, 290, 26], [-180, 40, 24]]),
     ...beeches([{ x: -150, y: 300 }, { x: -160, y: 800 }], 28, 'bu-l', 1, 2),
-    ...beeches([{ x: 64, y: 330 }, { x: 70, y: 420 }], 24, 'bu-r', -1),
   ],
   movers: [],
   pushes: [],

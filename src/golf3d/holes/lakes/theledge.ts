@@ -1,18 +1,20 @@
-// Hole 5, The Schist Ledge (par 3, 170 yd as shown). From a tee on a ledge of grey schist, 85 ft straight down to a
-// small green on a second ledge, hung over the lake: the ground stops a few steps past its right edge and its back,
-// and the water is another 55 ft below that, open all the way to the mountains.
-// The bold line: a short iron with backspin, two clubs less for the drop, over the front bunker at the flag.
+// Hole 5, Pounamu, the Schist Ledge (par 3, 170 yd as shown). From a tee on a ledge of grey schist, 85 ft straight down
+// to a green on a second ledge, hung over the lake: the ground stops a few steps past its right edge, a chasm is cut in
+// across its front right, and the water is another 55 ft below, open all the way to the mountains.
+// The green (Dec 23): three shelves, stepping down from the back left toward the cliff.
+// The bold line: a short iron with backspin, two clubs less for the drop, over the front bunker at the pin's shelf. There's
+// sand along the back too.
 // The safe line: the apron short and left, an easy pitch along the green.
 // The secret: the Goat Track. A mown track slants down the bank on the left toward the green. Land a ball on it and
 // it feeds down onto the putting surface.
 import { band, blob, rect } from '../../terrain';
 import type { Hole, V2 } from '../../types';
-import { greenComplex, greenside } from '../woods';
-import { LAKES_WIND, TUSSOCK_TURF, beeches, profile, slope, tors } from './common';
+import { greenside } from '../woods';
+import { LAKES_WIND, TUSSOCK_TURF, beeches, pinsOn, profile, shelfGreen, tors } from './common';
 
 const TOP = 95;
 const FLOOR = 10;
-const GREEN = { x: -2, y: 236, rx: 20, ry: 16 };
+const GREEN = { x: -4, y: 238, rx: 24, ry: 20 };
 const LAKE = -46;
 // the goat track, down the left bank to the green
 const TRACK: V2[] = [
@@ -21,8 +23,12 @@ const TRACK: V2[] = [
   { x: -38, y: 228 },
 ];
 // the lip of the second cliff, down the right of the green and round its back
-const LIP = { x: 28, y: 264 };
-const traps = [greenside(GREEN, 4, 210, 13, 6, 2, 4.4, 0), greenside(GREEN, -36, 250, 7, 9, 3, 4, 0)];
+const LIP = { x: 25, y: 284 };
+// the chasm, cut in from the lake across the front right: short right is gone too
+const CHASM = { x: -14, y0: 118, y1: 191 };
+// a cliff's edge, wandering in and out: the ground falls to the lake bed within 14 ft of it
+const brink = (pts: V2[], width: number) => ({ kind: 'embankment' as const, pts, h: pts.map(() => LAKE - 8), width, edge: 14, wobble: 5 });
+const traps = [greenside(GREEN, 4, 210, 13, 6, 2, 4.4, 0), greenside(GREEN, -14, 268, 11, 6, 5, 4, 0), greenside(GREEN, -36, 250, 7, 9, 3, 4, 0)];
 
 export const theledge: Hole = {
   id: 'theledge',
@@ -39,11 +45,11 @@ export const theledge: Hole = {
   greenFirm: 0.44,
   noCart: true,
   yards: 170,
-  blurb: 'Greenstone, the treasure of these mountains. Off one ledge and onto another. 85 feet down to a green high over the lake, with nothing behind it and nothing on its right.',
-  teeTip: 'Two clubs less for the drop. Short left is safe; long or right is the lake.',
+  blurb: 'Greenstone, the treasure of these mountains. 85 feet down off one ledge onto another, high over the lake. A chasm short right, nothing at all on the right, and a green that steps down toward the edge.',
+  teeTip: 'Two clubs less for the drop. Short left is safe; right is the lake.',
   tee: { x: 0, y: 0 },
-  cup: { x: -2, y: 236 },
-  pins: [{ x: -2, y: 236 }, { x: -13, y: 232 }, { x: 10, y: 236 }, { x: -4, y: 245 }],
+  cup: pinsOn(GREEN, [[-14, -10]])[0],
+  pins: pinsOn(GREEN, [[-14, -10], [-14, 10], [12, -6], [12, 8]]),
   aim: 0,
   bounds: { x0: -200, y0: -60, x1: 200, y1: 400 },
   border: [
@@ -58,11 +64,12 @@ export const theledge: Hole = {
     // the bare face below the tee
     { poly: rect(-200, 24, 200, 110), surface: 'rock' },
     // the apron in front of the green
-    { poly: blob(-26, 182, 26, 17, 1, 0.06), surface: 'fairway' },
+    { poly: blob(-46, 180, 23, 17, 1, 0.06), surface: 'fairway' },
     { poly: band(TRACK, 9), surface: 'fairway' },
     // the bare lip of the cliff and its face
     { poly: rect(LIP.x - 2, 112, 200, 400), surface: 'rock' },
     { poly: rect(-200, LIP.y - 2, 200, 400), surface: 'rock' },
+    { poly: rect(CHASM.x - 2, CHASM.y0, 200, CHASM.y1), surface: 'rock' },
     { poly: blob(GREEN.x, GREEN.y, GREEN.rx + 5, GREEN.ry + 5, 3, 0.06), surface: 'fringe' },
     { poly: blob(GREEN.x, GREEN.y, GREEN.rx, GREEN.ry, 3, 0.06), surface: 'green' },
     ...traps.map((t) => t.region),
@@ -71,8 +78,9 @@ export const theledge: Hole = {
   water: [
     { poly: rect(LIP.x + 4, -60, 200, 400), level: LAKE, look: 'sea' },
     { poly: rect(-200, LIP.y + 4, LIP.x + 4, 400), level: LAKE, look: 'sea' },
+    { poly: rect(CHASM.x + 4, CHASM.y0 + 4, LIP.x + 4, CHASM.y1 - 4), level: LAKE, look: 'sea' },
   ],
-  drop: { x: -24, y: 184 },
+  drop: { x: -46, y: 182 },
   terrain: [
     // straight down off the ledge to the valley floor
     ...profile(-200, 200, [
@@ -83,18 +91,19 @@ export const theledge: Hole = {
       [380, FLOOR],
     ]),
     { kind: 'disc', x: 0, y: 0, r: 16, h: TOP + 1, edge: 8, op: 'set' },
-    // the cliff: down off the right of the green and off its back
-    { kind: 'box', x0: LIP.x, y0: 60, x1: 900, y1: 1200, h: LAKE - 8, edge: 14, op: 'set' },
-    { kind: 'box', x0: -900, y0: LIP.y, x1: 900, y1: 1200, h: LAKE - 8, edge: 14, op: 'set' },
+    // the cliff: down off the right of the green, and off the ledge beyond its back
+    brink([{ x: LIP.x + 400, y: 60 }, { x: LIP.x + 400, y: 1200 }], 382),
+    brink([{ x: -900, y: LIP.y + 400 }, { x: 900, y: LIP.y + 400 }], 386),
+    brink([{ x: CHASM.x + 37, y: (CHASM.y0 + CHASM.y1) / 2 }, { x: 400, y: (CHASM.y0 + CHASM.y1) / 2 }], 23),
     // the left bank, falling to the green: the goat track runs down it
     { kind: 'hill', x: -110, y: 200, r: 70, h: 12 },
     { kind: 'hill', x: -78, y: 206, r: 44, h: 6 },
-    ...greenComplex(GREEN, FLOOR + 0.4, { lift: 0.2, edge: 14, tilt: slope(GREEN, 14, [0.3, -0.9], 2), rolls: [[-1, -8, 10, 0.5], [12, 3, 9, -0.3], [-12, 6, 9, 0.35]] }),
+    ...shelfGreen(GREEN, FLOOR + 0.6, [0.4, -0.9], 1.1, [[-42, -40, 1, 40, 0.8], [-42, -2, 1, 40, 0.8]]),
     ...traps.flatMap((t) => t.pieces),
   ],
   walls: [],
   posts: [
-    ...tors([[-40, 10, 16], [44, -10, 20], [-150, 120, 30], [26, 130, 18]]),
+    ...tors([[-40, 10, 16], [-34, -34, 20], [-150, 120, 30], [-24, 118, 18]]),
     ...beeches([{ x: -180, y: 150 }, { x: -176, y: 250 }], 24, 'le-l', 1),
   ],
   movers: [],

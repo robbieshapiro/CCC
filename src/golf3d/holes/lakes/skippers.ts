@@ -1,19 +1,20 @@
-// Hole 6, Skippers (par 4, 500 yd as shown), the long one: named for the old gold-rush road cut into the gorge. Along
-// the lip of the gorge with the river far below on the right, the ground leaning that way off the hills on the left,
+// Hole 6, Kōura, Skippers (par 4, 500 yd as shown), the long one: named for the old gold-rush road cut into the gorge.
+// Along the lip of the gorge with the river far below on the right, the ground leaning that way off the hills on the left,
 // a band of bare schist across the fairway where the drives come down, then a ravine with a creek in it and a climb to
-// a green on a shelf under the bluff.
-// The bold line: a driver up the left half, then a wood over the ravine and up the hill to a small green.
+// a green on a shelf under the bluff. A side gully turns up the right of the green, so the shelf drops away on two sides.
+// The bold line: a driver up the left half, then a wood over the ravine and up the hill to the green.
 // The safe line: lay up short of the ravine, and an iron up to the shelf. Left is tussock under the bluff; right is over
 // the edge of the gorge: out of bounds.
+// The green (Dec 23): two shelves, the back one a step up.
 // The secret: the Miners' Road. An old cart road, mown short, climbs the left side under the bluff, over the ravine on
 // the miners' plank bridge, and swings onto the shelf. From its foot, a low runner rides it all the way up onto the green.
 import { band, blob, rect } from '../../terrain';
 import type { Hole, V2 } from '../../types';
-import { bunker, greenComplex, greenside } from '../woods';
-import { LAKES_WIND, TUSSOCK_TURF, beeches, cliff, profile, slope, stoneBridge, tors } from './common';
+import { bunker, greenside } from '../woods';
+import { LAKES_WIND, TUSSOCK_TURF, beeches, cliff, pinsOn, profile, shelfGreen, stoneBridge, tors } from './common';
 
 const TOP = 34;
-const GREEN = { x: -80, y: 724, rx: 20, ry: 16 };
+const GREEN = { x: -82, y: 728, rx: 24, ry: 20 };
 const SHELF = 29.6;
 // the lip of the gorge, down the right
 const LIP = 48;
@@ -35,6 +36,12 @@ const RAVINE: V2[] = [
   { x: 0, y: 656 },
   { x: LIP + 20, y: 664 },
 ];
+// and its side gully, up the right of the green
+const GULLY: V2[] = [
+  { x: 14, y: 656 },
+  { x: -14, y: 706 },
+  { x: -22, y: 790 },
+];
 // the miners' old plank bridge over it, where the road crosses
 const plank = stoneBridge({ x: -129, y: 616 }, { x: -127, y: 678 }, 6, 25.4);
 const bridge = {
@@ -44,7 +51,7 @@ const bridge = {
   walls: plank.walls.map((w) => ({ ...w, look: 'wood' as const })),
   decor: { ...plank.decor, kind: 'plankbridge' },
 };
-const traps = [greenside(GREEN, -44, 726, 7, 10, 2, 4, 0), greenside(GREEN, -74, 692, 11, 6, 3, 4, 0.2), greenside(GREEN, -84, 758, 11, 6, 5, 4, 0)];
+const traps = [greenside(GREEN, -74, 692, 11, 6, 3, 4, 0.2), greenside(GREEN, -84, 758, 11, 6, 5, 4, 0)];
 const pot = bunker(-36, 528, 9, 13, 4, 2.2, 0.3);
 
 export const skippers: Hole = {
@@ -61,11 +68,11 @@ export const skippers: Hole = {
   chipDrop: 0.7,
   greenFirm: 0.44,
   yards: 500,
-  blurb: 'Gold, and the rush that cut this road. The long one. Along the lip of the gorge, a schist band across the landing, then over a ravine and up to the shelf. Right is over the edge.',
+  blurb: 'Gold, and the rush that cut this road. The long one. Along the lip of the gorge, a schist band across the landing, then over a ravine to a two-shelf green with a gully up its right. Right is over the edge.',
   teeTip: 'Driver up the left half. Then a wood over the ravine, or lay up short of it.',
   tee: { x: 0, y: -40 },
-  cup: { x: -80, y: 726 },
-  pins: [{ x: -80, y: 726 }, { x: -91, y: 720 }, { x: -69, y: 727 }, { x: -83, y: 734 }],
+  cup: pinsOn(GREEN, [[-9, -11]])[0],
+  pins: pinsOn(GREEN, [[-9, -11], [8, -11], [-10, 11], [9, 11]]),
   aim: -0.03,
   bounds: { x0: -260, y0: -100, x1: 170, y1: 880 },
   border: [
@@ -86,6 +93,7 @@ export const skippers: Hole = {
     { poly: band([{ x: -46, y: 684 }, { x: -64, y: 700 }], 22), surface: 'fairway' },
     // the ravine's bare schist faces
     { poly: band(RAVINE, 22), surface: 'rock' },
+    { poly: band(GULLY, 19), surface: 'rock' },
     { poly: band(BAND, 12), surface: 'rock' },
     { poly: band(ROAD, 11), surface: 'fairway' },
     bridge.region,
@@ -101,6 +109,7 @@ export const skippers: Hole = {
     { poly: rect(LIP + 50, -100, 170, 880), level: -50, look: 'lake' },
     // the creek in the ravine: a ball down there is gone, dropped short of it
     { poly: band(RAVINE, 8), level: 9, look: 'lake' },
+    { poly: band(GULLY, 14), level: 15, look: 'lake' },
   ],
   drop: { x: -40, y: 600 },
   terrain: [
@@ -125,11 +134,12 @@ export const skippers: Hole = {
     // the schist band stands up a little across the landing
     { kind: 'embankment', pts: BAND, h: [17.4, 16.6], width: 8, edge: 6 },
     { kind: 'channel', pts: RAVINE, width: 24, depth: 18 },
+    { kind: 'channel', pts: GULLY, width: 21, depth: 20, taper: 24 },
     bridge.piece,
     // rollers
     { kind: 'hill', x: 14, y: 300, r: 24, h: 1.2 },
     { kind: 'hill', x: -20, y: 480, r: 22, h: 1 },
-    ...greenComplex(GREEN, SHELF, { lift: 0.3, edge: 16, tilt: slope(GREEN, 16, [0.6, -0.8], 2.4), rolls: [[0, -8, 10, 0.5], [12, 5, 9, -0.35], [-12, 6, 9, 0.3]] }),
+    ...shelfGreen(GREEN, SHELF + 0.3, [0.6, -0.8], 1.1, [[-42, -2, 42, 42, 1.3]]),
     ...pot.pieces,
     ...traps.flatMap((t) => t.pieces),
     // off the lip: a long way down to the river
