@@ -319,6 +319,7 @@ const COURSES: Course[] = ([
     whatsNew: [
       'Real ball flight: backspin holds and zips back, topspin runs. Chips check up.',
       'Nukes are your call: a pure drive goes to the marker. Swing into the red and hit the gold to nuke it to the red ring.',
+      'Rolling ground: a sidehill lie curves the ball downhill, uphill flies shorter. The marker allows for it.',
       'Wind moves a long shot more than a wedge.',
       'New: tap Stock for a punch (low) or a flop (high, soft).',
       'Rough takes your spin off. Now and then it jumps.',

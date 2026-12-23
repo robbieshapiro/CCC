@@ -76,17 +76,23 @@ function surfaceTexture(h: Hole, hd: boolean, shade: (paint: (x: number, y: numb
   g.fillStyle = h.outside ?? (h.theme === 'volcanic' ? '#2a2624' : h.theme === 'coastal' ? '#8e8a52' : h.theme === 'haunted' ? HAUNTED_FLOOR : h.theme === 'autumn' ? AUTUMN_FLOOR : LANDS_FLOOR[h.theme ?? ''] ?? kitOf(h)?.floor ?? '#284a25');
   g.fillRect(x0, y0, x1 - x0, y1 - y0);
   const layers: { poly: V2[]; surface: Surface }[] = [{ poly: h.border, surface: h.base }, ...h.regions];
+  let cut = false;
   for (const { poly, surface } of layers) {
     // the first cut: a strip between fairway and rough, mown a notch longer than the one and shorter than the other
-    if (hd && surface === 'fairway' && h.base === 'rough') {
+    // (every fairway's at once, before any of them is filled, so it never crosses one)
+    if (hd && !cut && surface === 'fairway' && h.base === 'rough') {
+      cut = true;
       g.save();
       trace(h.border);
       g.clip();
-      trace(poly);
       g.lineJoin = 'round';
       g.lineWidth = 9;
       g.strokeStyle = '#' + new THREE.Color(surfaceColor(h, 'fairway')).lerp(new THREE.Color(surfaceColor(h, 'rough')), 0.5).getHexString();
-      g.stroke();
+      for (const l of layers) {
+        if (l.surface !== 'fairway') continue;
+        trace(l.poly);
+        g.stroke();
+      }
       g.restore();
     }
     g.save();
