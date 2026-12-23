@@ -4,7 +4,7 @@
 // The play: a driver to the corner, short of the poplars, then a short iron up to the bench.
 // The reward: a drive carried over the end of the poplars leaves a wedge.
 // The bail-out: the middle of the valley, straight on. Left of the posts is the vines: out of bounds.
-// The secret: the Tractor Lane. A mown lane runs through a gap in the poplars toward the green. Find it off the tee
+// The secret: the Tractor Lane. A packed gravel lane runs through a gap in the poplars toward the green. Find it off the tee
 // and you're left a flick up to the bench.
 import { band, blob, rect } from '../../terrain';
 import type { Hole, V2 } from '../../types';
@@ -60,7 +60,8 @@ export const cellardoor: Hole = {
     { poly: blob(0, 400, 35, 110, 1, 0.05), surface: 'fairway' },
     // round the corner and up to the bench
     { poly: band([{ x: 20, y: 500 }, { x: 80, y: 560 }, { x: 130, y: 610 }], 28), surface: 'fairway' },
-    { poly: band(LANE, 10), surface: 'fairway' },
+    // packed gravel, so a drive that finds it runs (Dec 27: balls land softer with real flight)
+    { poly: band(LANE, 10), surface: 'path' },
     { poly: blob(GREEN.x, GREEN.y, GREEN.rx + 5, GREEN.ry + 5, 3, 0.06), surface: 'fringe' },
     { poly: blob(GREEN.x, GREEN.y, GREEN.rx, GREEN.ry, 3, 0.06), surface: 'green' },
     corner.region,
@@ -99,7 +100,7 @@ export const cellardoor: Hole = {
   movers: [],
   pushes: [],
   zones: [{ id: 'tractorlane', poly: band(LANE, 10) }],
-  secret: { name: 'The Tractor Lane', zone: 'tractorlane', hint: 'A mown lane runs through a gap in the poplars toward the green. Find it off the tee for a flick up to the bench.' },
+  secret: { name: 'The Tractor Lane', zone: 'tractorlane', hint: 'A gravel lane runs through a gap in the poplars toward the green. Find it off the tee for a flick up to the bench.' },
   // the cellar door, out in the vines on the left: tap it between shots for a glass
   apres: { x: -120, y: 300 },
   flyover: [

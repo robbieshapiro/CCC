@@ -49,7 +49,7 @@ export const capepoint: Hole = {
   gusts: true,
   weather: 'gale',
   chipDrop: 0.7,
-  greenFirm: 0.5,
+  greenFirm: 0.46,
   yards: 690,
   blurb: 'The finale. Over the chasm and out along the point, cliffs on the left and the bay on the right, to a green on the tip.',
   teeTip: 'Driver over the chasm. Then a wood over the rock band, or lay up short of it.',

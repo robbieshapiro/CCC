@@ -39,7 +39,7 @@ export const theledge: Hole = {
   gusts: true,
   weather: 'gale',
   chipDrop: 0.7,
-  greenFirm: 0.1,
+  greenFirm: 0.36,
   noCart: true,
   yards: 170,
   blurb: 'The breather. Off a ledge of schist, 85 feet down to a big green on the valley floor. The creek runs behind it.',

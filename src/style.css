@@ -2878,3 +2878,17 @@ p.jv-cal-course { background: none; color: var(--muted); padding: 0; margin: 0; 
 .card-friday small { font-size: 13px; color: #e6dcc6; }
 @keyframes cf-flip { 0%, 70%, 100% { transform: rotateY(0); } 85% { transform: rotateY(180deg); } }
 @media (prefers-reduced-motion: reduce) { .card-friday > span { animation: none; } }
+
+/* Real ball flight (Dec 27): the shot type under the strike ball, what the shot will do when it lands, and the readout after */
+.g3-ui .g3-strike .g3-type { grid-column: 1 / -1; justify-self: center; margin-top: 6px; min-width: 62px; min-height: 34px; padding: 5px 10px; border-radius: 999px; border: 1px solid rgba(184, 149, 90, 0.8); background: rgba(15, 42, 31, 0.82); color: #fbf3df; font: 800 12px var(--font); cursor: pointer; }
+.g3-ui .g3-strike .g3-type.on { background: #ffd23f; color: #1c2a20; border-color: #ffd23f; }
+.g3-ui .g3-strike .g3-type[hidden] { display: none; }
+.g3-land { gap: 9px; width: max-content; max-width: calc(100vw - 20px); font-size: 13px; pointer-events: none; }
+.g3-land span { font-size: 13px; white-space: nowrap; }
+.g3-land span + span { padding-left: 9px; }
+.g3-land b { color: #ffd23f; }
+.g3-shotdata { position: absolute; left: 50%; top: calc(var(--hud-top, 76px) + 44px); transform: translateX(-50%); z-index: 5; display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 12px; width: max-content; max-width: min(520px, calc(100vw - 150px)); padding: 6px 14px; border-radius: 14px; background: rgba(8, 18, 13, 0.72); color: #dbe9df; font-size: 12px; pointer-events: none; }
+.g3-shotdata[hidden] { display: none; }
+@media (max-width: 560px) { .g3-shotdata { left: 14px; transform: none; justify-content: flex-start; max-width: calc(100vw - 122px); } }
+@media (min-width: 561px) { .g3-shotdata { top: calc(var(--hud-top, 76px) + 90px); } }
+.g3-shotdata b { color: #fff; font-variant-numeric: tabular-nums; }
