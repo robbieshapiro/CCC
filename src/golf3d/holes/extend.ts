@@ -17,6 +17,8 @@ export function extend(h: Hole, at: number, by: number): Hole {
       case 'box':
       case 'ramp':
         return { ...p, y0: y(p.y0), y1: y(p.y1) };
+      case 'swell':
+        return p;
       case 'channel':
       case 'embankment':
         return { ...p, pts: pts(p.pts) };
