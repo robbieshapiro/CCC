@@ -311,6 +311,8 @@ const COURSES: Course[] = ([
     // braided river, through the vineyards, off a schist ledge, along a gold-rush gorge road and over a gorge past the
     // bungy bridge to a point where the New Year's fireworks go off. Sheep, red deer, kea and a paraglider about, the
     // old steamer on the lake, jet boats on the river, and a cellar door to find.
+    // out for practice early, so there's time to get used to real flight (Dec 22, Robbie)
+    practiceFrom: '2026-12-22',
     opens: '2026-12-27',
     whatsNew: [
       'Real ball flight: backspin holds and zips back, topspin runs.',
