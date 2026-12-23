@@ -1,3 +1,4 @@
+import { swellAt } from './contour';
 import type { Hole, Piece, Surface, V2, Water } from './types';
 
 const smooth = (t: number) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
@@ -12,6 +13,8 @@ function segDist(p: V2, a: V2, b: V2) {
 // value + weight for one piece at (x, y)
 function piece(p: Piece, x: number, y: number): [number, number] {
   switch (p.kind) {
+    case 'swell':
+      return [swellAt(p.of, x, y), 1];
     case 'tilt':
       return [p.gx * x + p.gy * y, 1];
     case 'hill': {
@@ -120,12 +123,12 @@ export function heightAt(h: Hole, x: number, y: number): number {
   return exactHeight(h, x, y);
 }
 
-function exactHeight(h: Hole, x: number, y: number): number {
+export function exactHeight(h: Hole, x: number, y: number): number {
   let z = 0;
   for (const p of h.terrain) {
     const [v, w] = piece(p, x, y);
     if (!w) continue;
-    if (p.kind === 'embankment' || (p.kind !== 'tilt' && p.kind !== 'channel' && p.op === 'set')) z += (v - z) * w;
+    if (p.kind === 'embankment' || (p.kind !== 'tilt' && p.kind !== 'swell' && p.kind !== 'channel' && p.op === 'set')) z += (v - z) * w;
     else z += v;
   }
   return z;
