@@ -22,6 +22,7 @@ Last updated Dec 24, 2026 (the Greenkeeper gives New Zealand's two bold landings
 
 | PR | What |
 |---|---|
+| #488 | **The North Pole's running board, and faces you can see** (Robbie): the card on home lists everyone who has teed off in any club, with their best score, rounds played, who's out now and what each place pays (`northpole_board`). A tie shares its place and says a playoff on Christmas Day, hole TBD. Face thumbnails everywhere are framed on the face, not head to waist, and are drawn again if the phone drops the drawing context |
 | #487 | The Greenkeeper tunes Aotearoa New Zealand (Dec 27) to the Emerald Coast's week (32 cards, 4 members, -0.75 a card; robot calibrated at SKILL 0.55, the steadiest yet). Members hit 70% of fairways, putt 1.27 a hole and made double on 2% of holes, but a member-skill robot played New Zealand at +11 for seven holes, most of it on two holes. **More room on the bold landings, water still both sides:** Māra Wāina's paddock 56 ft across (46; the far dam moved 12 ft out, so a full drive at the paddock stays dry; robot +3.5 to +1.25) and Kimiākau's far bar 54 ft (46; +3.25 to +3.0, still the hardest). Robot now about +8.5 for the course. Same pars, scenery and hidden spots. |
 | #486 | **Practice at the North Pole** (Robbie): a Practice link under Play on the home card (`#/northpole/practice`), for everyone, as often as they like. Nothing is saved or sent, and the three counting rounds aren't touched |
 | #484 | **The North Pole, harder, and three rounds each** (Robbie: way too easy; three rounds only, and very clear). Fairways about half as wide, open water either side of the ice bridge, the rink's green and the landing zone, smaller, firmer, quicker greens with more tilt, tucked pins, deeper snow; the par 3 and par 5 longer again, with smaller greens, in #485. Rounds live in `northpole_rounds` (`northpole_state`, `northpole_start`, `northpole_save`, `northpole_finish`): saved after every stroke and picked up where they were left. Home shows three numbered baubles and "Play round 1 of 3"; the tee, the Leave sheet and the results card say which round it is |
@@ -373,6 +374,8 @@ Last updated Dec 24, 2026 (the Greenkeeper gives New Zealand's two bold landings
 
 ## Setup status
 
+- [ ] Apply PR #488's SQL (`northpole_board`), right after it merges.
+- [ ] **The North Pole playoff** (Robbie to pick the hole): the board promises one for a tie, but it isn't built. Until it is, `northpole_places` pays a tie to whoever posted the score first, at midnight Eastern as Dec 25 ends.
 - [x] #484's `northpole_rounds` table, its four functions and `submit_bar()` applied live (Dec 24, checked: every function matches the tested one)
 - [x] #482's `submit_bar()`, `bar_board()`, `northpole_places()`, `person_bonus()`, `trophy_progress()` and the `santahat` shop row applied live (Dec 24, checked: every function matches the tested one)
 - [x] #468's `card_bonus()` and new `cards_allowed()` applied live (Dec 18, checked: 10 today, +5 on Dec 25, 0 Saturday)

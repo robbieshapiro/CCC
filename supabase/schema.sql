@@ -2858,6 +2858,33 @@ begin
 end $$;
 grant execute on function northpole_finish(uuid, bigint, int[]) to anon;
 
+-- the running board on home (Robbie, Dec 24): everyone who has teed off, in any club, their best round, how many rounds
+-- they've finished (counted by scores in, so a round kept from before the holes got harder counts) and whether they're
+-- out there now. Best score first, then whoever posted it first; nobody's score yet, last.
+create or replace function northpole_board(p_token uuid) returns json
+language plpgsql stable security definer set search_path = public, extensions as $$
+declare me players := player_for(p_token);
+begin
+  return (
+    with people as (
+      select distinct on (lower(p.name), p.pin_hash) lower(p.name) as k, p.pin_hash as h, p.name, p.id, p.avatar
+      from players p order by lower(p.name), p.pin_hash, p.host_only, p.created_at
+    ), scored as (
+      select lower(p.name) as k, p.pin_hash as h, max(b.score) as score, count(*)::int as rounds,
+        (array_agg(b.created_at order by b.score desc, b.created_at))[1] as at
+      from bar_scores b join players p on p.id = b.player_id where b.game = 'northpole' group by 1, 2
+    ), out as (
+      select distinct lower(p.name) as k, p.pin_hash as h from northpole_rounds r join players p on p.id = r.player_id where not r.done
+    )
+    select coalesce(json_agg(json_build_object('playerId', pe.id, 'avatar', pe.avatar, 'name', pe.name, 'score', s.score,
+        'rounds', coalesce(s.rounds, 0), 'out', o.k is not null, 'mine', pe.k = lower(me.name) and pe.h = me.pin_hash)
+      order by s.score desc nulls last, s.at, pe.name), '[]')
+    from people pe left join scored s on s.k = pe.k and s.h = pe.h left join out o on o.k = pe.k and o.h = pe.h
+    where s.k is not null or o.k is not null
+  );
+end $$;
+grant execute on function northpole_board(uuid) to anon;
+
 -- Christmas at the North Pole (Dec 24 and 25, 2026): the top three once it has closed, on one board across every club,
 -- best round each, a tie to whoever posted it first. $12,500, $7,500 and $5,000 (POLE_PRIZES in src/golf3d/northpole.ts).
 create or replace function northpole_places() returns table (k text, h text, place int, amount int)

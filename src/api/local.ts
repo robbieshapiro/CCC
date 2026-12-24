@@ -15,7 +15,7 @@ import { openFloor, OPEN_PER_PLAYER, payouts } from '../purse';
 import { balanceOf, canShop, earningsOf, itemById, needsTitle } from '../shop';
 import { SAMPLES } from '../designer/samples';
 import { CURSES_A_WEEK, LOCKER_MAX, powerOf } from '../powerups';
-import type { PoleState } from './types';
+import type { PoleState, PoleRow } from './types';
 import type { Tweaks } from '../golf3d/tweaks';
 import { ACE_ADD, ACE_SEED } from '../acepot';
 import { BACK_ODDS, backLine, daysLeft, priceField } from '../book';
@@ -2125,6 +2125,30 @@ export const localApi: Api & { seedDemo(session: { token: string }): void; local
     const mine = (db.pole ?? []).filter((r) => r.playerId === me.id);
     const now = mine.find((r) => !r.done);
     return { done: mine.filter((r) => r.done).length, now: now ? { id: now.id, holes: now.holes, shots: now.shots } : null };
+  },
+
+  async poleBoard(session): Promise<PoleRow[]> {
+    const db = load();
+    const me = homeOf(db, playerByToken(db, session.token));
+    const key = (p: DbPlayer) => `${p.name.toLowerCase()}|${p.pin}`;
+    const rows = new Map<string, PoleRow & { at: string }>();
+    const row = (id: string) => {
+      const p = db.players.find((x) => x.id === id);
+      if (!p) return null;
+      if (!rows.has(key(p))) rows.set(key(p), { playerId: p.id, avatar: p.avatar, name: p.name, score: null, rounds: 0, out: false, mine: key(p) === key(me), at: '' });
+      return rows.get(key(p))!;
+    };
+    for (const b of (db.bar ?? []).filter((x) => x.game === 'northpole')) {
+      const r = row(b.playerId);
+      if (!r) continue;
+      r.rounds++;
+      if (r.score === null || b.score > r.score) Object.assign(r, { score: b.score, at: b.at ?? '' });
+    }
+    for (const x of (db.pole ?? []).filter((x) => !x.done)) {
+      const r = row(x.playerId);
+      if (r) r.out = true;
+    }
+    return [...rows.values()].sort((a, b) => (b.score ?? -99) - (a.score ?? -99) || a.at.localeCompare(b.at));
   },
 
   async poleStart(session) {
