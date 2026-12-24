@@ -15,7 +15,7 @@ import { openFloor, OPEN_PER_PLAYER, payouts } from '../purse';
 import { balanceOf, canShop, earningsOf, itemById, needsTitle } from '../shop';
 import { SAMPLES } from '../designer/samples';
 import { CURSES_A_WEEK, LOCKER_MAX, powerOf } from '../powerups';
-import type { PoleState, PoleRow } from './types';
+import type { PoleState, PoleRow, PolePlayoff } from './types';
 import type { Tweaks } from '../golf3d/tweaks';
 import { ACE_ADD, ACE_SEED } from '../acepot';
 import { BACK_ODDS, backLine, daysLeft, priceField } from '../book';
@@ -30,7 +30,7 @@ type DbInvite = Omit<Invite, 'usedBy'> & { groupId: string; usedBy: string | nul
 type DbFeedback = Omit<Feedback, 'from'> & { groupId: string; playerId: string };
 type DbPractice = { id: number; groupId: string; playerId: string; kind: PracticeKind; startedAt: string; endedAt: string | null; shots: number };
 type DbPower = { id: number; ownerId: string; kind: string; price: number; status: string; targetId?: string; fromId?: string; at?: string; usedAt?: string };
-type Db = { pole?: { id: number; playerId: string; holes: number[]; shots: number; done: boolean }[]; shotTries?: (ShotTry & { playerId: string; day: string; at: string })[]; memberCards?: { id: number; playerId: string; design: number; day: string; total: number | null }[]; replays?: { id: number; playerId: string; day: string; kind: import('../replay').ReplayKind; score: number; data: import('../replay').ReplayData; at: string }[]; aceSwings?: { playerId: string; day: string; holed: boolean; ft: number | null; pot: number; payout: number; at: string }[]; schedule?: Record<string, string>; tweaks?: Tweaks; requests?: CourseRequest[]; agentNotes?: AgentNote[]; live?: { id: number; hostId: string; course: string; players: string[]; started: boolean; at: string }[]; free?: { playerId: string; course: string; holes: number[]; total: number; par: number; createdAt: string }[]; groups: Record<string, { id: string; name: string }>; players: DbPlayer[]; rounds: DbRound[]; invites?: DbInvite[]; feedback?: DbFeedback[]; notices?: (Notice & { groupId: string; authorId: string; live: boolean })[]; practice?: DbPractice[]; days?: { playerId: string; day: string; visits: number; lockers: number }[]; seen?: Record<string, string>; daily?: { playerId: string; day: string; t: DailyTry }[]; bar?: { playerId: string; game: string; week: string; score: number; at?: string }[]; designs?: (Design & { playerId: string; reviewedAt?: string })[]; purchases?: { playerId: string; item: string; price: number }[]; powerups?: DbPower[]; designPlays?: { design: number; playerId: string; week: string }[]; cards?: (CardProgress & { id: number; playerId: string; day: string; course: string; done: boolean; forfeited?: boolean })[]; shoutouts?: { id: number; groupId: string; fromId: string; toId: string; kind: ShoutKind; body: string; seen: boolean; removed: boolean; createdAt: string }[]; nominations?: DbNomination[]; trophyPay?: Record<string, Record<string, number>>; trophyBase?: string[]; casino?: { id: number; playerId: string; stake: number; payout: number | null; at: string; p: number[]; d: number[]; deck: number[]; doubled: boolean; outcome: BjOutcome | null; game?: 'popashot' | 'billiards' | 'acepot' | 'book' | 'uth'; uth?: { cards: number[]; ante: number; trips: number; play: number; stage: UthStage; result: UthView['result'] }; mo?: number; score?: number; ace?: { holed: boolean; ft: number | null; pot: number }; book?: { kind: 'winner' | 'back'; week: string; pick: string | null; pickName: string | null; line: number | null; odds: number } }[]; barSettings?: Record<string, boolean>; approved?: Record<string, string> };
+type Db = { poleOff?: { playerId: string; hole: number; shots: number; strokes: number | null; flights: import('../replay').ReplayData[] }[]; pole?: { id: number; playerId: string; holes: number[]; shots: number; done: boolean }[]; shotTries?: (ShotTry & { playerId: string; day: string; at: string })[]; memberCards?: { id: number; playerId: string; design: number; day: string; total: number | null }[]; replays?: { id: number; playerId: string; day: string; kind: import('../replay').ReplayKind; score: number; data: import('../replay').ReplayData; at: string }[]; aceSwings?: { playerId: string; day: string; holed: boolean; ft: number | null; pot: number; payout: number; at: string }[]; schedule?: Record<string, string>; tweaks?: Tweaks; requests?: CourseRequest[]; agentNotes?: AgentNote[]; live?: { id: number; hostId: string; course: string; players: string[]; started: boolean; at: string }[]; free?: { playerId: string; course: string; holes: number[]; total: number; par: number; createdAt: string }[]; groups: Record<string, { id: string; name: string }>; players: DbPlayer[]; rounds: DbRound[]; invites?: DbInvite[]; feedback?: DbFeedback[]; notices?: (Notice & { groupId: string; authorId: string; live: boolean })[]; practice?: DbPractice[]; days?: { playerId: string; day: string; visits: number; lockers: number }[]; seen?: Record<string, string>; daily?: { playerId: string; day: string; t: DailyTry }[]; bar?: { playerId: string; game: string; week: string; score: number; at?: string }[]; designs?: (Design & { playerId: string; reviewedAt?: string })[]; purchases?: { playerId: string; item: string; price: number }[]; powerups?: DbPower[]; designPlays?: { design: number; playerId: string; week: string }[]; cards?: (CardProgress & { id: number; playerId: string; day: string; course: string; done: boolean; forfeited?: boolean })[]; shoutouts?: { id: number; groupId: string; fromId: string; toId: string; kind: ShoutKind; body: string; seen: boolean; removed: boolean; createdAt: string }[]; nominations?: DbNomination[]; trophyPay?: Record<string, Record<string, number>>; trophyBase?: string[]; casino?: { id: number; playerId: string; stake: number; payout: number | null; at: string; p: number[]; d: number[]; deck: number[]; doubled: boolean; outcome: BjOutcome | null; game?: 'popashot' | 'billiards' | 'acepot' | 'book' | 'uth'; uth?: { cards: number[]; ante: number; trips: number; play: number; stage: UthStage; result: UthView['result'] }; mo?: number; score?: number; ace?: { holed: boolean; ft: number | null; pot: number }; book?: { kind: 'winner' | 'back'; week: string; pick: string | null; pickName: string | null; line: number | null; odds: number } }[]; barSettings?: Record<string, boolean>; approved?: Record<string, string> };
 type DbNomination = { id: number; groupId: string; by: string; name: string; phone: string | null; status: 'pending' | 'invited' | 'declined'; inviteId: string | null; createdAt: string };
 
 const KEY = 'ccc-local-db';
@@ -188,20 +188,33 @@ function drivePlaces(db: Db, game: 'drive' | 'targets' = 'drive'): { day: string
   return [...days].flatMap(([d, day]) => [...day].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([key], i) => ({ day: d, key, place: i + 1 })));
 }
 
-// Christmas at the North Pole: the top three once it has closed, as northpole_places does (best round, then who first
-// posted it)
-function polePlaces(db: Db): string[] {
-  if (Date.now() < POLE_SETTLES) return [];
-  const best = new Map<string, { score: number; at: string }>();
+// Christmas at the North Pole: everyone with a score and where the live playoff has them, as northpole_field does
+function poleField(db: Db) {
+  const f = new Map<string, { id: string; score: number; at: string; holes: number[] }>();
   for (const b of db.bar ?? []) {
     const p = b.game === 'northpole' ? db.players.find((x) => x.id === b.playerId) : undefined;
     if (!p) continue;
     const k = `${p.name.toLowerCase()}|${p.pin}`;
-    const was = best.get(k);
-    if (!was || b.score > was.score) best.set(k, { score: b.score, at: b.at ?? '' });
+    const was = f.get(k);
+    const holes = (db.poleOff ?? []).filter((o) => o.playerId === p.id && o.strokes !== null).sort((a, z) => a.hole - z.hole).map((o) => o.strokes!);
+    if (!was || b.score > was.score) f.set(k, { id: p.id, score: b.score, at: b.at ?? '', holes });
   }
-  return [...best].sort((a, b) => b[1].score - a[1].score || a[1].at.localeCompare(b[1].at)).slice(0, 3).map(([k]) => k);
+  // who's in front on the holes both have finished: under 0, a is
+  const cmp = (a: number[], b: number[]) => {
+    for (let i = 0; i < Math.min(a.length, b.length); i++) if (a[i] !== b[i]) return a[i] - b[i];
+    return 0;
+  };
+  const all = [...f].map(([k, v]) => ({ k, ...v }));
+  return all
+    .map((a) => {
+      const others = all.filter((b) => b !== a);
+      const level = others.filter((b) => b.score === a.score && cmp(a.holes, b.holes) === 0);
+      return { ...a, ahead: others.filter((b) => b.score > a.score || (b.score === a.score && cmp(b.holes, a.holes) < 0)).length, level: level.length, waits: level.some((b) => b.holes.length < a.holes.length) };
+    })
+    .sort((a, b) => b.score - a.score || cmp([...a.holes, 99], [...b.holes, 99]) || a.at.localeCompare(b.at));
 }
+const poleSettled = (db: Db) => Date.now() >= POLE_SETTLES || (Date.now() >= POLE_CARDS_IN && !poleField(db).some((f) => f.level > 0 && f.ahead < 3));
+const polePlaces = (db: Db): string[] => (poleSettled(db) ? poleField(db).slice(0, 3).map((f) => f.k) : []);
 
 function playerByToken(db: Db, token: string): DbPlayer {
   const p = db.players.find((x) => x.token === token);
@@ -2148,7 +2161,63 @@ export const localApi: Api & { seedDemo(session: { token: string }): void; local
       const r = row(x.playerId);
       if (r) r.out = true;
     }
-    return [...rows.values()].sort((a, b) => (b.score ?? -99) - (a.score ?? -99) || a.at.localeCompare(b.at));
+    const order = poleField(db).map((f) => f.id);
+    const spot = (id: string) => (order.includes(id) ? order.indexOf(id) : 99);
+    return [...rows.values()].sort((a, b) => spot(a.playerId) - spot(b.playerId));
+  },
+
+  async polePlayoff(session): Promise<PolePlayoff | null> {
+    const db = load();
+    const me = homeOf(db, playerByToken(db, session.token));
+    const f = poleField(db);
+    const tied = f.filter((a) => f.filter((b) => b.score > a.score).length < 3 && f.filter((b) => b.score === a.score).length > 1);
+    if (!tied.length) return null;
+    return {
+      settled: poleSettled(db),
+      players: tied.map((t) => {
+        const p = db.players.find((x) => x.id === t.id)!;
+        const off = (db.poleOff ?? []).filter((o) => o.playerId === t.id).sort((a, b) => a.hole - b.hole);
+        const now = off.find((o) => o.strokes === null);
+        const isIn = t.level > 0 && t.ahead < 3;
+        return { playerId: t.id, name: p.name, avatar: p.avatar, mine: t.id === me.id, score: t.score, holes: t.holes, place: t.ahead + 1, in: isIn, can: isIn && !t.waits, next: t.holes.length + 1, now: now ? { hole: now.hole, shots: now.shots, flights: now.flights.length } : null, flights: off.map((o) => o.flights.length) };
+      }),
+    };
+  },
+  async polePlayoffStart(session) {
+    const db = load();
+    const me = homeOf(db, playerByToken(db, session.token));
+    if (Date.now() < POLE_CARDS_IN) throw new Error('The playoff starts at 8:05 PM Eastern.');
+    if (Date.now() >= POLE_SETTLES) throw new Error('The playoff is over.');
+    const on = (db.poleOff ?? []).find((o) => o.playerId === me.id && o.strokes === null);
+    if (on) return { hole: on.hole, shots: on.shots };
+    const f = poleField(db).find((x) => x.id === me.id);
+    if (!f || !f.level || f.ahead >= 3) throw new Error("You're not in the playoff.");
+    if (f.waits) throw new Error('Waiting for the others to finish the last hole.');
+    (db.poleOff ??= []).push({ playerId: me.id, hole: f.holes.length + 1, shots: 0, strokes: null, flights: [] });
+    save(db);
+    return { hole: f.holes.length + 1, shots: 0 };
+  },
+  async polePlayoffSave(session, hole, shots, flight) {
+    const db = load();
+    const me = homeOf(db, playerByToken(db, session.token));
+    const o = db.poleOff?.find((x) => x.playerId === me.id && x.hole === hole && x.strokes === null);
+    if (!o) return;
+    o.shots = Math.max(o.shots, shots);
+    if (flight) o.flights.push(flight);
+    save(db);
+  },
+  async polePlayoffFinish(session, hole, strokes) {
+    const db = load();
+    const me = homeOf(db, playerByToken(db, session.token));
+    const o = db.poleOff?.find((x) => x.playerId === me.id && x.hole === hole);
+    if (!o) throw new Error("That hole isn't yours.");
+    if (o.strokes !== null) return;
+    if (strokes < o.shots) throw new Error("That score doesn't look right.");
+    o.strokes = o.shots = strokes;
+    save(db);
+  },
+  async polePlayoffFlights(_session, playerId, hole, from) {
+    return (load().poleOff ?? []).find((o) => o.playerId === playerId && o.hole === hole)?.flights.slice(from) ?? [];
   },
 
   async poleStart(session) {

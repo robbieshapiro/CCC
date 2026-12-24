@@ -221,7 +221,11 @@ export type BarBoard = { week: string; board: { playerId?: string; avatar?: Avat
 // done: rounds finished, of three; now: the one in progress (strokes on each finished hole, and on the next)
 export type PoleState = { done: number; now: { id: number; holes: number[]; shots: number } | null };
 // the North Pole's running board: score is minus strokes, null until a round is in; out: in the middle of one
-export type PoleRow = { playerId: string; avatar?: Avatar; name: string; score: number | null; rounds: number; out: boolean; mine: boolean };
+export type PoleRow = { playerId: string; avatar?: Avatar; name: string; score: number | null; rounds: number; out: boolean; mine: boolean; holes?: number[] };
+// the North Pole's live playoff: holes, strokes on each finished; in: still level with someone for a prize; can: it's their
+// go, on hole next; flights: how many shots there are to watch on each hole
+export type PolePlayer = { playerId: string; name: string; avatar: Avatar; mine: boolean; score: number; holes: number[]; place: number; in: boolean; can: boolean; next: number; now: { hole: number; shots: number; flights: number } | null; flights: number[] };
+export type PolePlayoff = { settled: boolean; players: PolePlayer[] };
 export type ClubRow = { id: string; name: string; mine: boolean; members: number; played: number; best: number | null; leaders: string[] | null };
 export type Chronicle = { week: string; body: { headline: string; dek: string; items: { title: string; body: string }[]; signoff: string } };
 export type DesignStatus = 'draft' | 'submitted' | 'approved' | 'rejected';
@@ -338,6 +342,11 @@ export interface Api {
   // Christmas at the North Pole: three rounds each, saved after every stroke and picked up where they were left
   poleState(session: Session): Promise<PoleState>;
   poleBoard(session: Session): Promise<PoleRow[]>;
+  polePlayoff(session: Session): Promise<PolePlayoff | null>; // null: nobody's tied for a prize
+  polePlayoffStart(session: Session): Promise<{ hole: number; shots: number }>;
+  polePlayoffSave(session: Session, hole: number, shots: number, flight: import('../replay').ReplayData | null): Promise<void>;
+  polePlayoffFinish(session: Session, hole: number, strokes: number): Promise<void>;
+  polePlayoffFlights(session: Session, playerId: string, hole: number, from: number): Promise<import('../replay').ReplayData[]>;
   poleStart(session: Session): Promise<PoleState>;
   poleSave(session: Session, id: number, holes: number[], shots: number): Promise<void>;
   poleFinish(session: Session, id: number, holes: number[]): Promise<void>;

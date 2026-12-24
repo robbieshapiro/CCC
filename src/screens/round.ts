@@ -49,7 +49,7 @@ import { isHole } from '../designer/desk';
 import type { Hole } from '../golf3d/types';
 import { barSummary } from './bar';
 import { poleSummary } from './northpole';
-import { NORTH_POLE, POLE_FROM, POLE_ROUNDS, poleOpen, poleShown } from '../golf3d/northpole';
+import { NORTH_POLE, POLE_FROM, POLE_ROUNDS, poleOffHole, poleOpen, poleShown } from '../golf3d/northpole';
 import { board } from '../standings';
 import { clubPurse, money, openPurse, openPurseOf, placeLabel, purseOf } from '../purse';
 import { canShare, dailySummary, share, shotSummary } from './daily';
@@ -88,6 +88,8 @@ function keepShot(g: Course3D, kind: ReplayKind, score: number, hole: ReplayHole
 export function replayHoleOf(h: ReplayHole): Hole | undefined {
   return h.kind === 'card'
     ? courseById(h.course)?.holes[h.i]
+    : h.kind === 'pole'
+    ? poleOffHole(h.n)
     : h.kind === 'shot'
       ? dailyHoles(h.day).holes[h.n - 1]?.hole
       : h.kind === 'daily'
