@@ -1877,13 +1877,18 @@ export function golferThumb(spec: GolferSpec, size = 96): string | null {
   const hit = thumbs.get(key);
   if (hit) return hit;
   try {
+    // a phone can take the drawing context away (after a few rounds, say): start again, or every face comes out blank
+    if (thumbRenderer?.getContext().isContextLost()) {
+      thumbRenderer.dispose();
+      thumbRenderer = null;
+    }
     thumbRenderer ??= new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
     const r = thumbRenderer;
     r.setPixelRatio(2);
     r.setSize(size, size, false);
     r.outputColorSpace = THREE.SRGBColorSpace;
     const scene = new THREE.Scene();
-    scene.add(new THREE.HemisphereLight('#fff8ec', '#506048', 2.2));
+    scene.add(new THREE.HemisphereLight('#fff8ec', '#a89a88', 2.6));
     const key1 = new THREE.DirectionalLight('#ffffff', 1.6);
     key1.position.set(2, 4, 5);
     scene.add(key1);
@@ -1892,15 +1897,16 @@ export function golferThumb(spec: GolferSpec, size = 96): string | null {
     g.setPose('clasp');
     for (let i = 0; i < 40; i++) g.update(0.05);
     scene.add(g.group);
-    const cam = new THREE.PerspectiveCamera(26, 1, 0.1, 50);
-    // framed on the face itself, so a golfer lifted off the ground (on a broom, say) stays in the picture
+    const cam = new THREE.PerspectiveCamera(13.5, 1, 0.1, 50);
+    // close on the face, so you can tell who it is at 24 px (Dec 24: it was head to waist, and all shirt), and framed on it, so a golfer lifted off the ground (on a broom, say) stays in the picture
     const face = g.faceCenter();
     cam.position.set(0.9, face.y + 0.1, 6.2);
-    cam.lookAt(face.x, face.y - 0.35, 0);
+    cam.lookAt(face.x, face.y + 0.06, 0);
     r.setClearColor(0x000000, 0);
     r.render(scene, cam);
     const url = r.domElement.toDataURL('image/png');
     g.dispose();
+    if (r.getContext().isContextLost()) return null; // blank: draw the 2D one, and don't keep it
     thumbs.set(key, url);
     return url;
   } catch {

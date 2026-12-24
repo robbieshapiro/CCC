@@ -2946,7 +2946,20 @@ p.jv-cal-course { background: none; color: var(--muted); padding: 0; margin: 0; 
 a.btn.np-play { min-width: 200px; background: #c4202a; color: #fff; border: 2px solid #fff; box-shadow: 0 0 0 0 rgba(255, 120, 110, 0.55); animation: np-glow 2.4s ease-in-out infinite; }
 a.btn.np-play:hover { background: #d92f39; }
 .np-lead { min-height: 20px; margin: 12px 0 0; font-size: 14px; color: #fff; }
-.np-ends { margin: 2px 0 0; font-size: 13px; color: #c9d8fb; font-variant-numeric: tabular-nums; }
+.np-board ol { list-style: none; margin: 14px 0 0; padding: 4px 12px; border-radius: 12px; background: rgba(5, 11, 38, 0.55); text-align: left; }
+.np-board li { display: grid; grid-template-columns: 24px 34px 1fr auto 38px; align-items: center; gap: 8px; padding: 7px 0; border-top: 1px solid rgba(255, 255, 255, 0.14); font-size: 15px; color: #fff; }
+.np-board li:first-child { border-top: 0; }
+.np-board li > span { font-size: 13px; font-weight: 700; color: #ffd98a; }
+.np-board li .face { margin: 0; }
+.np-board li b { min-width: 0; overflow-wrap: anywhere; line-height: 1.2; }
+.np-board li small { display: block; font-size: 12px; font-weight: 500; color: #c9d8fb; }
+.np-board li i { font-style: normal; font-size: 13px; font-weight: 600; color: #ffd257; }
+.np-board li em { font-style: normal; font-weight: 800; text-align: right; font-variant-numeric: tabular-nums; }
+.np-board li.me b { color: #ffd96b; }
+.np-tie { margin: 8px 0 0; font-size: 13px; color: #dbe6ff; }
+.np-sheet ol { background: #13265e; }
+.np-sheet .np-tie { color: inherit; }
+.np-ends { margin: 10px 0 0; font-size: 13px; color: #c9d8fb; font-variant-numeric: tabular-nums; }
 .np-line b { color: #ffd96b; }
 .np-practice { display: block; width: max-content; margin: 12px auto 0; padding: 6px 12px; color: #fff; font-size: 15px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 .np-pips { display: flex; justify-content: center; gap: 10px; margin: 0 0 12px; }

@@ -1,7 +1,7 @@
 // Christmas at the North Pole (Dec 24 and 25, 2026; src/golf3d/northpole.ts): the card at the very top of home while it's
 // on, the result for two days after, and the card after a round, with the Santa hat to put on.
 import { api } from '../api';
-import type { Avatar, BarBoard, Snapshot } from '../api/types';
+import type { Avatar, PoleRow, Snapshot } from '../api/types';
 import { scoreLabel } from '../bar';
 import { face } from '../faces';
 import { NORTH_POLE, NORTH_POLE_PAR, POLE_CLOSES, POLE_OPENS, POLE_PRIZES, POLE_ROUNDS, poleOpen, poleShown, poleSoon } from '../golf3d/northpole';
@@ -47,7 +47,7 @@ export function poleCard(day: string, admin = false) {
       ${soon ? `<p class="np-opens" data-countdown="${POLE_OPENS}" data-done="Open now">Opens in <em data-left>…</em></p>${admin ? '<a class="btn big np-play" href="#/northpole">Practice</a>' : ''}` : `<div class="np-pips" data-np-pips aria-hidden="true">${pips(0)}</div>
       <a class="btn big np-play" data-np-play href="#/northpole">Play</a>
       <a class="np-practice" href="#/northpole/practice">Practice, doesn't count</a>
-      <p class="np-lead" data-np-lead></p>
+      <div class="np-board" data-np-board></div>
       <p class="np-ends" data-countdown="${POLE_CLOSES}" data-done="Closed">Closes in <em data-left>…</em></p>`}
     </div>
   </section>`;
@@ -57,6 +57,22 @@ const under = (score: number) => {
   const d = -score - NORTH_POLE_PAR;
   return d === 0 ? 'even' : d > 0 ? `+${d}` : `−${-d}`;
 };
+
+// where everyone stands: place, face, name, rounds in, what the place pays and the score. A tie shares a place, and one
+// for a prize goes to a playoff hole (Robbie, Dec 24)
+function boardRows(b: PoleRow[]) {
+  const done = b.filter((r) => r.score !== null);
+  const rows = b.map((r) => {
+    const level = done.filter((x) => x.score === r.score);
+    const at = done.findIndex((x) => x.score === r.score);
+    const pays = r.score === null ? 0 : (POLE_PRIZES[at] ?? 0);
+    const tied = r.score !== null && level.length > 1;
+    const rounds = `${r.rounds} round${r.rounds === 1 ? '' : 's'}${r.out ? ' · out now' : ''}`;
+    return `<li class="${r.mine ? 'me' : ''}"><span>${r.score === null ? '' : `${tied ? 'T' : ''}${at + 1}`}</span>${face(r, 34)}<b>${esc(r.name)}<small>${r.rounds ? rounds : 'On the first round'}</small></b><i>${pays ? `${tied ? 'for ' : ''}${money(pays)}` : ''}</i><em>${r.score === null ? '' : under(r.score)}</em></li>`;
+  });
+  const playoff = done.some((r) => done.filter((x) => x.score === r.score).length > 1 && done.findIndex((x) => x.score === r.score) < POLE_PRIZES.length);
+  return `<ol>${rows.join('')}</ol>${playoff ? '<p class="np-tie">Ties go to a playoff on Christmas Day. Hole TBD.</p>' : ''}`;
+}
 
 export async function bindPole(day: string) {
   const card = document.getElementById('np-card');
@@ -72,7 +88,7 @@ export async function bindPole(day: string) {
     return;
   }
   const [b, st] = await Promise.all([
-    api.barBoard(requireSession(), 'northpole').catch(() => null),
+    api.poleBoard(requireSession()).catch(() => null),
     poleOpen(day) ? api.poleState(requireSession()).catch(() => null) : null,
   ]);
   const el = document.getElementById('np-card');
@@ -83,19 +99,17 @@ export async function bindPole(day: string) {
     else play.textContent = st.now ? `Finish round ${st.done + 1} of ${POLE_ROUNDS}` : `Play round ${st.done + 1} of ${POLE_ROUNDS}`;
   }
   if (!b || !el) return;
-  const top = b.board[0];
+  const top = b.find((r) => r.score !== null);
   if (!poleOpen(day)) {
     if (!top) return;
     el.querySelector('[data-np-body]')!.innerHTML = `<p class="np-eyebrow">The North Pole</p><h2>${esc(top.name)} wins Christmas</h2>
-      <ol class="np-podium">${b.board.slice(0, 3).map((r, i) => `<li>${face(r, 30)}<b>${esc(r.name)}</b><em>${under(r.score)} · ${money(POLE_PRIZES[i])}</em></li>`).join('')}</ol>`;
+      <ol class="np-podium">${b.filter((r) => r.score !== null).slice(0, 3).map((r, i) => `<li>${face(r, 30)}<b>${esc(r.name)}</b><em>${under(r.score!)} · ${money(POLE_PRIZES[i])}</em></li>`).join('')}</ol>`;
     el.hidden = false;
     return;
   }
-  const me = b.board.findIndex((r) => r.mine);
-  const lead = el.querySelector('[data-np-lead]');
-  if (lead) lead.innerHTML = !top ? 'Nobody yet. First tracks are yours.' : `Leader: <b>${top.mine ? 'you' : esc(top.name)}</b>, ${under(top.score)}${me > 0 ? ` · You: ${under(b.board[me].score)}, ${ordinal(me + 1)}` : ''}`;
+  const board = el.querySelector('[data-np-board]');
+  if (board) board.innerHTML = b.length ? boardRows(b) : '<p class="np-lead">Nobody yet. First tracks are yours.</p>';
 }
-const ordinal = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : (['th', 'st', 'nd', 'rd'][n % 10] ?? 'th')}`;
 
 // after a round: the score, the board with what each place pays, the hat, and another go
 export async function poleSummary(snap: Snapshot, score: number, holes: number[], failed: string, nth: number | null, again: () => void, back: () => void) {
@@ -103,7 +117,7 @@ export async function poleSummary(snap: Snapshot, score: number, holes: number[]
   const practice = nth === null;
   const left = practice ? POLE_ROUNDS : POLE_ROUNDS - nth;
   const me = snap.players.find((p) => p.id === snap.me)!;
-  const b: BarBoard | null = await api.barBoard(requireSession(), 'northpole').catch(() => null);
+  const b = await api.poleBoard(requireSession()).catch(() => null);
   void payTrophies();
   const hat = itemById(HAT)!;
   const wearing = !!me.avatar.golfer && hat.worn(me.avatar.golfer);
@@ -119,10 +133,7 @@ export async function poleSummary(snap: Snapshot, score: number, holes: number[]
         ${!practice && !failed ? `<p class="np-left">${left ? `${left} round${left > 1 ? 's' : ''} left` : 'That was your last round'}</p>` : ''}
         ${failed ? `<p class="error">That didn't save: ${esc(failed)}</p>` : ''}
         ${!failed && !practice && !wearing ? '<button class="btn np-hat" data-hat>🎅 Put on your Santa hat</button>' : ''}
-        ${b?.board.length ? `<ol class="daily-board">${b.board
-          .slice(0, 10)
-          .map((r, i) => `<li class="${r.mine ? 'me' : ''}"><span>${i + 1}</span>${face(r, 24)}<b>${esc(r.name)}</b><small>${POLE_PRIZES[i] ? money(POLE_PRIZES[i]) : ''}</small><em>${under(r.score)}</em></li>`)
-          .join('')}</ol>` : ''}
+        ${b?.length ? `<div class="np-board np-sheet">${boardRows(b)}</div>` : ''}
       </div>
       <div class="notes-foot daily-foot">${failed ? '<button class="btn" data-again>Send it again</button>' : practice ? '<button class="btn" data-again>Practice again</button>' : left ? `<button class="btn" data-again>Play round ${nth + 1} of ${POLE_ROUNDS}</button>` : ''}<button class="btn ghost" data-back>Home</button></div>
     </div>`;
