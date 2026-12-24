@@ -47,6 +47,8 @@ import { buildHole } from '../designer/hole';
 import { isHole } from '../designer/desk';
 import type { Hole } from '../golf3d/types';
 import { barSummary } from './bar';
+import { poleSummary } from './northpole';
+import { NORTH_POLE, poleOpen } from '../golf3d/northpole';
 import { board } from '../standings';
 import { clubPurse, money, openPurse, openPurseOf, placeLabel, purseOf } from '../purse';
 import { canShare, dailySummary, share, shotSummary } from './daily';
@@ -1444,9 +1446,13 @@ export const driveHole = (course: Course) => [...course.holes].sort((a, b) => Ma
 export function barRound(snap: Snapshot, kind: BarGame) {
   closeRound();
   const me = snap.players.find((p) => p.id === snap.me)!;
+  // Christmas at the North Pole (Dec 24 and 25, 2026) is played from home, not the bar; the Committee can look any time
+  const pole = kind === 'northpole';
+  const out = pole ? '#/' : '#/bar';
+  if (pole && !snap.admin && !poleOpen(snap.today)) return navigate('#/');
   const back = () => {
     closeRound();
-    navigate('#/bar');
+    navigate(out);
   };
   render(`<div class="g3" id="g3"></div>`);
   document.body.classList.add('court-open');
@@ -1456,14 +1462,14 @@ export function barRound(snap: Snapshot, kind: BarGame) {
     g = new Course3D(el, me.avatar, back);
   } catch {
     closeRound();
-    render(`<main class="narrow"><h1>This device can't draw the course</h1><p class="muted">The club needs WebGL. Try a recent Safari or Chrome.</p><a class="btn" href="#/bar">Back to the bar</a></main>`);
+    render(`<main class="narrow"><h1>This device can't draw the course</h1><p class="muted">The club needs WebGL. Try a recent Safari or Chrome.</p><a class="btn" href="${out}">Back</a></main>`);
     return;
   }
   game = g;
   g.leaveText = 'Leave';
   g.howTo = 'practice';
   const again = () => barRound(snap, kind);
-  if (kind === 'minigolf' || kind === 'members' || kind === 'midway') {
+  if (kind === 'minigolf' || kind === 'members' || kind === 'midway' || pole) {
     // six holes of Hollow Hills, the members' own holes (up to nine), or the Midway's three: fewest strokes counts
     g.howTo = kind === 'minigolf' ? 'minigolf' : kind;
     // the members' holes and the Midway swing on the weekly course's meter
@@ -1472,9 +1478,9 @@ export function barRound(snap: Snapshot, kind: BarGame) {
       g.clubSwing = CLUB_SWING;
     }
     g.starter =
-      kind === 'minigolf' ? `Six holes, ${me.name}. Mind the scythe.` : kind === 'midway' ? `Eli's Midway, ${me.name}. Three holes. Reginald is pretending this isn't happening.` : `Your fellow members built these, ${me.name}. Blame them.`;
+      pole ? `Merry Christmas, ${me.name}. Three holes. Do mind the elves.` : kind === 'minigolf' ? `Six holes, ${me.name}. Mind the scythe.` : kind === 'midway' ? `Eli's Midway, ${me.name}. Three holes. Reginald is pretending this isn't happening.` : `Your fellow members built these, ${me.name}. Blame them.`;
     void (async () => {
-      const holes = kind === 'minigolf' ? HOLLOW_HILLS : kind === 'midway' ? MIDWAY : await membersHoles();
+      const holes = kind === 'minigolf' ? HOLLOW_HILLS : kind === 'midway' ? MIDWAY : pole ? NORTH_POLE : await membersHoles();
       // the Midway counts one round a day: after that it's for fun, and nothing is sent
       const fun = kind === 'midway' && !!(await api.barBoard(requireSession(), 'midway').catch(() => null))?.playedToday;
       // the day's counting Midway round: the locker's power-ups, offered on each tee
@@ -1512,12 +1518,19 @@ export function barRound(snap: Snapshot, kind: BarGame) {
         g.mods = {};
         if (game !== g) return; // they left
         scores.push(r.strokes);
-        if (r.strokes === 1) sfx('cackle');
+        if (r.strokes === 1) sfx(pole ? 'bells' : 'cackle');
         // a member's own hole, finished by someone else: its designer is paid (once each a week)
         const design = kind === 'members' ? Number(/^members-(\d+)$/.exec(holes[i].id)?.[1]) : NaN;
         if (design) void api.recordDesignPlay(requireSession(), design).then((paid) => paid && coinPop(el, BONUS.designPlay, `To the designer of ${holes[i].name}`, 'for playing their hole'));
       }
       const score = minigolfScore(sum());
+      if (pole) {
+        // a dropped connection gets one more try; a real refusal is said plainly on the card
+        const send = () => api.submitBar(requireSession(), kind, score).then(() => '', (e: Error) => e.message || 'No connection.');
+        const failed = (await send()) && (await new Promise((ok) => window.setTimeout(ok, 1500)).then(send));
+        if (game === g) window.setTimeout(() => void poleSummary(snap, score, scores, failed, again, back), 600);
+        return;
+      }
       if (!fun) await api.submitBar(requireSession(), kind, score).catch(() => {});
       if (game === g) window.setTimeout(() => void barSummary(kind, score, again, back, fun), 600);
     })();

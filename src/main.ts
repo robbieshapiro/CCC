@@ -51,7 +51,7 @@ let route = '';
 let routing = false; // the router draws the page itself; the refresh hook mustn't draw it a second time
 
 // the routes that open a course (3D)
-const COURSE = new Set(['round', 'practice', 'rehearse', 'preview', 'classic', 'daily', 'playoff', 'replay']);
+const COURSE = new Set(['round', 'practice', 'rehearse', 'preview', 'classic', 'daily', 'playoff', 'replay', 'northpole']);
 // where a tap is headed, in members' words, for the loading card
 function placeFor(page = '', arg = ''): string {
   if (page === 'round') return arg === 'practice' ? 'the practice round' : 'the first tee';
@@ -59,6 +59,7 @@ function placeFor(page = '', arg = ''): string {
   if (page === 'daily') return 'Closest to the Pin';
   if (page === 'playoff') return 'the playoff';
   if (page === 'replay') return 'the replay';
+  if (page === 'northpole') return 'the North Pole';
   if (page === 'bar')
     return ({ ace: 'the Ace Pot', targets: 'the Target Range', drive: 'the long drive', midway: 'the Midway', members: 'the Members’ Course', book: 'Mo’s Book' } as Record<string, string>)[arg] ?? 'the bar';
   if (page === 'facility') return arg === 'range' ? 'the range' : arg === 'shortgame' ? 'the short game area' : 'the practice facility';
@@ -133,6 +134,7 @@ async function routeTo() {
     if (page === 'bar' && arg === 'book') return book(s);
     if (page === 'bar' && arg === 'targets') return targetRound(s);
     if (page === 'replay') return watchReplay(s, Number(arg));
+    if (page === 'northpole') return barRound(s, 'northpole');
     // the Members' Course is a duel with the designer (Nov 20)
     if (page === 'bar' && arg === 'members') return membersDuel(s);
     if (page === 'bar') return arg === 'drive' || arg === 'midway' ? barRound(s, arg) : clubhouse(s, 'bar');

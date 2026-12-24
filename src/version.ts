@@ -5,7 +5,7 @@
 // left off anyway). Before this, an app left open for a day kept playing last week's version of the course.
 const MINE = import.meta.env.VITE_COMMIT ?? 'dev';
 // the screens a reload would interrupt
-const BUSY = new Set(['play', 'round', 'practice', 'daily', 'preview', 'rehearse', 'classic', 'facility', 'playoff', 'bar', 'blackjack', 'popashot', 'billiards', 'room', 'design', 'midway', 'welcome', 'join', 'invite']);
+const BUSY = new Set(['play', 'northpole', 'round', 'practice', 'daily', 'preview', 'rehearse', 'classic', 'facility', 'playoff', 'bar', 'blackjack', 'popashot', 'billiards', 'room', 'design', 'midway', 'welcome', 'join', 'invite']);
 let stale = false;
 
 const busy = () => BUSY.has(location.hash.replace(/^#\/?/, '').split('/')[0]);

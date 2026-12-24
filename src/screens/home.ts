@@ -11,6 +11,7 @@ import { bindOpen } from './open';
 import { bindLive, liveCards, liveNow } from './live';
 import { bindPlayTiles, playTiles } from './playtiles';
 import { bindDailyShot, dailyShotCard } from './daily';
+import { bindPole, poleCard } from './northpole';
 import { barStrip, bindBarCta, bindBarStrip } from './barstrip';
 import { openName } from '../season';
 import { openFeedback } from './feedback';
@@ -158,6 +159,7 @@ export function home(snap: Snapshot) {
   render(`
     ${header(snap.groupName, 'play')}
     <main>
+      ${poleCard(snap.today)}
       ${dailyShotCard(snap.today)}
       ${homeScreenTip()}
       ${playoffCard()}
@@ -265,6 +267,7 @@ export function home(snap: Snapshot) {
         bindBarCta();
       }
     });
+  void bindPole(snap.today);
   void bindDailyShot(snap.today, cards ? Math.max(0, cardsFor(snap.today) - todays.length) : null);
   void bindNotices();
   void bindShoutouts();

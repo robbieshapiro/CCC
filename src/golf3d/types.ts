@@ -95,7 +95,7 @@ export type Hole = {
   islandGreen?: boolean; // the green is meant to fall away on all sides (the Iceberg): the ledge check leaves it be
   apres?: { x: number; y: number }; // a hidden après-ski deck (the Powder Bowl): tap it between shots, once a hole, for Reginald's tray. Drawn by its decor ('apresdeck')
   noCart?: boolean; // nowhere for the beverage cart to drive up (a tee on a crater rim, or an island in the sky)
-  theme?: 'highland' | 'volcanic' | 'haunted' | 'links' | 'desert' | 'autumn' | 'coastal' | 'florida' | 'city' | 'canyon' | 'alpine' | 'linksland' | 'chicago' | 'carnival' | 'arena' | 'lakes' | 'cape' | `member:${string}`; // member: a member's own world (src/golf3d/looks/member.ts)
+  theme?: 'highland' | 'volcanic' | 'haunted' | 'links' | 'desert' | 'autumn' | 'coastal' | 'florida' | 'city' | 'canyon' | 'alpine' | 'linksland' | 'chicago' | 'carnival' | 'arena' | 'lakes' | 'cape' | 'northpole' | `member:${string}`; // member: a member's own world (src/golf3d/looks/member.ts)
   blurb?: string; // a line for the hole's intro card during the flyover
   teeTip?: string; // what Hank says on this tee: the club the hole wants
   yards?: number; // the length shown on the intro card, if not the straight line from tee to cup

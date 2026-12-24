@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { kitByKey, pickKit } from '../kits';
 import { CLOTH, DEFAULT_SPEC, Golfer, HAIR_COLOURS, LOCKED_BOTTOMS, LOCKED_TOPS, PRESTIGE, SKIN_TONES, type GolferSpec } from '../golf3d/golfer';
 import { money } from '../purse';
-import { ITEMS, type Kind } from '../shop';
+import { GIFTS, ITEMS, itemById, type Kind } from '../shop';
 import { esc } from '../ui';
 
 type Opt<T> = { v: T; label: string; lock?: number };
@@ -105,7 +105,7 @@ const SHOP_TABS: Record<string, Kind[]> = { top: ['top', 'outer', 'bottoms', 'sh
 function shopRow(tab: string, spec: GolferSpec, owned: string[] | undefined) {
   const kinds = SHOP_TABS[tab];
   if (!owned || !kinds) return '';
-  const items = ITEMS.filter((i) => kinds.includes(i.kind)).sort((a, b) => Number(owned.includes(b.id)) - Number(owned.includes(a.id)) || a.price - b.price);
+  const items = [...ITEMS, ...GIFTS.filter((i) => owned.includes(i.id))].filter((i) => kinds.includes(i.kind)).sort((a, b) => Number(owned.includes(b.id)) - Number(owned.includes(a.id)) || a.price - b.price);
   return `<div class="pick"><span>Pro Shop</span><div class="chips-row">${items
     .map((i) =>
       owned.includes(i.id)
@@ -177,7 +177,7 @@ export function lockerPanel(start: GolferSpec, wins: number, onChange: (s: Golfe
     if (b.dataset.tab) tab = b.dataset.tab;
     else if (b.dataset.prestige) PRESTIGE.find((p) => p.key === b.dataset.prestige)!.apply(spec);
     else if (b.dataset.shop) {
-      const item = ITEMS.find((i) => i.id === b.dataset.shop)!;
+      const item = itemById(b.dataset.shop!)!;
       if (item.worn(spec)) item.off(spec);
       else item.wear(spec);
       onChange({ ...spec });

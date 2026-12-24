@@ -2934,3 +2934,44 @@ p.jv-cal-course { background: none; color: var(--muted); padding: 0; margin: 0; 
 .shot-hud { top: calc(114px + env(safe-area-inset-top, 0px)); }
 /* nothing to choose while the hole is being shown to you */
 .g3-ui:has(.g3-skip.show) .g3-bottom { visibility: hidden; }
+
+/* Christmas at the North Pole: the card at the top of home, Dec 24 and 25, 2026 */
+.np-card { position: relative; overflow: hidden; isolation: isolate; margin: 0 0 16px; border-radius: 16px; color: #fff; text-align: center; background: linear-gradient(180deg, #050b26 0%, #13265e 58%, #2f4f8f 100%); box-shadow: 0 14px 34px -16px rgba(5, 11, 38, 0.8), inset 0 0 0 1px rgba(242, 193, 78, 0.55); }
+.np-body { position: relative; z-index: 3; padding: 68px 18px 62px; }
+.np-eyebrow { margin: 0; font-size: 12px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: #ffd98a; }
+.np-card h2 { margin: 4px 0 6px; font-family: var(--serif); font-size: clamp(34px, 9.5vw, 50px); line-height: 1.02; color: #fff; text-shadow: 0 2px 18px rgba(120, 190, 255, 0.55); }
+.np-line { margin: 0 0 8px; font-size: 15px; color: #dbe6ff; }
+.np-purse { margin: 0 0 14px; font-size: 15px; color: #fff; }
+.np-purse b { color: #ffd257; font-family: var(--serif); font-size: 24px; vertical-align: -1px; }
+a.btn.np-play { min-width: 200px; background: #c4202a; color: #fff; border: 2px solid #fff; box-shadow: 0 0 0 0 rgba(255, 120, 110, 0.55); animation: np-glow 2.4s ease-in-out infinite; }
+a.btn.np-play:hover { background: #d92f39; }
+.np-lead { min-height: 20px; margin: 12px 0 0; font-size: 14px; color: #fff; }
+.np-ends { margin: 2px 0 0; font-size: 13px; color: #c9d8fb; font-variant-numeric: tabular-nums; }
+.np-ends em { font-style: normal; font-weight: 700; color: #fff; }
+.np-podium { list-style: none; margin: 14px auto 0; padding: 0; max-width: 340px; display: grid; gap: 8px; text-align: left; }
+.np-podium li { display: grid; grid-template-columns: 34px 1fr auto; align-items: center; gap: 8px; }
+.np-podium em { font-style: normal; color: #ffd257; font-weight: 700; }
+.np-sky, .np-bulbs { position: absolute; inset: 0; pointer-events: none; }
+.np-sky { z-index: 1; }
+.np-aurora { position: absolute; top: -12%; left: -20%; width: 140%; height: 62%; background: linear-gradient(100deg, transparent 8%, rgba(64, 255, 170, 0.5) 26%, transparent 42%, rgba(90, 200, 255, 0.42) 58%, rgba(170, 100, 255, 0.4) 72%, transparent 90%); filter: blur(22px); transform: skewY(-7deg); animation: np-aurora 11s ease-in-out infinite alternate; }
+.np-aurora.b { top: 4%; opacity: 0.55; animation-duration: 17s; animation-direction: alternate-reverse; }
+.np-sky > b { position: absolute; top: -10px; left: var(--x); width: var(--s); height: var(--s); border-radius: 50%; background: #fff; opacity: 0.9; animation: np-fall var(--d) linear var(--w) infinite; }
+.np-hills { position: absolute; left: 0; right: 0; bottom: -1px; width: 100%; height: 46px; }
+.np-trees em { position: absolute; bottom: 12px; font-style: normal; line-height: 1; transform: translateX(-50%); }
+.np-sleigh { position: absolute; top: 30px; left: 0; width: 118px; opacity: 0.95; filter: drop-shadow(0 0 6px rgba(255, 220, 140, 0.75)); animation: np-sleigh 15s linear infinite; }
+.np-nose { fill: #ff4030; animation: np-nose 1s ease-in-out infinite alternate; }
+.np-bulbs { z-index: 2; bottom: auto; height: 26px; display: flex; justify-content: space-around; border-top: 3px solid #1c5a37; }
+.np-bulbs i { width: 9px; height: 13px; margin-top: -1px; border-radius: 45% 45% 50% 50%; background: var(--c); box-shadow: 0 0 10px 2px var(--c); animation: np-bulb 1.6s ease-in-out calc(var(--i) * 0.4s) infinite alternate; }
+.np-bulbs i:nth-child(even) { margin-top: 5px; }
+.np-bulbs i:nth-child(4n + 1) { --c: #ff4d4d; }
+.np-bulbs i:nth-child(4n + 2) { --c: #ffd257; }
+.np-bulbs i:nth-child(4n + 3) { --c: #57e08a; }
+.np-bulbs i:nth-child(4n) { --c: #5ab8ff; }
+button.btn.np-hat { width: 100%; margin: 4px 0 10px; background: #c4202a; color: #fff; }
+@keyframes np-fall { from { transform: translate(0, 0); } 50% { transform: translate(12px, 220px); } to { transform: translate(-8px, 440px); } }
+@keyframes np-aurora { from { transform: translateX(-9%) skewY(-7deg); opacity: 0.6; } to { transform: translateX(9%) skewY(-3deg); opacity: 1; } }
+@keyframes np-sleigh { from { transform: translate(-130px, 8px) rotate(-3deg); } 60%, to { transform: translate(min(100vw, 1100px), -6px) rotate(-3deg); } }
+@keyframes np-nose { to { fill: #ffb0a0; } }
+@keyframes np-bulb { from { opacity: 0.35; } to { opacity: 1; } }
+@keyframes np-glow { 50% { box-shadow: 0 0 22px 5px rgba(255, 120, 110, 0.6); } }
+@media (prefers-reduced-motion: reduce) { .np-card *, .np-card { animation: none !important; } .np-sleigh { left: 60%; } }

@@ -2083,21 +2083,29 @@ alter table bar_scores enable row level security;
 create index if not exists bar_scores_week on bar_scores (game, week);
 -- the games on the wall (the Midway joined on Nov 10)
 alter table bar_scores drop constraint if exists bar_scores_game_check;
-alter table bar_scores add constraint bar_scores_game_check check (game in ('putting', 'drive', 'minigolf', 'members', 'midway', 'targets'));
+alter table bar_scores add constraint bar_scores_game_check check (game in ('putting', 'drive', 'minigolf', 'members', 'midway', 'targets', 'northpole'));
 
 create or replace function submit_bar(p_token uuid, p_game text, p_score numeric) returns void
 language plpgsql security definer set search_path = public, extensions as $$
 declare me players := home_of(player_for(p_token));
 begin
-  if p_game not in ('minigolf', 'drive', 'members', 'midway', 'targets') then raise exception 'No such game.'; end if;
+  if p_game not in ('minigolf', 'drive', 'members', 'midway', 'targets', 'northpole') then raise exception 'No such game.'; end if;
   -- the Target Range (Nov 17, src/targets.ts) can be closed from the Committee Room
   if p_game = 'targets' then perform bar_gate(me, 'targets'); end if;
   -- a long drive is 0 to 2,000 yd (Dec 1: from 450, which turned away every drive down the Powder Bowl's mountain since
   -- Nov 29; Dec 3: from 900, now the drive has its own range, a fairway that runs on for 2,000 yd); the Target Range 0 to 1,080 points (TARGET_MAX); mini golf, the Members' Course and
   -- the Midway are minus the strokes
   if (p_game = 'drive' and p_score not between 0 and 2000) or (p_game = 'targets' and p_score not between 0 and 1080) or (p_game = 'minigolf' and p_score not between -60 and -6)
-    or (p_game = 'members' and p_score not between -90 and -1) or (p_game = 'midway' and p_score not between -40 and -3) then
+    or (p_game = 'members' and p_score not between -90 and -1) or (p_game in ('midway', 'northpole') and p_score not between -40 and -3) then
     raise exception 'That score doesn''t look right.';
+  end if;
+  -- Christmas at the North Pole (src/golf3d/northpole.ts): Dec 24 and 25, 2026, Eastern. Play as often as you like, and
+  -- everyone who finishes a round has a Santa hat in their locker
+  if p_game = 'northpole' then
+    if game_today() not between date '2026-12-24' and date '2026-12-25' then raise exception 'The North Pole is closed.'; end if;
+    insert into purchases (player_id, item, price)
+      select me.id, 'santahat', 0 where not exists (select 1 from purchases where item = 'santahat' and player_id in (select person_seats(me)))
+      on conflict (player_id, item) do nothing;
   end if;
   -- the Midway: one counting round a day (any more are for fun, and never sent)
   if p_game = 'midway' and exists (select 1 from bar_scores b join players p on p.id = b.player_id
@@ -2124,7 +2132,9 @@ begin
       select distinct on (lower(p.name), p.pin_hash) lower(p.name) as k, p.pin_hash as h, p.name, p.id as home_id
       from players p order by lower(p.name), p.pin_hash, p.host_only, p.created_at
     ), best as (
-      select lower(p.name) as k, p.pin_hash as h, max(b.score) as score, min(b.created_at) as first_at
+      select lower(p.name) as k, p.pin_hash as h, max(b.score) as score,
+        -- a tie at the North Pole goes to whoever posted that score first
+        case when p_game = 'northpole' then (array_agg(b.created_at order by b.score desc, b.created_at))[1] else min(b.created_at) end as first_at
       from bar_scores b join players p on p.id = b.player_id
       where b.game = p_game and b.week = wk
         -- the long drive and the Target Range are daily contests (Nov 17): only today's count
@@ -2590,6 +2600,11 @@ insert into shop_items (id, price, rack) values
   ('circlet', 4000, 'member'), ('iceking', 15000, 'member')
 on conflict (id) do update set price = excluded.price, rack = excluded.rack;
 
+-- a gift, never sold (GIFTS in src/shop.ts): submit_bar gives it to everyone who finishes a round at the North Pole. The
+-- price is out of anyone's reach, so buy_item can't sell it.
+insert into shop_items (id, price, rack) values ('santahat', 999999999, 'founders')
+on conflict (id) do update set price = excluded.price, rack = excluded.rack;
+
 create table if not exists purchases (
   id bigserial primary key,
   player_id uuid not null references players on delete cascade,
@@ -2771,6 +2786,22 @@ language sql stable security definer set search_path = public, extensions as $$
 $$;
 revoke all on function drive_places() from public, anon, authenticated;
 
+-- Christmas at the North Pole (Dec 24 and 25, 2026): the top three once it has closed, on one board across every club,
+-- best round each, a tie to whoever posted it first. $12,500, $7,500 and $5,000 (POLE_PRIZES in src/golf3d/northpole.ts).
+create or replace function northpole_places() returns table (k text, h text, place int, amount int)
+language sql stable security definer set search_path = public, extensions as $$
+  with best as (
+    select lower(p.name) as k, p.pin_hash as h, max(b.score) as score, (array_agg(b.created_at order by b.score desc, b.created_at))[1] as at
+    from bar_scores b join players p on p.id = b.player_id
+    where b.game = 'northpole' and now() >= timestamp '2026-12-26 00:00' at time zone 'America/New_York'
+    group by 1, 2
+  ), ranked as (
+    select b.k, b.h, row_number() over (order by b.score desc, b.at)::int as place from best b
+  )
+  select r.k, r.h, r.place, (array[12500, 7500, 5000])[r.place] from ranked r where r.place <= 3
+$$;
+revoke all on function northpole_places() from public, anon, authenticated;
+
 -- and the Target Range's (from Nov 17): the day's best game per person, the earlier one first on a tie
 create or replace function targets_places() returns table (day date, k text, h text, place int)
 language sql stable security definer set search_path = public, extensions as $$
@@ -2880,6 +2911,8 @@ language sql stable security definer set search_path = public, extensions as $$
         where w.place <= 3 and w.k = lower(p.name) and w.h = p.pin_hash)::int as dailyshot,
       (select coalesce(sum(daily_prize(w.day, w.place)), 0) from drive_places() w where w.k = lower(p.name) and w.h = p.pin_hash)::int as drive,
       (select coalesce(sum(daily_prize(w.day, w.place)), 0) from targets_places() w where w.k = lower(p.name) and w.h = p.pin_hash)::int as targets,
+      -- Christmas at the North Pole: the top three, once it has closed
+      (select coalesce(sum(w.amount), 0) from northpole_places() w where w.k = lower(p.name) and w.h = p.pin_hash)::int as northpole,
       -- the Ace Pot, when you ace it (the club puts up the pot)
       (select coalesce(sum(a.payout), 0) from ace_swings a where a.player_id in (select id from seats))::int as acepot,
       -- birdie $100, eagle $500, albatross $1,000, ace $2,500 (src/bonus.ts) for holes from Nov 10 2026; before that the
@@ -2910,9 +2943,9 @@ language sql stable security definer set search_path = public, extensions as $$
       -- $250 for every week (from Nov 8) with a counted card, whoever you are on the board (src/bonus.ts BONUS.week)
       250 * (select count(distinct x.month) from rounds x where x.player_id in (select id from seats) and x.card and x.month >= '2026-11-08')::int as weeks
   )
-  select json_build_object('rounds', b.rounds, 'streaks', b.streaks, 'ctp', b.ctp, 'drive', b.drive, 'targets', b.targets, 'acepot', b.acepot, 'shots', b.shots,
+  select json_build_object('rounds', b.rounds, 'streaks', b.streaks, 'ctp', b.ctp, 'drive', b.drive, 'targets', b.targets, 'northpole', b.northpole, 'acepot', b.acepot, 'shots', b.shots,
     'regulation', b.regulation, 'putts', b.putts, 'chipins', b.chipins, 'secrets', b.secrets, 'designs', b.designs, 'duels', b.duels, 'grants', b.grants, 'trophies', b.trophies, 'weeks', b.weeks, 'dailyshot', b.dailyshot,
-    'total', b.rounds + b.streaks + b.ctp + b.dailyshot + b.drive + b.targets + b.acepot + b.shots + b.regulation + b.putts + b.chipins + b.secrets + b.designs + b.duels + b.grants + b.trophies + b.weeks) from b
+    'total', b.rounds + b.streaks + b.ctp + b.dailyshot + b.drive + b.targets + b.northpole + b.acepot + b.shots + b.regulation + b.putts + b.chipins + b.secrets + b.designs + b.duels + b.grants + b.trophies + b.weeks) from b
 $$;
 revoke all on function person_bonus(players) from public, anon, authenticated;
 
@@ -3410,6 +3443,7 @@ begin
         where d.player_id in (select id from seats) and dp.player_id not in (select id from seats)),
       'titles', (select count(*) from (select distinct group_id from seats) g cross join lateral period_champs(g.group_id) c
         where c.player_id in (select id from seats) and c.how <> 'playoff'),
+      'northpole', (select count(*) from northpole_places() w where w.place = 1 and w.k = lower(p.name) and w.h = p.pin_hash),
       'openwins', (select count(*) from mine_open where r = 1),
       'opentop10', (select count(*) from mine_open where r <= 10),
       'secrets', (select coalesce(json_agg(distinct f), '[]') from rd cross join lateral unnest(rd.feats) f where f = any (secret_feats())),

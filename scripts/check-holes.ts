@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { bagFor, bagOf, carryOf, CLUBS, ironIn, SCALE as SCALE_FT, type ClubId } from '../src/golf3d/clubs';
 import { classics, courseById, courseFor, tourCourses } from '../src/golf3d/courses';
 import { MIDWAY, MIDWAY_PAR } from '../src/golf3d/midway';
+import { NORTH_POLE, NORTH_POLE_PAR } from '../src/golf3d/northpole';
 import { periodClosesAt, periodOf } from '../src/day';
 import { FLIGHT_FROM, isFlier } from '../src/golf3d/flight';
 import { conditionsFor, gusted, withPin } from '../src/golf3d/conditions';
@@ -196,6 +197,9 @@ function solve(h: Hole, opts: { exclude?: string; via?: V2[] } = {}) {
 // Where each secret starts, and the clubs that can use it from there (and the hole clock, for the ones that keep time).
 // near: how close it has to leave you to count as worth finding (default 60 ft, 160 on a par 5)
 const SECRET_FROM: Record<string, { from: V2; clubs: ClubId[]; angles: [number, number]; clock?: number; spin?: number; near?: number; boost?: number }> = {
+  'pole-runway': { from: { x: 0, y: 350 }, clubs: ['putter', 'iron'], angles: [-8, 8] },
+  'pole-workshop': { from: { x: 0, y: 0 }, clubs: ['putter', 'iron'], angles: [-8, 8] },
+  'pole-northpole': { from: { x: 96, y: 628 }, clubs: ['putter', 'wedge'], angles: [-75, -20] },
   summit: { from: { x: 0, y: 0 }, clubs: ['putter'], angles: [30, 75] },
   island: { from: { x: -24, y: 58 }, clubs: ['putter'], angles: [-6, 6] },
   ridge: { from: { x: -50, y: 318 }, clubs: ['iron', 'wedge'], angles: [-110, -70] },
@@ -376,6 +380,8 @@ function novice(base: Hole, seed: string, tally?: { putts: number }) {
 const course =
   process.env.COURSE === 'midway'
     ? ({ id: 'midway', name: 'The Midway', opens: '2099-01', tagline: '', holes: MIDWAY, par: MIDWAY_PAR } as unknown as NonNullable<ReturnType<typeof courseById>>)
+    : process.env.COURSE === 'northpole'
+    ? ({ id: 'northpole', name: 'The North Pole', opens: '2099-01', tagline: '', holes: NORTH_POLE, par: NORTH_POLE_PAR } as unknown as NonNullable<ReturnType<typeof courseById>>)
     : process.env.COURSE ? courseById(process.env.COURSE)! : courseFor('2026-10');
 const mode = process.argv[2] ?? 'all';
 

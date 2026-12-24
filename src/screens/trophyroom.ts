@@ -38,7 +38,7 @@ export async function fillTrophies() {
     el.innerHTML = '<p class="muted">The Trophy Room isn’t open yet. Check back soon.</p>';
     return;
   }
-  const all = plaques();
+  const all = plaques(p);
   const got = all.filter((pl) => earned(pl, p));
   if (count) count.textContent = `${got.length} of ${all.length} earned. Every plaque comes from what you’ve already played.`;
   const next = all
@@ -60,7 +60,7 @@ export async function fillTrophies() {
 
 // a golfer card's shelf: what they've earned, and the count
 export function shelfHtml(p: TrophyProgress) {
-  const all = plaques();
+  const all = plaques(p);
   const got = all.filter((pl) => earned(pl, p));
   if (!got.length) return `<h2>Trophy shelf</h2><p class="muted">Nothing on the shelf yet.</p>`;
   return `<h2>Trophy shelf <small class="tr-of">${got.length} of ${all.length}</small></h2><div class="tr-shelf">${got.map((pl) => `<span class="tr-chip" title="${esc(pl.how)}">${esc(pl.name)}</span>`).join('')}</div>`;

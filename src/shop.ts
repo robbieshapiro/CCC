@@ -316,7 +316,10 @@ export const SWATCH: Record<string, string> = {
   tracerainbow: 'linear-gradient(90deg, #e53935, #fb8c00, #fdd835, #43a047, #1e88e5, #8e24aa)',
   tracecomet: 'linear-gradient(90deg, transparent, #8fd3ff 70%, #ffffff)',
 };
-export const itemById = (id: string) => ITEMS.find((i) => i.id === id);
+// given, never sold: they're in your locker once you have them, and nowhere in the shop (their shop_items rows are priced
+// out of reach). The Santa hat went to everyone who finished a round at the North Pole, Christmas 2026.
+export const GIFTS: Item[] = [hat('santahat', 'Santa hat', 0, 'member', 'From the North Pole, Christmas 2026.', 'santa')];
+export const itemById = (id: string) => ITEMS.find((i) => i.id === id) ?? GIFTS.find((i) => i.id === id);
 export const KIND_NAME: Record<Kind, string> = { ball: 'Balls', tracer: 'Tracers', celebrate: 'Celebrations', top: 'Tops', outer: 'Outerwear', bottoms: 'Trousers', shoes: 'Shoes', gloves: 'Gloves', hat: 'Headwear', eyewear: 'Eyewear', bling: 'Watches & jewellery', putter: 'Putters', driver: 'Drivers', bag: 'Bags', caddie: 'Service' };
 export const KIND_ICON: Record<Kind, string> = { ball: '⚪', tracer: '☄️', celebrate: '🎆', top: '👕', outer: '🧥', bottoms: '👖', shoes: '👟', gloves: '🧤', hat: '🧢', eyewear: '🕶️', bling: '⌚', putter: '⛳', driver: '🏌️', bag: '🎒', caddie: '🤵' };
 
