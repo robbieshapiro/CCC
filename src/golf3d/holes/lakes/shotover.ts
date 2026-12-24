@@ -2,7 +2,7 @@
 // 60 ft down to the river flats: one braid crosses in front of the tee, two channels split the landing into strips with
 // water down both sides of each, and the main river runs tight down the right, swings across the hole short of the green
 // and sends an arm up its right side. The jet boats spin past on it.
-// The bold line: a driver left over the channel to the far bar, 46 ft of grass with a channel either side. From its end
+// The bold line: a driver left over the channel to the far bar, 54 ft of grass with a channel either side. From its end
 // the green is one big shot away, over the bend.
 // The safe line: the flats on the right, a second laid up at the bend, and an iron over the river: three shots.
 // The green (Dec 23): three shelves, the front, then up to the back left, then up again to the back right by the river.
@@ -103,8 +103,8 @@ export const shotover: Hole = {
     // the flats: the safe landing, 60 ft across, and on to the bend
     { poly: blob(14, 396, 30, 118, 1, 0.05), surface: 'fairway' },
     { poly: band([{ x: 10, y: 480 }, { x: -6, y: 520 }], 24), surface: 'fairway' },
-    // the far bar: a second fairway over the channel, 46 ft across, with the green in reach from its end
-    { poly: blob(-108, 418, 23, 92, 2, 0.05), surface: 'fairway' },
+    // the far bar: a second fairway over the channel, 54 ft across (46 to Dec 24), with the green in reach from its end
+    { poly: blob(-110, 418, 27, 92, 2, 0.05), surface: 'fairway' },
     // the far bank, up to the green
     { poly: band([{ x: -112, y: 726 }, { x: -122, y: 746 }], 20), surface: 'fairway' },
     // the gravel bars along the braids
