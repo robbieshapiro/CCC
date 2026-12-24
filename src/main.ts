@@ -134,7 +134,7 @@ async function routeTo() {
     if (page === 'bar' && arg === 'book') return book(s);
     if (page === 'bar' && arg === 'targets') return targetRound(s);
     if (page === 'replay') return watchReplay(s, Number(arg));
-    if (page === 'northpole') return barRound(s, 'northpole');
+    if (page === 'northpole') return barRound(s, 'northpole', arg === 'practice');
     // the Members' Course is a duel with the designer (Nov 20)
     if (page === 'bar' && arg === 'members') return membersDuel(s);
     if (page === 'bar') return arg === 'drive' || arg === 'midway' ? barRound(s, arg) : clubhouse(s, 'bar');

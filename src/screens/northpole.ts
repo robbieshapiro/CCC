@@ -46,6 +46,7 @@ export function poleCard(day: string, admin = false) {
       <p class="np-purse"><b>${money(PURSE)}</b> purse · Santa hat for all</p>
       ${soon ? `<p class="np-opens" data-countdown="${POLE_OPENS}" data-done="Open now">Opens in <em data-left>…</em></p>${admin ? '<a class="btn big np-play" href="#/northpole">Practice</a>' : ''}` : `<div class="np-pips" data-np-pips aria-hidden="true">${pips(0)}</div>
       <a class="btn big np-play" data-np-play href="#/northpole">Play</a>
+      <a class="np-practice" href="#/northpole/practice">Practice, doesn't count</a>
       <p class="np-lead" data-np-lead></p>
       <p class="np-ends" data-countdown="${POLE_CLOSES}" data-done="Closed">Closes in <em data-left>…</em></p>`}
     </div>
@@ -98,7 +99,7 @@ const ordinal = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : ([
 
 // after a round: the score, the board with what each place pays, the hat, and another go
 export async function poleSummary(snap: Snapshot, score: number, holes: number[], failed: string, nth: number | null, again: () => void, back: () => void) {
-  // nth: which of the three rounds it was; null, the Committee's practice
+  // nth: which of the three rounds it was; null, practice
   const practice = nth === null;
   const left = practice ? POLE_ROUNDS : POLE_ROUNDS - nth;
   const me = snap.players.find((p) => p.id === snap.me)!;
@@ -114,7 +115,7 @@ export async function poleSummary(snap: Snapshot, score: number, holes: number[]
         <p class="eyebrow">${practice ? 'The North Pole · Practice' : `The North Pole · Round ${nth} of ${POLE_ROUNDS}`}</p>
         <h2>${esc(scoreLabel('northpole', score))}</h2>
         <p class="fine">${NORTH_POLE.map((h, i) => `${esc(h.name)} ${holes[i]}`).join(' · ')}</p>
-        ${practice ? '<p class="fine">Practice. Scores count from midnight Eastern.</p>' : ''}
+        ${practice ? '<p class="fine">Just practice. Your three rounds are untouched.</p>' : ''}
         ${!practice && !failed ? `<p class="np-left">${left ? `${left} round${left > 1 ? 's' : ''} left` : 'That was your last round'}</p>` : ''}
         ${failed ? `<p class="error">That didn't save: ${esc(failed)}</p>` : ''}
         ${!failed && !practice && !wearing ? '<button class="btn np-hat" data-hat>🎅 Put on your Santa hat</button>' : ''}

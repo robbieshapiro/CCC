@@ -1444,7 +1444,8 @@ export const driveHole = (course: Course) => [...course.holes].sort((a, b) => Ma
 
 // The bar's weekly contests: the six holes of haunted mini golf, or three swings off the tee of the week's longest hole
 // (the last two with a fireball). The week's best counts; play as often as you like.
-export function barRound(snap: Snapshot, kind: BarGame) {
+// practice: the North Pole's, as often as you like; nothing is kept or sent
+export function barRound(snap: Snapshot, kind: BarGame, practiceOnly = false) {
   closeRound();
   const me = snap.players.find((p) => p.id === snap.me)!;
   // Christmas at the North Pole (Dec 24 and 25, 2026) is played from home, not the bar; the Committee can look any time
@@ -1469,7 +1470,7 @@ export function barRound(snap: Snapshot, kind: BarGame) {
   game = g;
   g.leaveText = 'Leave';
   g.howTo = 'practice';
-  const again = () => barRound(snap, kind);
+  const again = () => barRound(snap, kind, practiceOnly);
   if (kind === 'minigolf' || kind === 'members' || kind === 'midway' || pole) {
     // six holes of Hollow Hills, the members' own holes (up to nine), or the Midway's three: fewest strokes counts
     g.howTo = kind === 'minigolf' ? 'minigolf' : kind;
@@ -1495,7 +1496,8 @@ export function barRound(snap: Snapshot, kind: BarGame) {
       if (!holes.length) return back();
       // the North Pole: three rounds each, saved after every stroke and carried on from where it was left. Before it
       // opens it's the Committee's practice, and nothing is kept
-      const practice = pole && todayInGameTz() < POLE_FROM;
+      const practice = pole && (practiceOnly || todayInGameTz() < POLE_FROM);
+      if (practice) g.starter = `Practice, ${me.name}. This one doesn't count.`;
       let round: PoleState | null = null;
       if (pole && !practice)
         try {
