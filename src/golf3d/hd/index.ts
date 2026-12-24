@@ -10,7 +10,7 @@ import { todayInGameTz } from '../../day';
 export const HD_FROM = '2026-12-27';
 // A hole on real flight (the week of Dec 27 on) always has it, so practice and the preview show it early; everything
 // else from that day. Mini golf's felt and the haunted grounds keep their own look.
-export const hdFor = (h: Hole) => !h.putterOnly && h.theme !== 'haunted' && (h.flight === 'real' || todayInGameTz() >= HD_FROM);
+export const hdFor = (h: Hole) => !h.putterOnly && h.theme !== 'haunted' && ((h.flight === 'real' && !h.plainLook) || todayInGameTz() >= HD_FROM);
 
 // how much a device is asked to draw: stepped down by the engine's frame-rate guard (engine.ts loop)
 export const hdQuality = { level: 2 as 0 | 1 | 2 };

@@ -387,6 +387,13 @@ export async function round(snap: Snapshot, opts: { course?: Course; holes?: num
     game.notesFor = esc(course.name);
     game.notesIcon = course.holes[0]?.theme === 'alpine' ? '❄️' : '⛳';
   }
+  // the Emerald Coast took on the new ball flight mid-week (Dec 24): said once, on the first tee
+  else if (game && !dry && !opts.classic && course.flight === 'real' && !localStorage.getItem('ccc-flight-note')) {
+    localStorage.setItem('ccc-flight-note', '1');
+    game.whatsNew = ['The ball flies like the North Pole now. Backspin bites.', 'Swing into the red to nuke a drive.', 'Tap Stock for a punch or a flop.'];
+    game.notesFor = esc(course.name);
+    game.notesIcon = '⛳';
+  }
   if (!opts.practice)
     game.onShotLog = (s) => {
       // the moments worth a cheer, on a daily card only (practice and replays earn nothing)

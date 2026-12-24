@@ -255,7 +255,7 @@ const SECRET_FROM: Record<string, { from: V2; clubs: ClubId[]; angles: [number, 
   // shell road, up the lifeguard ramp
   sugarsand: { from: { x: 110, y: 432 }, clubs: ['putter', 'chip'], angles: [-34, -14] },
   gatorslough: { from: { x: 10, y: 440 }, clubs: ['wood', 'longiron', 'iron'], angles: [-40, -24] },
-  pelicanpoint: { from: { x: 0, y: -26 }, clubs: ['iron', 'longiron', 'wood'], angles: [-4, 4] },
+  pelicanpoint: { from: { x: 0, y: -26 }, clubs: ['iron', 'longiron', 'wood'], angles: [-4, 4], spin: 1 },
   thebluffs: { from: { x: -90, y: 624 }, clubs: ['putter', 'chip'], angles: [30, 46] },
   shellmound: { from: { x: 68, y: 98 }, clubs: ['putter', 'chip'], angles: [-30, -14] },
   thepier: { from: { x: 168, y: 842 }, clubs: ['putter', 'chip'], angles: [-56, -30] },
@@ -519,7 +519,7 @@ if (mode === 'all' || mode === 'basic') {
     ok(land(0.1, 0).x < -2 && land(-0.1, 0).x > 2 && slopeLie({ ...bank(0.1, 0), tee: { x: 0, y: 0 } }, { x: 0, y: 0 }, 0, 'driver') === null, `real flight: a sidehill lie sends it downhill (${(land(0.1, 0).x * SCALE_FT).toFixed(0)}, ${(land(-0.1, 0).x * SCALE_FT).toFixed(0)} ft), a tee doesn't`);
     ok(land(0, 0.1).y < land(0, 0).y - 2 && land(0, -0.1).y > land(0, 0).y + 2, 'real flight: uphill flies shorter, downhill longer');
     const week = courseFor('2026-12-27').holes.every((h) => h.flight === 'real');
-    ok(week && courseFor('2026-12-20').holes.every((h) => h.flight === 'classic') && classics('2027-01-10').filter((c) => c.opens < FLIGHT_FROM).every((c) => c.holes.every((h) => h.flight === 'classic')), 'real flight starts the week of Dec 27; the week of Dec 20 and the classics keep the old flight');
+    ok(week && courseFor('2026-12-20').holes.every((h) => h.flight === 'real' && h.plainLook) && classics('2027-01-10').filter((c) => c.opens < FLIGHT_FROM && c.id !== 'emeraldcoast').every((c) => c.holes.every((h) => h.flight === 'classic')), 'real flight starts the week of Dec 27, and on the Emerald Coast (Dec 24, its look as it was); the other classics keep the old flight');
     ok(dailyHoles('2026-12-26').holes.every((x) => x.hole.flight === 'classic') && dailyHoles(FLIGHT_FROM).holes.every((x) => x.hole.flight === 'real' && !x.hole.greenSpin), "the Daily Shot takes on the course's rules the same day");
   }
   const cupHole: Hole = { ...flat, cup: { x: CUP_R * 0.8, y: 30 } };
