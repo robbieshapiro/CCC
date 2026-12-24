@@ -11,7 +11,7 @@ export const POLE_PLAY: Pick<Hole, 'theme' | 'tour' | 'turf' | 'windCap' | 'noCa
   theme: 'northpole',
   tour: true,
   windCap: 0,
-  greenFirm: 0.22,
+  greenFirm: 0.35,
   noCart: true,
   roofsGive: true,
   turf: { roughKeep: 0.18, roughDrag: 2.1, roughLie: 0.7, roughScatter: 0.18, fairwayRoll: 0.8, greenRoll: 0.88, sandLie: 0.72, sandScatter: 0.28 },
