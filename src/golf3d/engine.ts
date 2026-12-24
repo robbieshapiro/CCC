@@ -1607,7 +1607,8 @@ export class Course3D {
     if (this.howTo === 'none') return;
     const key = `ccc-howto-${this.howTo}`;
     // a course's notes on what's new (Nov 24, Robbie): on the first tee, in this card, every time its practice starts
-    const notes = auto ? this.whatsNew : null;
+    // (three at most, and no tip from Hank under them: he says it on the tee anyway)
+    const notes = auto ? this.whatsNew?.slice(0, 3) : null;
     this.whatsNew = null;
     if (notes?.length) {
       try {
@@ -1645,7 +1646,7 @@ export class Course3D {
       <h2>${title}</h2>
       ${notes?.length ? `<p class="g3-howto-sub">${this.notesFor} · practice, nothing counts</p>` : ''}
       <ul>${lines.map(([i, t]) => `<li><i>${i}</i><span>${t}</span></li>`).join('')}</ul>
-      ${!this.drill && this.hole?.teeTip ? `<p class="g3-howto-tip"><b>Hank on this hole:</b> ${this.hole.teeTip}</p>` : ''}
+      ${!notes?.length && !this.drill && this.hole?.teeTip ? `<p class="g3-howto-tip"><b>Hank on this hole:</b> ${this.hole.teeTip}</p>` : ''}
       <button class="btn" data-go>${notes?.length ? 'Tee it up' : "Let's go"}</button>
     </div>`;
     this.overlay.appendChild(card);

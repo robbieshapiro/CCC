@@ -82,7 +82,7 @@ import { FLIGHT_FROM } from './flight';
 import { contoured } from './contour';
 
 // previewHoles: before it opens, members can practise this many of its holes (all of them if unset); the admin can
-// play them all. whatsNew: up to five short lines, shown in the card on the first tee when its practice starts (Nov 24).
+// play them all. whatsNew: three lines at most, a few words each (Dec 23, Robbie: nine was way too much), shown in the card on the first tee when its practice starts (Nov 24).
 // playoff: the hole a tie for the week's title is played off on, and where the closest-to-the-pin decider is hit from
 // A course's own colours on home (Nov 19): the Play hero, its board and countdown in its week, next week's preview band,
 // the practice notes, its classic tile later and the Committee's tiles. Every course from Nov 22 has one, different from
@@ -317,15 +317,9 @@ const COURSES: Course[] = ([
     practiceFrom: '2026-12-22',
     opens: '2026-12-27',
     whatsNew: [
-      'Real ball flight: backspin holds and zips back, topspin runs. Chips check up.',
-      'Nukes are your call: a pure drive goes to the marker. Swing into the red and hit the gold to nuke it to the red ring.',
-      'Rolling ground: a sidehill lie curves the ball downhill, uphill flies shorter. The marker allows for it.',
-      'Wind moves a long shot more than a wedge.',
-      'New: tap Stock for a punch (low) or a flop (high, soft).',
-      'Rough takes your spin off. Now and then it jumps.',
-      'Harder now: water and cliffs down both sides, and split fairways. Look for the cellar door.',
-      'Big greens in level shelves. Land on the shelf the pin is on.',
-      'Every hole has its Māori name. The card says what it means.',
+      'Backspin bites. Topspin runs.',
+      'Swing into the red to nuke a drive.',
+      'Tap Stock for a punch or a flop.',
     ],
     name: 'Aotearoa New Zealand',
     tagline: 'Seven holes round Queenstown at midsummer: sheep by the hundred, kiwi in the tussock, the old steamer, the vineyards, a gold-rush gorge and a bungy bridge to the New Year fireworks.',
@@ -347,10 +341,8 @@ const COURSES: Course[] = ([
     // Admin; on the calendar only once Robbie puts it on a week (a pick plays even a draft)
     draft: true,
     whatsNew: [
-      'Six holes round the Cape in high summer.',
-      'The southeaster: 11 to 17 mph, gusting.',
-      'Off the grass is fynbos. It grabs.',
-      "Chapman's Peak and Cape Point bite. Muizenberg is a breather.",
+      'The southeaster blows. 11 to 17 mph, gusting.',
+      'Fynbos off the grass. It grabs.',
       'Somewhere there are fish and chips.',
     ],
     name: 'The Cape Peninsula',
