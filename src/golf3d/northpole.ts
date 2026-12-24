@@ -10,11 +10,13 @@ import type { Hole } from './types';
 
 export const POLE_FROM = '2026-12-24';
 export const POLE_TO = '2026-12-25'; // the last day, to midnight Eastern
+export const POLE_OPENS = Date.parse('2026-12-24T00:00:00-05:00');
 export const POLE_CLOSES = Date.parse('2026-12-26T00:00:00-05:00');
 export const POLE_PRIZES = [12500, 7500, 5000];
 export const poleOpen = (day: string) => day >= POLE_FROM && day <= POLE_TO;
-// the result stays up on home through the Sunday
-export const poleShown = (day: string) => day >= POLE_FROM && day <= '2026-12-27';
+// home counts down to it the day before (the Committee can practice then), and the result stays up through the Sunday
+export const poleSoon = (day: string) => day === '2026-12-23';
+export const poleShown = (day: string) => (poleSoon(day) || day >= POLE_FROM) && day <= '2026-12-27';
 
 export const NORTH_POLE: Hole[] = [runway, workshop, thepole].map((h) => ({ ...CLUB_SWING, flight: 'real' as const, ...h }));
 export const NORTH_POLE_PAR = NORTH_POLE.reduce((a, h) => a + h.par, 0);

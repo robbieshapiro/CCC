@@ -4,11 +4,12 @@ import { api } from '../api';
 import type { Avatar, BarBoard, Snapshot } from '../api/types';
 import { scoreLabel } from '../bar';
 import { face } from '../faces';
-import { NORTH_POLE, NORTH_POLE_PAR, POLE_CLOSES, POLE_PRIZES, poleOpen, poleShown } from '../golf3d/northpole';
+import { NORTH_POLE, NORTH_POLE_PAR, POLE_CLOSES, POLE_OPENS, POLE_PRIZES, poleOpen, poleShown, poleSoon } from '../golf3d/northpole';
 import { DEFAULT_SPEC, type GolferSpec } from '../golf3d/golfer';
 import { money } from '../purse';
 import { itemById } from '../shop';
 import { requireSession } from '../state';
+import { todayInGameTz } from '../day';
 import { esc } from '../ui';
 import { payTrophies } from './trophyroom';
 
@@ -29,9 +30,10 @@ const scenery = () => `
   </span>
   <span class="np-bulbs" aria-hidden="true">${Array.from({ length: 14 }, (_, i) => `<i style="--i:${i % 4}"></i>`).join('')}</span>`;
 
-export function poleCard(day: string) {
+export function poleCard(day: string, admin = false) {
   if (!poleShown(day)) return '';
-  if (!poleOpen(day)) return `<section class="np-card np-over" id="np-card" hidden>${scenery()}<div class="np-body" data-np-body></div></section>`;
+  const soon = poleSoon(day);
+  if (!soon && !poleOpen(day)) return `<section class="np-card np-over" id="np-card" hidden>${scenery()}<div class="np-body" data-np-body></div></section>`;
   return `<section class="np-card" id="np-card">
     ${scenery()}
     <div class="np-body">
@@ -39,9 +41,9 @@ export function poleCard(day: string) {
       <h2>The North Pole</h2>
       <p class="np-line">Three holes. Your best round counts.</p>
       <p class="np-purse"><b>${money(PURSE)}</b> purse · Santa hat for all</p>
-      <a class="btn big np-play" href="#/northpole">Play</a>
+      ${soon ? `<p class="np-opens" data-countdown="${POLE_OPENS}" data-done="Open now">Opens in <em data-left>…</em></p>${admin ? '<a class="btn big np-play" href="#/northpole">Practice</a>' : ''}` : `<a class="btn big np-play" href="#/northpole">Play</a>
       <p class="np-lead" data-np-lead></p>
-      <p class="np-ends" data-countdown="${POLE_CLOSES}" data-done="Closed">Closes in <em data-left>…</em></p>
+      <p class="np-ends" data-countdown="${POLE_CLOSES}" data-done="Closed">Closes in <em data-left>…</em></p>`}
     </div>
   </section>`;
 }
@@ -52,7 +54,18 @@ const under = (score: number) => {
 };
 
 export async function bindPole(day: string) {
-  if (!document.getElementById('np-card')) return;
+  const card = document.getElementById('np-card');
+  if (!card) return;
+  if (poleSoon(day)) {
+    // at midnight the countdown becomes the open card, for anyone sitting on home
+    window.setTimeout(() => {
+      if (!card.isConnected) return;
+      const now = todayInGameTz();
+      card.outerHTML = poleCard(now);
+      void bindPole(now);
+    }, Math.max(0, POLE_OPENS - Date.now()) + 1000);
+    return;
+  }
   const b = await api.barBoard(requireSession(), 'northpole').catch(() => null);
   const el = document.getElementById('np-card');
   if (!b || !el) return;
@@ -71,7 +84,7 @@ export async function bindPole(day: string) {
 const ordinal = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : (['th', 'st', 'nd', 'rd'][n % 10] ?? 'th')}`;
 
 // after a round: the score, the board with what each place pays, the hat, and another go
-export async function poleSummary(snap: Snapshot, score: number, holes: number[], failed: string, again: () => void, back: () => void) {
+export async function poleSummary(snap: Snapshot, score: number, holes: number[], failed: string, practice: boolean, again: () => void, back: () => void) {
   const me = snap.players.find((p) => p.id === snap.me)!;
   const b: BarBoard | null = await api.barBoard(requireSession(), 'northpole').catch(() => null);
   void payTrophies();
@@ -85,9 +98,10 @@ export async function poleSummary(snap: Snapshot, score: number, holes: number[]
         <p class="eyebrow">The North Pole</p>
         <h2>${esc(scoreLabel('northpole', score))}</h2>
         <p class="fine">${NORTH_POLE.map((h, i) => `${esc(h.name)} ${holes[i]}`).join(' · ')}</p>
+        ${practice ? '<p class="fine">Practice. Scores count from midnight Eastern.</p>' : ''}
         ${failed ? `<p class="error">That didn't save: ${esc(failed)}</p>` : ''}
-        ${!failed && !wearing ? '<button class="btn np-hat" data-hat>🎅 Put on your Santa hat</button>' : ''}
-        ${b ? `<ol class="daily-board">${b.board
+        ${!failed && !practice && !wearing ? '<button class="btn np-hat" data-hat>🎅 Put on your Santa hat</button>' : ''}
+        ${b?.board.length ? `<ol class="daily-board">${b.board
           .slice(0, 10)
           .map((r, i) => `<li class="${r.mine ? 'me' : ''}"><span>${i + 1}</span>${face(r, 24)}<b>${esc(r.name)}</b><small>${POLE_PRIZES[i] ? money(POLE_PRIZES[i]) : ''}</small><em>${under(r.score)}</em></li>`)
           .join('')}</ol>` : ''}

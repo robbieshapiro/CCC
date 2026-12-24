@@ -2947,6 +2947,8 @@ a.btn.np-play { min-width: 200px; background: #c4202a; color: #fff; border: 2px 
 a.btn.np-play:hover { background: #d92f39; }
 .np-lead { min-height: 20px; margin: 12px 0 0; font-size: 14px; color: #fff; }
 .np-ends { margin: 2px 0 0; font-size: 13px; color: #c9d8fb; font-variant-numeric: tabular-nums; }
+.np-opens { margin: 0 0 16px; font-size: 15px; color: #c9d8fb; font-variant-numeric: tabular-nums; }
+.np-opens em { display: block; font: 700 38px/1.15 var(--serif, 'Cormorant Garamond', serif); color: #fff; }
 .np-ends em { font-style: normal; font-weight: 700; color: #fff; }
 .np-podium { list-style: none; margin: 14px auto 0; padding: 0; max-width: 340px; display: grid; gap: 8px; text-align: left; }
 .np-podium li { display: grid; grid-template-columns: 34px 1fr auto; align-items: center; gap: 8px; }
