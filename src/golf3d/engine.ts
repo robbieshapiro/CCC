@@ -1645,7 +1645,7 @@ export class Course3D {
     card.className = 'g3-howto';
     card.innerHTML = `<div class="g3-howto-card" role="dialog" aria-label="${title}">
       <h2>${title}</h2>
-      ${notes?.length ? `<p class="g3-howto-sub">${this.notesFor} · practice, nothing counts</p>` : ''}
+      ${notes?.length ? `<p class="g3-howto-sub">${this.notesFor}${this.howTo === 'practice' ? ' · practice, nothing counts' : ''}</p>` : ''}
       <ul>${lines.map(([i, t]) => `<li><i>${i}</i><span>${t}</span></li>`).join('')}</ul>
       ${!notes?.length && !this.drill && this.hole?.teeTip ? `<p class="g3-howto-tip"><b>Hank on this hole:</b> ${this.hole.teeTip}</p>` : ''}
       <button class="btn" data-go>${notes?.length ? 'Tee it up' : "Let's go"}</button>

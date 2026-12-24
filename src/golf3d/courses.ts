@@ -111,6 +111,8 @@ export type Course = {
   whatsNew?: string[];
   // practice opens early on this day (the usual is the last three days before it opens, nextShown in src/day.ts)
   practiceFrom?: string;
+  // real ball flight on a course from before Dec 27: how the ball behaves only, not the rolling ground or the new graphics
+  flight?: 'real';
   playoff?: { hole: Hole; from: V2; label: string };
   // the Hole Lab: a test hole in a new look, never on the calendar; only the admin plays it, from the Committee Room
   lab?: boolean;
@@ -123,9 +125,10 @@ const par = (holes: Hole[]) => holes.reduce((a, h) => a + h.par, 0);
 function withClubSwing(c: Course): Course {
   // real ball flight (flight.ts) on every course from the week of Dec 27, 2026 and the Hole Lab. The ones before it keep
   // the flight they were played with, so their course records stand
-  const flight = c.opens >= FLIGHT_FROM ? ('real' as const) : ('classic' as const);
+  const fresh = c.opens >= FLIGHT_FROM;
+  const flight = fresh || c.flight === 'real' ? ('real' as const) : ('classic' as const);
   // (and the lie of the land with it: contour.ts)
-  return withHoles(c, (h) => ({ ...CLUB_SWING, flight, ...(flight === 'real' ? contoured(h) : h) }));
+  return withHoles(c, (h) => ({ ...CLUB_SWING, flight, ...(fresh ? contoured(h) : flight === 'real' ? { ...h, plainLook: true } : h) }));
 }
 // a course with every hole changed, its playoff hole with them
 function withHoles(c: Course, fn: (h: Hole) => Hole): Course {
@@ -291,6 +294,8 @@ const COURSES: Course[] = ([
     // shell mound, to a green by a fishing pier lit for Christmas. Gators, pelicans, dolphins and egrets about, a
     // shrimp boat on the Gulf, and an oyster shack to find.
     opens: '2026-12-20',
+    // the new ball flight from Dec 24, mid-week (Robbie): nukes, chips that check, wedges that hold. The look is as it was
+    flight: 'real',
     whatsNew: [
       'Six holes on the Florida Gulf coast, the week before Christmas.',
       'A December norther: 11 to 17 mph, the same way all round, gusting.',

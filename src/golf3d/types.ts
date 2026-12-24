@@ -30,7 +30,8 @@ export type Post = { x: number; y: number; r: number; h: number; e?: number; sof
 // foot: where a ball that lands on it comes down, on a hole whose roofs give the ball back (else the nearest wall's
 // foot); a function takes where it landed
 export type Roof = { poly: V2[]; h: number; top?: number; foot?: V2 | ((p: V2) => V2) };
-export type Region = { poly: V2[]; surface: Surface };
+// look: drawn as this surface, when it isn't the one it plays as
+export type Region = { poly: V2[]; surface: Surface; look?: Surface };
 // A lake or creek: its outline and the flat height of its surface. Ground inside that sits under the surface is wet.
 // The sea can run a tide and lava can pulse: the level swings by `amp` either way over `period` seconds of the hole clock.
 export type Water = { poly: V2[]; level: number; look?: 'lake' | 'sea' | 'lava' | 'slime'; tide?: { amp: number; period: number } };
@@ -86,6 +87,7 @@ export type Hole = {
   wet?: boolean; // raining today: greens and fairways run a little slower
   drizzle?: boolean; // a light drizzle always falling, for the feel only (it never slows the ground)
   maxTime?: number; // seconds a shot may run before the physics calls it (default 24): long roads need longer
+  plainLook?: boolean; // real flight without the realistic look, until that comes on for everything (HD_FROM in hd/index.ts)
   flight?: 'real' | 'classic'; // real: drag, lift and lasting spin (flight.ts), from the week of Dec 27 2026; classic or unset: the simple arc
   tour?: boolean; // tour greens: quicker, a smaller cup, and a putt has to be dying to drop
   lift?: import('./lift').Lift; // a chairlift that carries a ball rolled onto a passing chair up to the green (lift.ts)

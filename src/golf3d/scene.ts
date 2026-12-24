@@ -540,6 +540,8 @@ function dryRuns(h: Hole, w: Wall, level: number): Wall[] {
 }
 
 export function buildWorld(h: Hole, number: number, hd?: HdScene): World {
+  // a region that looks like one surface and plays like another is drawn as it looks
+  if (h.regions.some((r) => r.look)) h = { ...h, regions: h.regions.map((r) => (r.look ? { ...r, surface: r.look } : r)) };
   const root = new THREE.Group();
   const anim: ((clock: number, dt: number) => void)[] = [];
   const at = (o: THREE.Object3D, x: number, y: number, lift = 0) => {

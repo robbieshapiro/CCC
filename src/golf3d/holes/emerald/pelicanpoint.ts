@@ -56,7 +56,7 @@ export const pelicanpoint: Hole = {
     { poly: rect(-14, -40, 14, -12), surface: 'fairway' },
     { poly: band(BEACH, 14), surface: 'sand' },
     { poly: band(BEACH.slice(2), 12), surface: 'fairway' },
-    { poly: blob(SHELL.x, SHELL.y, SHELL.rx, SHELL.ry, 4, 0.06), surface: 'path' },
+    { poly: blob(SHELL.x, SHELL.y, SHELL.rx, SHELL.ry, 4, 0.06), surface: 'fairway', look: 'path' }, // runs a ball back like cut turf (on real flight, path holds it),
     { poly: blob(GREEN.x, GREEN.y, GREEN.rx + 5, GREEN.ry + 5, 4, 0.06), surface: 'fringe' },
     { poly: blob(GREEN.x, GREEN.y, GREEN.rx, GREEN.ry, 4, 0.06), surface: 'green' },
     { poly: blob(-6, 228, 30, 10, 2, 0.06), surface: 'fairway' },
