@@ -1,18 +1,20 @@
 // Christmas at the North Pole (Dec 24 and 25, 2026): what its three holes share. A still, starry night: no wind, one pin
 // for both days, so every round is played on the same course. The fairways are cut out of the snow; off them it's
-// powder, kinder than the Powder Bowl's. The ice (it plays as stone) skids a ball along.
-import type { Hole, Post, V2 } from '../../types';
-import { rect } from '../../terrain';
+// deep powder. The ice (it plays as stone) skids a ball along.
+// (Dec 23, Robbie: way too easy) narrower strips, open water beside the ice, small quick firm greens, deeper snow.
+import type { Hole, Piece, Post, V2, Water } from '../../types';
+import { circle, rect } from '../../terrain';
 import { treeLine } from '../woods';
 import { boxWalls } from '../midway/common';
 
-export const POLE_PLAY: Pick<Hole, 'theme' | 'tour' | 'turf' | 'windCap' | 'noCart' | 'roofsGive'> = {
+export const POLE_PLAY: Pick<Hole, 'theme' | 'tour' | 'turf' | 'windCap' | 'noCart' | 'roofsGive' | 'greenFirm'> = {
   theme: 'northpole',
   tour: true,
   windCap: 0,
+  greenFirm: 0.22,
   noCart: true,
   roofsGive: true,
-  turf: { roughKeep: 0.28, roughDrag: 1.8, roughLie: 0.8, roughScatter: 0.12, fairwayRoll: 0.85, sandLie: 0.8, sandScatter: 0.2 },
+  turf: { roughKeep: 0.18, roughDrag: 2.1, roughLie: 0.7, roughScatter: 0.18, fairwayRoll: 0.8, greenRoll: 0.88, sandLie: 0.72, sandScatter: 0.28 },
 };
 
 // candy canes, stuck in the snow: a ball bounces off one
@@ -31,3 +33,9 @@ export function presents(list: [number, number, number][]) {
     decor: list.map(([x, y, s]) => ({ kind: 'present', x, y, scale: s })),
   };
 }
+
+// a pool of open water in the ice, dug `level` deep enough to be wet right to its rim
+export const pool = (x: number, y: number, r: number, level: number): { water: Water; piece: Piece } => ({
+  water: { poly: circle(x, y, r + 5), level },
+  piece: { kind: 'disc', x, y, r: r - 3, h: level - 5, edge: 6, op: 'set' },
+});

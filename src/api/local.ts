@@ -15,12 +15,13 @@ import { openFloor, OPEN_PER_PLAYER, payouts } from '../purse';
 import { balanceOf, canShop, earningsOf, itemById, needsTitle } from '../shop';
 import { SAMPLES } from '../designer/samples';
 import { CURSES_A_WEEK, LOCKER_MAX, powerOf } from '../powerups';
+import type { PoleState } from './types';
 import type { Tweaks } from '../golf3d/tweaks';
 import { ACE_ADD, ACE_SEED } from '../acepot';
 import { BACK_ODDS, backLine, daysLeft, priceField } from '../book';
 import { TARGET_MAX } from '../targets';
 import { UTH_ANTES, UTH_TRIPS, uthSettle, type UthStage, type UthView } from '../uth';
-import { POLE_CLOSES, POLE_PRIZES, poleOpen } from '../golf3d/northpole';
+import { POLE_CLOSES, POLE_PRIZES, POLE_ROUNDS, poleOpen } from '../golf3d/northpole';
 import { MAX_OVER_PAR, type LiveCourse, type CourseRequest, type AgentNote, type AdminOverview, type AdminWindow, type AdminKpis, type AdminToday, type CourseRecord, type Season, type SeasonRow, type TrophyProgress, type GolferCard, type GolferWeek, type FieldRow, type AdminTodayEvent, type AdminTodayPerson, type Api, type CardProgress, type HoleReport, type RoundShot, type BarBoard, type ClubRow, type Design, type MembersHole, type DailyCrown, type DailyDay, type DailyRow, type Honors, type DailyState, type DailyTry, type ShotBoard, type ShotTry, type Avatar, type Champion, type Feedback, type Invite, type Notice, type ShoutKind, type MemberActivity, type Payout, type OpenChampion, type OpenRow, type PracticeKind, type PracticeReport, type Round, type Snapshot, type TrendDay } from './types';
 
 type DbPlayer = { id: string; groupId: string; name: string; pin: string; token: string; avatar: Avatar; joined: string; admin?: boolean; host?: boolean };
@@ -29,7 +30,7 @@ type DbInvite = Omit<Invite, 'usedBy'> & { groupId: string; usedBy: string | nul
 type DbFeedback = Omit<Feedback, 'from'> & { groupId: string; playerId: string };
 type DbPractice = { id: number; groupId: string; playerId: string; kind: PracticeKind; startedAt: string; endedAt: string | null; shots: number };
 type DbPower = { id: number; ownerId: string; kind: string; price: number; status: string; targetId?: string; fromId?: string; at?: string; usedAt?: string };
-type Db = { shotTries?: (ShotTry & { playerId: string; day: string; at: string })[]; memberCards?: { id: number; playerId: string; design: number; day: string; total: number | null }[]; replays?: { id: number; playerId: string; day: string; kind: import('../replay').ReplayKind; score: number; data: import('../replay').ReplayData; at: string }[]; aceSwings?: { playerId: string; day: string; holed: boolean; ft: number | null; pot: number; payout: number; at: string }[]; schedule?: Record<string, string>; tweaks?: Tweaks; requests?: CourseRequest[]; agentNotes?: AgentNote[]; live?: { id: number; hostId: string; course: string; players: string[]; started: boolean; at: string }[]; free?: { playerId: string; course: string; holes: number[]; total: number; par: number; createdAt: string }[]; groups: Record<string, { id: string; name: string }>; players: DbPlayer[]; rounds: DbRound[]; invites?: DbInvite[]; feedback?: DbFeedback[]; notices?: (Notice & { groupId: string; authorId: string; live: boolean })[]; practice?: DbPractice[]; days?: { playerId: string; day: string; visits: number; lockers: number }[]; seen?: Record<string, string>; daily?: { playerId: string; day: string; t: DailyTry }[]; bar?: { playerId: string; game: string; week: string; score: number; at?: string }[]; designs?: (Design & { playerId: string; reviewedAt?: string })[]; purchases?: { playerId: string; item: string; price: number }[]; powerups?: DbPower[]; designPlays?: { design: number; playerId: string; week: string }[]; cards?: (CardProgress & { id: number; playerId: string; day: string; course: string; done: boolean; forfeited?: boolean })[]; shoutouts?: { id: number; groupId: string; fromId: string; toId: string; kind: ShoutKind; body: string; seen: boolean; removed: boolean; createdAt: string }[]; nominations?: DbNomination[]; trophyPay?: Record<string, Record<string, number>>; trophyBase?: string[]; casino?: { id: number; playerId: string; stake: number; payout: number | null; at: string; p: number[]; d: number[]; deck: number[]; doubled: boolean; outcome: BjOutcome | null; game?: 'popashot' | 'billiards' | 'acepot' | 'book' | 'uth'; uth?: { cards: number[]; ante: number; trips: number; play: number; stage: UthStage; result: UthView['result'] }; mo?: number; score?: number; ace?: { holed: boolean; ft: number | null; pot: number }; book?: { kind: 'winner' | 'back'; week: string; pick: string | null; pickName: string | null; line: number | null; odds: number } }[]; barSettings?: Record<string, boolean>; approved?: Record<string, string> };
+type Db = { pole?: { id: number; playerId: string; holes: number[]; shots: number; done: boolean }[]; shotTries?: (ShotTry & { playerId: string; day: string; at: string })[]; memberCards?: { id: number; playerId: string; design: number; day: string; total: number | null }[]; replays?: { id: number; playerId: string; day: string; kind: import('../replay').ReplayKind; score: number; data: import('../replay').ReplayData; at: string }[]; aceSwings?: { playerId: string; day: string; holed: boolean; ft: number | null; pot: number; payout: number; at: string }[]; schedule?: Record<string, string>; tweaks?: Tweaks; requests?: CourseRequest[]; agentNotes?: AgentNote[]; live?: { id: number; hostId: string; course: string; players: string[]; started: boolean; at: string }[]; free?: { playerId: string; course: string; holes: number[]; total: number; par: number; createdAt: string }[]; groups: Record<string, { id: string; name: string }>; players: DbPlayer[]; rounds: DbRound[]; invites?: DbInvite[]; feedback?: DbFeedback[]; notices?: (Notice & { groupId: string; authorId: string; live: boolean })[]; practice?: DbPractice[]; days?: { playerId: string; day: string; visits: number; lockers: number }[]; seen?: Record<string, string>; daily?: { playerId: string; day: string; t: DailyTry }[]; bar?: { playerId: string; game: string; week: string; score: number; at?: string }[]; designs?: (Design & { playerId: string; reviewedAt?: string })[]; purchases?: { playerId: string; item: string; price: number }[]; powerups?: DbPower[]; designPlays?: { design: number; playerId: string; week: string }[]; cards?: (CardProgress & { id: number; playerId: string; day: string; course: string; done: boolean; forfeited?: boolean })[]; shoutouts?: { id: number; groupId: string; fromId: string; toId: string; kind: ShoutKind; body: string; seen: boolean; removed: boolean; createdAt: string }[]; nominations?: DbNomination[]; trophyPay?: Record<string, Record<string, number>>; trophyBase?: string[]; casino?: { id: number; playerId: string; stake: number; payout: number | null; at: string; p: number[]; d: number[]; deck: number[]; doubled: boolean; outcome: BjOutcome | null; game?: 'popashot' | 'billiards' | 'acepot' | 'book' | 'uth'; uth?: { cards: number[]; ante: number; trips: number; play: number; stage: UthStage; result: UthView['result'] }; mo?: number; score?: number; ace?: { holed: boolean; ft: number | null; pot: number }; book?: { kind: 'winner' | 'back'; week: string; pick: string | null; pickName: string | null; line: number | null; odds: number } }[]; barSettings?: Record<string, boolean>; approved?: Record<string, string> };
 type DbNomination = { id: number; groupId: string; by: string; name: string; phone: string | null; status: 'pending' | 'invited' | 'declined'; inviteId: string | null; createdAt: string };
 
 const KEY = 'ccc-local-db';
@@ -2113,12 +2114,55 @@ export const localApi: Api & { seedDemo(session: { token: string }): void; local
     if (game === 'targets' && (score < 0 || score > TARGET_MAX)) throw new Error('That score doesn’t look right.');
     if ((game === 'midway' || game === 'targets') && (db.bar ?? []).some((x) => x.game === game && x.playerId === me.id && x.at && todayInGameTz(new Date(x.at)) === today))
       throw new Error(game === 'midway' ? 'Your Midway round for today is in. Back tomorrow.' : 'Your Target Range game for today is in. Back tomorrow.');
-    if (game === 'northpole') {
-      if (!poleOpen(today)) throw new Error('The North Pole is closed.');
-      // a Santa hat for everyone who finishes a round
-      if (!(db.purchases ?? []).some((x) => x.playerId === me.id && x.item === 'santahat')) (db.purchases ??= []).push({ playerId: me.id, item: 'santahat', price: 0 });
-    }
+    if (game === 'northpole') throw new Error("It's three rounds only now. Refresh the app and play again.");
     (db.bar ??= []).push({ playerId: me.id, game, week: weekOf(today), score, at: new Date().toISOString() });
+    save(db);
+  },
+
+  async poleState(session): Promise<PoleState> {
+    const db = load();
+    const me = homeOf(db, playerByToken(db, session.token));
+    const mine = (db.pole ?? []).filter((r) => r.playerId === me.id);
+    const now = mine.find((r) => !r.done);
+    return { done: mine.filter((r) => r.done).length, now: now ? { id: now.id, holes: now.holes, shots: now.shots } : null };
+  },
+
+  async poleStart(session) {
+    const db = load();
+    const me = homeOf(db, playerByToken(db, session.token));
+    if (!poleOpen(todayInGameTz())) throw new Error('The North Pole is closed.');
+    const mine = (db.pole ?? []).filter((r) => r.playerId === me.id);
+    if (!mine.some((r) => !r.done)) {
+      if (mine.length >= POLE_ROUNDS) throw new Error("You've played your three rounds.");
+      (db.pole ??= []).push({ id: Date.now(), playerId: me.id, holes: [], shots: 0, done: false });
+      save(db);
+    }
+    return this.poleState(session);
+  },
+
+  async poleSave(session, id, holes, shots) {
+    const db = load();
+    const me = homeOf(db, playerByToken(db, session.token));
+    const r = db.pole?.find((x) => x.id === id && x.playerId === me.id && !x.done);
+    const sum = (a: number[]) => a.reduce((p, q) => p + q, 0);
+    if (!r || holes.length < r.holes.length || sum(holes) + shots < sum(r.holes) + r.shots) return;
+    r.holes = holes;
+    r.shots = shots;
+    save(db);
+  },
+
+  async poleFinish(session, id, holes) {
+    const db = load();
+    const me = homeOf(db, playerByToken(db, session.token));
+    const today = todayInGameTz();
+    if (!poleOpen(today)) throw new Error('The North Pole is closed.');
+    const r = db.pole?.find((x) => x.id === id && x.playerId === me.id);
+    if (!r) throw new Error("That round isn't yours.");
+    if (r.done) return;
+    Object.assign(r, { holes, shots: 0, done: true });
+    (db.bar ??= []).push({ playerId: me.id, game: 'northpole', week: weekOf(today), score: -holes.reduce((a, b) => a + b, 0), at: new Date().toISOString() });
+    // a Santa hat for everyone who finishes a round
+    if (!(db.purchases ?? []).some((x) => x.playerId === me.id && x.item === 'santahat')) (db.purchases ??= []).push({ playerId: me.id, item: 'santahat', price: 0 });
     save(db);
   },
 

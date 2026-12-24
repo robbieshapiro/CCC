@@ -4,7 +4,7 @@ import { api } from '../api';
 import type { Avatar, BarBoard, Snapshot } from '../api/types';
 import { scoreLabel } from '../bar';
 import { face } from '../faces';
-import { NORTH_POLE, NORTH_POLE_PAR, POLE_CLOSES, POLE_OPENS, POLE_PRIZES, poleOpen, poleShown, poleSoon } from '../golf3d/northpole';
+import { NORTH_POLE, NORTH_POLE_PAR, POLE_CLOSES, POLE_OPENS, POLE_PRIZES, POLE_ROUNDS, poleOpen, poleShown, poleSoon } from '../golf3d/northpole';
 import { DEFAULT_SPEC, type GolferSpec } from '../golf3d/golfer';
 import { money } from '../purse';
 import { itemById } from '../shop';
@@ -30,6 +30,9 @@ const scenery = () => `
   </span>
   <span class="np-bulbs" aria-hidden="true">${Array.from({ length: 14 }, (_, i) => `<i style="--i:${i % 4}"></i>`).join('')}</span>`;
 
+// three baubles, one for each round: lit once it's played
+const pips = (done: number) => Array.from({ length: POLE_ROUNDS }, (_, i) => `<i class="${i < done ? 'on' : ''}">${i < done ? '✓' : i + 1}</i>`).join('');
+
 export function poleCard(day: string, admin = false) {
   if (!poleShown(day)) return '';
   const soon = poleSoon(day);
@@ -39,9 +42,10 @@ export function poleCard(day: string, admin = false) {
     <div class="np-body">
       <p class="np-eyebrow">Christmas special</p>
       <h2>The North Pole</h2>
-      <p class="np-line">Three holes. Your best round counts.</p>
+      <p class="np-line">Three holes. <b>Three rounds only.</b> Best one counts.</p>
       <p class="np-purse"><b>${money(PURSE)}</b> purse · Santa hat for all</p>
-      ${soon ? `<p class="np-opens" data-countdown="${POLE_OPENS}" data-done="Open now">Opens in <em data-left>…</em></p>${admin ? '<a class="btn big np-play" href="#/northpole">Practice</a>' : ''}` : `<a class="btn big np-play" href="#/northpole">Play</a>
+      ${soon ? `<p class="np-opens" data-countdown="${POLE_OPENS}" data-done="Open now">Opens in <em data-left>…</em></p>${admin ? '<a class="btn big np-play" href="#/northpole">Practice</a>' : ''}` : `<div class="np-pips" data-np-pips aria-hidden="true">${pips(0)}</div>
+      <a class="btn big np-play" data-np-play href="#/northpole">Play</a>
       <p class="np-lead" data-np-lead></p>
       <p class="np-ends" data-countdown="${POLE_CLOSES}" data-done="Closed">Closes in <em data-left>…</em></p>`}
     </div>
@@ -66,8 +70,17 @@ export async function bindPole(day: string) {
     }, Math.max(0, POLE_OPENS - Date.now()) + 1000);
     return;
   }
-  const b = await api.barBoard(requireSession(), 'northpole').catch(() => null);
+  const [b, st] = await Promise.all([
+    api.barBoard(requireSession(), 'northpole').catch(() => null),
+    poleOpen(day) ? api.poleState(requireSession()).catch(() => null) : null,
+  ]);
   const el = document.getElementById('np-card');
+  const play = el?.querySelector<HTMLAnchorElement>('[data-np-play]');
+  if (el && st && play) {
+    el.querySelector('[data-np-pips]')!.innerHTML = pips(st.done);
+    if (st.done >= POLE_ROUNDS && !st.now) play.outerHTML = '<p class="np-spent">All three rounds played</p>';
+    else play.textContent = st.now ? `Finish round ${st.done + 1} of ${POLE_ROUNDS}` : `Play round ${st.done + 1} of ${POLE_ROUNDS}`;
+  }
   if (!b || !el) return;
   const top = b.board[0];
   if (!poleOpen(day)) {
@@ -84,7 +97,10 @@ export async function bindPole(day: string) {
 const ordinal = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : (['th', 'st', 'nd', 'rd'][n % 10] ?? 'th')}`;
 
 // after a round: the score, the board with what each place pays, the hat, and another go
-export async function poleSummary(snap: Snapshot, score: number, holes: number[], failed: string, practice: boolean, again: () => void, back: () => void) {
+export async function poleSummary(snap: Snapshot, score: number, holes: number[], failed: string, nth: number | null, again: () => void, back: () => void) {
+  // nth: which of the three rounds it was; null, the Committee's practice
+  const practice = nth === null;
+  const left = practice ? POLE_ROUNDS : POLE_ROUNDS - nth;
   const me = snap.players.find((p) => p.id === snap.me)!;
   const b: BarBoard | null = await api.barBoard(requireSession(), 'northpole').catch(() => null);
   void payTrophies();
@@ -95,10 +111,11 @@ export async function poleSummary(snap: Snapshot, score: number, holes: number[]
   sheet.innerHTML = `
     <div class="notes-card">
       <div class="notes-body">
-        <p class="eyebrow">The North Pole</p>
+        <p class="eyebrow">${practice ? 'The North Pole · Practice' : `The North Pole · Round ${nth} of ${POLE_ROUNDS}`}</p>
         <h2>${esc(scoreLabel('northpole', score))}</h2>
         <p class="fine">${NORTH_POLE.map((h, i) => `${esc(h.name)} ${holes[i]}`).join(' · ')}</p>
         ${practice ? '<p class="fine">Practice. Scores count from midnight Eastern.</p>' : ''}
+        ${!practice && !failed ? `<p class="np-left">${left ? `${left} round${left > 1 ? 's' : ''} left` : 'That was your last round'}</p>` : ''}
         ${failed ? `<p class="error">That didn't save: ${esc(failed)}</p>` : ''}
         ${!failed && !practice && !wearing ? '<button class="btn np-hat" data-hat>🎅 Put on your Santa hat</button>' : ''}
         ${b?.board.length ? `<ol class="daily-board">${b.board
@@ -106,7 +123,7 @@ export async function poleSummary(snap: Snapshot, score: number, holes: number[]
           .map((r, i) => `<li class="${r.mine ? 'me' : ''}"><span>${i + 1}</span>${face(r, 24)}<b>${esc(r.name)}</b><small>${POLE_PRIZES[i] ? money(POLE_PRIZES[i]) : ''}</small><em>${under(r.score)}</em></li>`)
           .join('')}</ol>` : ''}
       </div>
-      <div class="notes-foot daily-foot"><button class="btn" data-again>Play again</button><button class="btn ghost" data-back>Home</button></div>
+      <div class="notes-foot daily-foot">${failed ? '<button class="btn" data-again>Send it again</button>' : practice ? '<button class="btn" data-again>Practice again</button>' : left ? `<button class="btn" data-again>Play round ${nth + 1} of ${POLE_ROUNDS}</button>` : ''}<button class="btn ghost" data-back>Home</button></div>
     </div>`;
   document.body.appendChild(sheet);
   const wear = sheet.querySelector<HTMLButtonElement>('[data-hat]');
@@ -125,7 +142,8 @@ export async function poleSummary(snap: Snapshot, score: number, holes: number[]
         wear.textContent = 'Couldn’t put it on. Try again';
       }
     };
-  sheet.querySelector<HTMLButtonElement>('[data-again]')!.onclick = () => {
+  const more = sheet.querySelector<HTMLButtonElement>('[data-again]');
+  if (more) more.onclick = () => {
     sheet.remove();
     again();
   };

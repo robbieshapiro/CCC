@@ -2947,6 +2947,12 @@ a.btn.np-play { min-width: 200px; background: #c4202a; color: #fff; border: 2px 
 a.btn.np-play:hover { background: #d92f39; }
 .np-lead { min-height: 20px; margin: 12px 0 0; font-size: 14px; color: #fff; }
 .np-ends { margin: 2px 0 0; font-size: 13px; color: #c9d8fb; font-variant-numeric: tabular-nums; }
+.np-line b { color: #ffd96b; }
+.np-pips { display: flex; justify-content: center; gap: 10px; margin: 0 0 12px; }
+.np-pips i { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font: 700 14px/1 var(--sans, inherit); font-style: normal; color: #fff; border: 2px solid #ffffff99; }
+.np-pips i.on { background: #c4202b; border-color: #fff; }
+.np-spent { margin: 0 0 4px; padding: 14px; border: 2px solid #ffffff66; border-radius: 10px; color: #fff; font-weight: 700; }
+.np-left { margin: 4px 0 10px; font-weight: 700; }
 .np-opens { margin: 0 0 16px; font-size: 15px; color: #c9d8fb; font-variant-numeric: tabular-nums; }
 .np-opens em { display: block; font-style: normal; font-weight: 700; font-size: 32px; line-height: 1.2; color: #fff; }
 .np-ends em { font-style: normal; font-weight: 700; color: #fff; }

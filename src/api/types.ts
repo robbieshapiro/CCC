@@ -218,6 +218,8 @@ export type ShotBoard = {
 export type ShotResult = { holed: boolean; payout: number; pot: number; played: number };
 // The Nineteenth Hole's weekly contests (see bar.ts): best score of the week, higher is better
 export type BarBoard = { week: string; board: { playerId?: string; avatar?: Avatar; name: string; score: number; mine: boolean }[]; mine: number | null; players: number; playedToday?: boolean };
+// done: rounds finished, of three; now: the one in progress (strokes on each finished hole, and on the next)
+export type PoleState = { done: number; now: { id: number; holes: number[]; shots: number } | null };
 export type ClubRow = { id: string; name: string; mine: boolean; members: number; played: number; best: number | null; leaders: string[] | null };
 export type Chronicle = { week: string; body: { headline: string; dek: string; items: { title: string; body: string }[]; signoff: string } };
 export type DesignStatus = 'draft' | 'submitted' | 'approved' | 'rejected';
@@ -331,6 +333,11 @@ export interface Api {
   submitDaily(session: Session, day: string, t: DailyTry): Promise<void>;
   dailyAdmin(session: Session): Promise<DailyDay[]>;
   submitBar(session: Session, game: import('../bar').BarGame, score: number): Promise<void>;
+  // Christmas at the North Pole: three rounds each, saved after every stroke and picked up where they were left
+  poleState(session: Session): Promise<PoleState>;
+  poleStart(session: Session): Promise<PoleState>;
+  poleSave(session: Session, id: number, holes: number[], shots: number): Promise<void>;
+  poleFinish(session: Session, id: number, holes: number[]): Promise<void>;
   barBoard(session: Session, game: import('../bar').BarGame): Promise<BarBoard>; // the last 7 days across the admin's clubs
   openBoard(session: Session): Promise<OpenRow[]>;
   clubList(session: Session): Promise<ClubRow[]>;
