@@ -1494,18 +1494,24 @@ export class Golfer {
       band.scale.set(0.96, 1.05, 1.05);
       band.position.y = HEAD_Y + 0.18;
       this.head.add(band);
-      const path = [[0, 0.3, 0.02, 0.4], [0.02, 0.5, 0, 0.32], [0.1, 0.66, -0.03, 0.22], [0.25, 0.72, -0.05, 0.15], [0.4, 0.62, -0.05, 0.1], [0.5, 0.45, -0.04, 0.07]];
-      for (let k = 0; k + 1 < path.length; k++) {
-        const [ax, ay, az, ar] = path[k];
-        const [bx, by, bz, br] = path[k + 1];
-        const from = new THREE.Vector3(ax, HEAD_Y + ay, az);
-        const to = new THREE.Vector3(bx, HEAD_Y + by, bz);
-        const piece = mesh(new THREE.CylinderGeometry(br, ar, from.distanceTo(to) * 1.12, 14), felt);
-        piece.position.copy(from).lerp(to, 0.5);
-        piece.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), to.sub(from).normalize());
-        this.head.add(piece);
+      // one tube, narrowing along a curve that rises, tips over and hangs down behind the ear
+      const curve = new THREE.CatmullRomCurve3([[0, 0.2, 0], [0, 0.42, 0], [0.04, 0.62, -0.06], [0.14, 0.72, -0.24], [0.26, 0.6, -0.44], [0.33, 0.36, -0.54]].map(([x, y, z]) => new THREE.Vector3(x, HEAD_Y + y, z)));
+      const [rings, sides] = [28, 18];
+      const cone = new THREE.TubeGeometry(curve, rings, 1, sides);
+      const cp = cone.attributes.position as THREE.BufferAttribute;
+      const v = new THREE.Vector3();
+      for (let k = 0; k <= rings; k++) {
+        const c = curve.getPointAt(k / rings);
+        const r = 0.07 + 0.35 * (1 - k / rings) ** 1.15;
+        for (let q = 0; q <= sides; q++) {
+          const n = k * (sides + 1) + q;
+          v.fromBufferAttribute(cp, n).sub(c).multiplyScalar(r).add(c);
+          cp.setXYZ(n, v.x, v.y, v.z);
+        }
       }
-      this.head.add(mesh(new THREE.SphereGeometry(0.12, 12, 10), fur).translateX(0.53).translateY(HEAD_Y + 0.37).translateZ(-0.04));
+      cone.computeVertexNormals();
+      this.head.add(mesh(cone, felt));
+      this.head.add(mesh(new THREE.SphereGeometry(0.13, 14, 10), fur).translateX(0.34).translateY(HEAD_Y + 0.3).translateZ(-0.56));
     } else if (s.hat === 'circlet') {
       // the capital's gold circlet: a thin band with five small points
       const band = mesh(new THREE.TorusGeometry(0.44, 0.035, 8, 28), GOLD());
