@@ -559,6 +559,28 @@ export class Course3D {
   get ready() {
     return this.mode === 'aim';
   }
+  // someone else's go, for people watching (the North Pole's playoff): their golfer over the ball where it lies. Call it
+  // when ready, then playScripted
+  showPlayer(avatar: Avatar, name: string, at: V2, aim: number, club: ClubId) {
+    if (this.mode !== 'aim' || !this.drill) return;
+    this.scene.remove(this.golfer.group);
+    this.golfer.dispose();
+    this.gear = specOf(avatar);
+    this.golfer = new Golfer(this.gear);
+    this.scene.add(this.golfer.group);
+    this.dressBall();
+    this.drill.stations = [{ name, at: { ...at } }];
+    this.drill.at = 0;
+    this.pos = { ...at };
+    this.placeBall();
+    this.toAim();
+    this.setClub(club);
+    this.golfer.setPose('address');
+    this.aim = aim;
+    const el = this.overlay.querySelector('[data-station-name]');
+    if (el) el.textContent = name;
+    this.snapCamera();
+  }
 
   // ---------- the Target Range's rings, and the burst when a ball scores in one ----------
   private ringLine(center: V2, r: number, color: number, width: number) {

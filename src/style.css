@@ -2949,6 +2949,14 @@ a.btn.np-play:hover { background: #d92f39; }
 .np-cut { margin: 0 0 14px; font-size: 14px; color: #c9d8fb; font-variant-numeric: tabular-nums; }
 .np-cut b { display: block; font-size: 19px; color: #fff; }
 .np-cut em { font-style: normal; font-weight: 700; color: #ffd257; }
+.np-onair { display: flex; justify-content: center; align-items: center; gap: 8px; }
+.np-onair i { width: 10px; height: 10px; border-radius: 50%; background: #ff3b30; animation: np-nose 1s ease-in-out infinite alternate; }
+.np-strip span + i { opacity: 0.7; font-weight: 500; }
+.np-say { position: absolute; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 28px); transform: translateX(-50%); z-index: 7; margin: 0; padding: 10px 18px; border-radius: 999px; background: rgba(12, 22, 16, 0.82); color: #fff; font-size: 16px; font-weight: 700; white-space: nowrap; pointer-events: none; }
+.np-say:empty { display: none; }
+/* watching: nothing to swing, only Back */
+.watching canvas { pointer-events: none; }
+.watching .g3-bottom, .watching .g3-hint, .watching .g3-read, .watching .g3-strike, .watching .g3-meter { display: none !important; }
 .np-board ol { list-style: none; margin: 14px 0 0; padding: 4px 12px; border-radius: 12px; background: rgba(5, 11, 38, 0.55); text-align: left; }
 .np-board li { display: grid; grid-template-columns: 24px 34px 1fr auto 38px; align-items: center; gap: 8px; padding: 7px 0; border-top: 1px solid rgba(255, 255, 255, 0.14); font-size: 15px; color: #fff; }
 .np-board li:first-child { border-top: 0; }

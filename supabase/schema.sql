@@ -2879,25 +2879,158 @@ begin
       select distinct lower(p.name) as k, p.pin_hash as h from northpole_rounds r join players p on p.id = r.player_id where not r.done
     )
     select coalesce(json_agg(json_build_object('playerId', pe.id, 'avatar', pe.avatar, 'name', pe.name, 'score', s.score,
-        'rounds', coalesce(s.rounds, 0), 'out', o.k is not null, 'mine', pe.k = lower(me.name) and pe.h = me.pin_hash)
-      order by s.score desc nulls last, s.at, pe.name), '[]')
-    from people pe left join scored s on s.k = pe.k and s.h = pe.h left join out o on o.k = pe.k and o.h = pe.h
+        'rounds', coalesce(s.rounds, 0), 'out', o.k is not null, 'mine', pe.k = lower(me.name) and pe.h = me.pin_hash,
+        'holes', coalesce(s.holes, '{}'))
+      order by s.score desc nulls last, coalesce(s.holes, '{}') || 99, s.at, pe.name), '[]')
+    from people pe left join (select sc.*, (select fi.holes from northpole_field() fi where fi.k = sc.k and fi.h = sc.h) as holes from scored sc) s on s.k = pe.k and s.h = pe.h left join out o on o.k = pe.k and o.h = pe.h
     where s.k is not null or o.k is not null
   );
 end $$;
 grant execute on function northpole_board(uuid) to anon;
 
--- Christmas at the North Pole (Dec 24, 2026): the top three once it's settled at midnight, on one board across every club,
--- best round each, a tie to whoever posted it first. $12,500, $7,500 and $5,000 (POLE_PRIZES in src/golf3d/northpole.ts).
-create or replace function northpole_places() returns table (k text, h text, place int, amount int)
+-- The North Pole's live playoff (Robbie, Dec 24): rounds close at 8 PM, and from 8:05 to midnight everyone tied for a
+-- prize plays it off, hole by hole, until nobody's level (the holes, in order: POLE_OFF in src/golf3d/northpole.ts).
+-- One row a hole a person. flights: every shot as it flew, packed like a replay (src/replay.ts), so the club can watch.
+create table if not exists northpole_playoff (
+  player_id uuid not null references players on delete cascade, -- the person's home seat
+  hole int not null check (hole between 1 and 30),
+  shots int not null default 0,
+  strokes int check (strokes between 1 and 30), -- null until it's holed
+  flights jsonb not null default '[]',
+  started_at timestamptz not null default now(),
+  primary key (player_id, hole)
+);
+alter table northpole_playoff enable row level security;
+
+-- everyone with a score: their best, when they posted it, their playoff holes so far, how many are ahead of them for
+-- certain, how many they're still level with (level: same score, and the same on every hole both have finished), and
+-- whether one of those has fewer holes in (so they wait)
+create or replace function northpole_field() returns table (k text, h text, id uuid, score numeric, at timestamptz, holes int[], ahead int, level int, waits boolean)
 language sql stable security definer set search_path = public, extensions as $$
   with best as (
     select lower(p.name) as k, p.pin_hash as h, max(b.score) as score, (array_agg(b.created_at order by b.score desc, b.created_at))[1] as at
-    from bar_scores b join players p on p.id = b.player_id
-    where b.game = 'northpole' and now() >= timestamp '2026-12-25 00:00' at time zone 'America/New_York'
-    group by 1, 2
-  ), ranked as (
-    select b.k, b.h, row_number() over (order by b.score desc, b.at)::int as place from best b
+    from bar_scores b join players p on p.id = b.player_id where b.game = 'northpole' group by 1, 2
+  ), people as (
+    select distinct on (lower(p.name), p.pin_hash) lower(p.name) as k, p.pin_hash as h, p.id
+    from players p order by lower(p.name), p.pin_hash, p.host_only, p.created_at
+  ), off as (
+    select lower(p.name) as k, p.pin_hash as h, array_agg(o.strokes order by o.hole) as holes
+    from northpole_playoff o join players p on p.id = o.player_id where o.strokes is not null group by 1, 2
+  ), f as (
+    select b.k, b.h, pe.id, b.score, b.at, coalesce(o.holes, '{}') as holes
+    from best b join people pe on pe.k = b.k and pe.h = b.h left join off o on o.k = b.k and o.h = b.h
+  ), pairs as (
+    select a.id, cardinality(a.holes) as mine, cardinality(b.holes) as theirs, a.score as s, b.score as t,
+      a.holes[1:least(cardinality(a.holes), cardinality(b.holes))] as x, b.holes[1:least(cardinality(a.holes), cardinality(b.holes))] as y
+    from f a join f b on b.id <> a.id
+  )
+  select f.k, f.h, f.id, f.score, f.at, f.holes,
+    (select count(*) from pairs p where p.id = f.id and (p.t > p.s or (p.t = p.s and p.y < p.x)))::int,
+    (select count(*) from pairs p where p.id = f.id and p.t = p.s and p.y = p.x)::int,
+    exists (select 1 from pairs p where p.id = f.id and p.t = p.s and p.y = p.x and p.theirs < p.mine)
+  from f
+$$;
+revoke all on function northpole_field() from public, anon, authenticated;
+
+-- it's settled once the cards are in and nobody's level for a prize, and at midnight whatever happens
+create or replace function northpole_settled() returns boolean
+language sql stable security definer set search_path = public, extensions as $$
+  select now() >= timestamp '2026-12-25 00:00' at time zone 'America/New_York'
+    or (now() >= timestamp '2026-12-24 20:05' at time zone 'America/New_York'
+      and not exists (select 1 from northpole_field() f where f.level > 0 and f.ahead < 3))
+$$;
+revoke all on function northpole_settled() from public, anon, authenticated;
+
+-- the playoff as it stands, for the card on home, the players and anyone watching. null: nobody's tied for a prize.
+-- can: it's your go, on hole next. A hole you didn't finish by midnight loses to one that was
+create or replace function northpole_playoff_state(p_token uuid) returns json
+language plpgsql stable security definer set search_path = public, extensions as $$
+declare me players := player_for(p_token);
+begin
+  return (
+    with f as (select * from northpole_field()),
+    tied as (
+      select f.* from f where (select count(*) from f o where o.score > f.score) < 3 and (select count(*) from f o where o.score = f.score) > 1
+    )
+    select case when count(*) = 0 then null else json_build_object(
+      'settled', northpole_settled(),
+      'players', json_agg(json_build_object(
+        'playerId', t.id, 'name', p.name, 'avatar', p.avatar, 'mine', t.k = lower(me.name) and t.h = me.pin_hash,
+        'score', t.score, 'holes', t.holes, 'place', t.ahead + 1, 'in', t.level > 0 and t.ahead < 3,
+        'can', t.level > 0 and t.ahead < 3 and not t.waits, 'next', cardinality(t.holes) + 1,
+        'now', (select json_build_object('hole', o.hole, 'shots', o.shots, 'flights', jsonb_array_length(o.flights))
+          from northpole_playoff o where o.player_id = t.id and o.strokes is null order by o.hole limit 1),
+        'flights', (select coalesce(json_agg(jsonb_array_length(o.flights) order by o.hole), '[]') from northpole_playoff o where o.player_id = t.id))
+        order by t.score desc, t.holes || 99, t.at) ) end
+    from tied t join players p on p.id = t.id
+  );
+end $$;
+grant execute on function northpole_playoff_state(uuid) to anon;
+
+-- tee off on your next playoff hole, or pick up the one you're on
+create or replace function northpole_playoff_start(p_token uuid) returns json
+language plpgsql security definer set search_path = public, extensions as $$
+declare me players := player_for(p_token); f record; r northpole_playoff;
+begin
+  if now() < timestamp '2026-12-24 20:05' at time zone 'America/New_York' then raise exception 'The playoff starts at 8:05 PM Eastern.'; end if;
+  if now() >= timestamp '2026-12-25 00:00' at time zone 'America/New_York' then raise exception 'The playoff is over.'; end if;
+  perform pg_advisory_xact_lock(hashtext('northpole' || lower(me.name) || me.pin_hash));
+  select * into f from northpole_field() x where x.k = lower(me.name) and x.h = me.pin_hash;
+  if not found then raise exception 'You''re not in the playoff.'; end if;
+  select * into r from northpole_playoff o where o.player_id = f.id and o.strokes is null order by o.hole limit 1;
+  if not found then
+    if f.level = 0 or f.ahead >= 3 then raise exception 'You''re not in the playoff.'; end if;
+    if f.waits then raise exception 'Waiting for the others to finish the last hole.'; end if;
+    insert into northpole_playoff (player_id, hole) values (f.id, cardinality(f.holes) + 1) returning * into r;
+  end if;
+  return json_build_object('hole', r.hole, 'shots', r.shots);
+end $$;
+grant execute on function northpole_playoff_start(uuid) to anon;
+
+-- after every stroke: the count (it only goes up), and the shot itself
+create or replace function northpole_playoff_save(p_token uuid, p_hole int, p_shots int, p_flight jsonb) returns void
+language plpgsql security definer set search_path = public, extensions as $$
+declare me players := player_for(p_token);
+begin
+  update northpole_playoff o set shots = greatest(o.shots, least(30, coalesce(p_shots, 0))),
+    flights = case when p_flight is null or jsonb_typeof(p_flight) <> 'object' or length(p_flight::text) > 60000 or jsonb_array_length(o.flights) >= 30
+      then o.flights else o.flights || jsonb_build_array(p_flight) end
+  where o.hole = p_hole and o.strokes is null and o.player_id in (select person_seats(me))
+    and now() < timestamp '2026-12-25 00:00' at time zone 'America/New_York';
+end $$;
+grant execute on function northpole_playoff_save(uuid, int, int, jsonb) to anon;
+
+-- holed: once, and never fewer strokes than were counted
+create or replace function northpole_playoff_finish(p_token uuid, p_hole int, p_strokes int) returns void
+language plpgsql security definer set search_path = public, extensions as $$
+declare me players := player_for(p_token); r northpole_playoff;
+begin
+  if now() >= timestamp '2026-12-25 00:00' at time zone 'America/New_York' then raise exception 'The playoff is over.'; end if;
+  select * into r from northpole_playoff o where o.hole = p_hole and o.player_id in (select person_seats(me)) for update;
+  if not found then raise exception 'That hole isn''t yours.'; end if;
+  if r.strokes is not null then return; end if;
+  if p_strokes is null or p_strokes not between 1 and 30 or p_strokes < r.shots then raise exception 'That score doesn''t look right.'; end if;
+  update northpole_playoff o set strokes = p_strokes, shots = p_strokes where o.player_id = r.player_id and o.hole = r.hole;
+end $$;
+grant execute on function northpole_playoff_finish(uuid, int, int) to anon;
+
+-- a player's shots on a playoff hole from the nth on (0 is the first), for anyone watching
+create or replace function northpole_playoff_flights(p_token uuid, p_player uuid, p_hole int, p_from int) returns json
+language plpgsql stable security definer set search_path = public, extensions as $$
+declare me players := player_for(p_token);
+begin
+  return (select coalesce(json_agg(e.x order by e.n), '[]') from northpole_playoff o, jsonb_array_elements(o.flights) with ordinality e(x, n)
+    where o.player_id = p_player and o.hole = p_hole and e.n > p_from);
+end $$;
+grant execute on function northpole_playoff_flights(uuid, uuid, int, int) to anon;
+
+-- Christmas at the North Pole (Dec 24, 2026): the top three once it's settled, on one board across every club, best round
+-- each, then the playoff's holes (one not finished loses to one that was), then whoever posted first. $12,500, $7,500 and
+-- $5,000 (POLE_PRIZES in src/golf3d/northpole.ts).
+create or replace function northpole_places() returns table (k text, h text, place int, amount int)
+language sql stable security definer set search_path = public, extensions as $$
+  with ranked as (
+    select f.k, f.h, row_number() over (order by f.score desc, f.holes || 99, f.at)::int as place from northpole_field() f where northpole_settled()
   )
   select r.k, r.h, r.place, (array[12500, 7500, 5000])[r.place] from ranked r where r.place <= 3
 $$;

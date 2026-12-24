@@ -14,6 +14,7 @@ import { leaveShop } from './screens/shop';
 import { membersDuel, barRound, targetRound, watchReplay, closeRound, dailyRound, practice, practiceArea, round } from './screens/round';
 import { liveGo, liveLobby, liveSetup } from './screens/liveround';
 import { playoff } from './screens/playoff';
+import { poleOff, poleWatch } from './screens/polePlayoff';
 import { book } from './screens/book';
 import { clubhouse, isAboutPart, isClubhouseTab } from './screens/clubhouse';
 import { designDesk } from './screens/design';
@@ -134,6 +135,8 @@ async function routeTo() {
     if (page === 'bar' && arg === 'book') return book(s);
     if (page === 'bar' && arg === 'targets') return targetRound(s);
     if (page === 'replay') return watchReplay(s, Number(arg));
+    if (page === 'northpole' && arg === 'playoff') return poleOff(s);
+    if (page === 'northpole' && arg === 'watch') return poleWatch(s);
     if (page === 'northpole') return barRound(s, 'northpole', arg === 'practice');
     // the Members' Course is a duel with the designer (Nov 20)
     if (page === 'bar' && arg === 'members') return membersDuel(s);
