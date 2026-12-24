@@ -2812,7 +2812,8 @@ create or replace function northpole_start(p_token uuid) returns json
 language plpgsql security definer set search_path = public, extensions as $$
 declare me players := home_of(player_for(p_token)); r northpole_rounds; n int;
 begin
-  if game_today() not between date '2026-12-24' and date '2026-12-25' then raise exception 'The North Pole is closed.'; end if;
+  -- tee times stop at 8 PM on Christmas Eve (Robbie, Dec 24)
+  if now() < timestamp '2026-12-24 00:00' at time zone 'America/New_York' or now() >= timestamp '2026-12-24 20:00' at time zone 'America/New_York' then raise exception 'The North Pole is closed.'; end if;
   perform pg_advisory_xact_lock(hashtext('northpole' || lower(me.name) || me.pin_hash));
   select count(*) into n from northpole_rounds where done and player_id in (select person_seats(me));
   select * into r from northpole_rounds where not done and player_id in (select person_seats(me)) order by id limit 1;
@@ -2841,7 +2842,8 @@ create or replace function northpole_finish(p_token uuid, p_id bigint, p_holes i
 language plpgsql security definer set search_path = public, extensions as $$
 declare me players := home_of(player_for(p_token)); r northpole_rounds; t int := (select sum(x) from unnest(p_holes) x);
 begin
-  if game_today() not between date '2026-12-24' and date '2026-12-25' then raise exception 'The North Pole is closed.'; end if;
+  -- five minutes past the last tee time, for a card already out there
+  if now() < timestamp '2026-12-24 00:00' at time zone 'America/New_York' or now() >= timestamp '2026-12-24 20:05' at time zone 'America/New_York' then raise exception 'The North Pole is closed.'; end if;
   select * into r from northpole_rounds where id = p_id and player_id in (select person_seats(me)) for update;
   if not found then raise exception 'That round isn''t yours.'; end if;
   if r.done then return; end if;
@@ -2885,14 +2887,14 @@ begin
 end $$;
 grant execute on function northpole_board(uuid) to anon;
 
--- Christmas at the North Pole (Dec 24 and 25, 2026): the top three once it has closed, on one board across every club,
+-- Christmas at the North Pole (Dec 24, 2026): the top three once it's settled at midnight, on one board across every club,
 -- best round each, a tie to whoever posted it first. $12,500, $7,500 and $5,000 (POLE_PRIZES in src/golf3d/northpole.ts).
 create or replace function northpole_places() returns table (k text, h text, place int, amount int)
 language sql stable security definer set search_path = public, extensions as $$
   with best as (
     select lower(p.name) as k, p.pin_hash as h, max(b.score) as score, (array_agg(b.created_at order by b.score desc, b.created_at))[1] as at
     from bar_scores b join players p on p.id = b.player_id
-    where b.game = 'northpole' and now() >= timestamp '2026-12-26 00:00' at time zone 'America/New_York'
+    where b.game = 'northpole' and now() >= timestamp '2026-12-25 00:00' at time zone 'America/New_York'
     group by 1, 2
   ), ranked as (
     select b.k, b.h, row_number() over (order by b.score desc, b.at)::int as place from best b

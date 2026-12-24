@@ -1,4 +1,4 @@
-// Christmas at the North Pole: a three-hole special at the top of home on Dec 24 and 25, 2026 (Robbie). Three
+// Christmas at the North Pole: a three-hole special at the top of home on Dec 24, 2026 (Robbie). Three
 // rounds each and no more, your lowest one counts, on one board across every club. A $25,000 purse for the top three, a Santa hat for
 // anyone who finishes a round, and a plaque for the winner. Ties go to whoever posted the score first.
 // northpole_places() and northpole_start in supabase/schema.sql hold the same dates and prizes; keep them in step.
@@ -9,12 +9,15 @@ import { workshop } from './holes/northpole/workshop';
 import type { Hole } from './types';
 
 export const POLE_FROM = '2026-12-24';
-export const POLE_TO = '2026-12-25'; // the last day, to midnight Eastern
 export const POLE_OPENS = Date.parse('2026-12-24T00:00:00-05:00');
-export const POLE_CLOSES = Date.parse('2026-12-26T00:00:00-05:00');
+// (Robbie, Dec 24: it was to run through Christmas Day) rounds close at 8 PM Eastern on Christmas Eve, with five minutes
+// more for cards already out there; then a tie for a prize is played off, and it's settled at midnight
+export const POLE_CLOSES = Date.parse('2026-12-24T20:00:00-05:00');
+export const POLE_CARDS_IN = Date.parse('2026-12-24T20:05:00-05:00');
+export const POLE_SETTLES = Date.parse('2026-12-25T00:00:00-05:00');
 export const POLE_PRIZES = [12500, 7500, 5000];
 export const POLE_ROUNDS = 3; // each, and only three (northpole_start holds the same number)
-export const poleOpen = (day: string) => day >= POLE_FROM && day <= POLE_TO;
+export const poleOpen = () => Date.now() >= POLE_OPENS && Date.now() < POLE_CLOSES;
 // home counts down to it the day before (the Committee can practice then), and the result stays up through the Sunday
 export const poleSoon = (day: string) => day === '2026-12-23';
 export const poleShown = (day: string) => (poleSoon(day) || day >= POLE_FROM) && day <= '2026-12-27';

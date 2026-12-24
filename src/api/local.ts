@@ -21,7 +21,7 @@ import { ACE_ADD, ACE_SEED } from '../acepot';
 import { BACK_ODDS, backLine, daysLeft, priceField } from '../book';
 import { TARGET_MAX } from '../targets';
 import { UTH_ANTES, UTH_TRIPS, uthSettle, type UthStage, type UthView } from '../uth';
-import { POLE_CLOSES, POLE_PRIZES, POLE_ROUNDS, poleOpen } from '../golf3d/northpole';
+import { POLE_CARDS_IN, POLE_OPENS, POLE_PRIZES, POLE_SETTLES, POLE_ROUNDS, poleOpen } from '../golf3d/northpole';
 import { MAX_OVER_PAR, type LiveCourse, type CourseRequest, type AgentNote, type AdminOverview, type AdminWindow, type AdminKpis, type AdminToday, type CourseRecord, type Season, type SeasonRow, type TrophyProgress, type GolferCard, type GolferWeek, type FieldRow, type AdminTodayEvent, type AdminTodayPerson, type Api, type CardProgress, type HoleReport, type RoundShot, type BarBoard, type ClubRow, type Design, type MembersHole, type DailyCrown, type DailyDay, type DailyRow, type Honors, type DailyState, type DailyTry, type ShotBoard, type ShotTry, type Avatar, type Champion, type Feedback, type Invite, type Notice, type ShoutKind, type MemberActivity, type Payout, type OpenChampion, type OpenRow, type PracticeKind, type PracticeReport, type Round, type Snapshot, type TrendDay } from './types';
 
 type DbPlayer = { id: string; groupId: string; name: string; pin: string; token: string; avatar: Avatar; joined: string; admin?: boolean; host?: boolean };
@@ -191,7 +191,7 @@ function drivePlaces(db: Db, game: 'drive' | 'targets' = 'drive'): { day: string
 // Christmas at the North Pole: the top three once it has closed, as northpole_places does (best round, then who first
 // posted it)
 function polePlaces(db: Db): string[] {
-  if (Date.now() < POLE_CLOSES) return [];
+  if (Date.now() < POLE_SETTLES) return [];
   const best = new Map<string, { score: number; at: string }>();
   for (const b of db.bar ?? []) {
     const p = b.game === 'northpole' ? db.players.find((x) => x.id === b.playerId) : undefined;
@@ -2154,7 +2154,7 @@ export const localApi: Api & { seedDemo(session: { token: string }): void; local
   async poleStart(session) {
     const db = load();
     const me = homeOf(db, playerByToken(db, session.token));
-    if (!poleOpen(todayInGameTz())) throw new Error('The North Pole is closed.');
+    if (!poleOpen()) throw new Error('The North Pole is closed.');
     const mine = (db.pole ?? []).filter((r) => r.playerId === me.id);
     if (!mine.some((r) => !r.done)) {
       if (mine.length >= POLE_ROUNDS) throw new Error("You've played your three rounds.");
@@ -2179,7 +2179,7 @@ export const localApi: Api & { seedDemo(session: { token: string }): void; local
     const db = load();
     const me = homeOf(db, playerByToken(db, session.token));
     const today = todayInGameTz();
-    if (!poleOpen(today)) throw new Error('The North Pole is closed.');
+    if (Date.now() < POLE_OPENS || Date.now() >= POLE_CARDS_IN) throw new Error('The North Pole is closed.');
     const r = db.pole?.find((x) => x.id === id && x.playerId === me.id);
     if (!r) throw new Error("That round isn't yours.");
     if (r.done) return;

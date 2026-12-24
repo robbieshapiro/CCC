@@ -49,7 +49,7 @@ import { isHole } from '../designer/desk';
 import type { Hole } from '../golf3d/types';
 import { barSummary } from './bar';
 import { poleSummary } from './northpole';
-import { NORTH_POLE, POLE_FROM, POLE_ROUNDS, poleOpen } from '../golf3d/northpole';
+import { NORTH_POLE, POLE_FROM, POLE_ROUNDS, poleOpen, poleShown } from '../golf3d/northpole';
 import { board } from '../standings';
 import { clubPurse, money, openPurse, openPurseOf, placeLabel, purseOf } from '../purse';
 import { canShare, dailySummary, share, shotSummary } from './daily';
@@ -1458,7 +1458,7 @@ export function barRound(snap: Snapshot, kind: BarGame, practiceOnly = false) {
   // Christmas at the North Pole (Dec 24 and 25, 2026) is played from home, not the bar; the Committee can look any time
   const pole = kind === 'northpole';
   const out = pole ? '#/' : '#/bar';
-  if (pole && !snap.admin && !poleOpen(todayInGameTz())) return navigate('#/');
+  if (pole && !snap.admin && !(practiceOnly ? poleShown(todayInGameTz()) : poleOpen())) return navigate('#/');
   const back = () => {
     closeRound();
     navigate(out);

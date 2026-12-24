@@ -1,7 +1,6 @@
 // The Trophy Room: every plaque a member can earn, and how far along they are. The progress comes from the server
 // (trophy_progress in supabase/schema.sql), worked out from rounds, shots and games already recorded.
 import type { TrophyProgress } from './api/types';
-import { todayInGameTz } from './day';
 import { tourCourses } from './golf3d/courses';
 import { poleOpen } from './golf3d/northpole';
 
@@ -25,7 +24,7 @@ export function plaques(p?: TrophyProgress): Plaque[] {
     // titles
     ...tiers('titles', 'Titles', ['Club Champion', 'Three-Time Champion', 'Dynasty'], (n) => (n === 1 ? 'Win a week at your club' : `Win ${n} weeks at your club`), [1, 3, 5], (p) => p.titles),
     { id: 'openwin', group: 'Titles', name: 'Open Champion', how: 'Win a week’s Open, across every club', need: 1, have: (p) => p.openwins },
-    ...(p?.northpole || poleOpen(todayInGameTz()) ? [{ id: 'northpole2026', group: 'Titles' as const, name: 'North Pole Champion', how: 'Win Christmas at the North Pole, 2026', need: 1, have: (x: TrophyProgress) => x.northpole ?? 0 }] : []),
+    ...(p?.northpole || poleOpen() ? [{ id: 'northpole2026', group: 'Titles' as const, name: 'North Pole Champion', how: 'Win Christmas at the North Pole, 2026', need: 1, have: (x: TrophyProgress) => x.northpole ?? 0 }] : []),
     ...tiers('opentop', 'Titles', ['Top Ten', 'Contender', 'Tour Regular'], (n) => (n === 1 ? 'Finish a week’s Open in the top 10' : `Finish ${n} weeks’ Opens in the top 10`), [1, 5, 10], (p) => p.opentop10),
     // scoring
     ...tiers('birdies', 'Scoring', ['Birdie Watch', 'Birdie Machine', 'Birdie Century'], (n) => `Make ${n} birdies`, [10, 25, 100], (p) => p.birdies),
