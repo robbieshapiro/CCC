@@ -137,6 +137,13 @@ const SFX = {
     for (let i = 0; i < 4; i++) tone('sawtooth', 760 - i * 70, 520 - i * 60, { at: i * 0.16, dur: 0.13, attack: 0.01, peak: 0.12 });
     tone('sine', 1400, 300, { at: 0.66, dur: 0.5, attack: 0.02, peak: 0.08 });
   },
+  // sleigh bells, for a hole in one at the North Pole
+  bells: () => {
+    for (let i = 0; i < 12; i++) {
+      tone('triangle', 2600 + (i % 3) * 240, 2500 + (i % 3) * 240, { at: i * 0.13, dur: 0.12, attack: 0.004, peak: i % 2 ? 0.05 : 0.09 });
+      hiss('highpass', 6000, 1, { at: i * 0.13, dur: 0.07, attack: 0.004, peak: 0.05 }, 7000);
+    }
+  },
   // thunder: a sharp crack overhead, then a long low rumble rolling away
   thunder: () => {
     hiss('highpass', 1800, 0.6, { dur: 0.35, attack: 0.005, peak: 0.35 }, 600);

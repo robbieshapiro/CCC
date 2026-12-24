@@ -20,6 +20,7 @@ import { ACE_ADD, ACE_SEED } from '../acepot';
 import { BACK_ODDS, backLine, daysLeft, priceField } from '../book';
 import { TARGET_MAX } from '../targets';
 import { UTH_ANTES, UTH_TRIPS, uthSettle, type UthStage, type UthView } from '../uth';
+import { POLE_CLOSES, POLE_PRIZES, poleOpen } from '../golf3d/northpole';
 import { MAX_OVER_PAR, type LiveCourse, type CourseRequest, type AgentNote, type AdminOverview, type AdminWindow, type AdminKpis, type AdminToday, type CourseRecord, type Season, type SeasonRow, type TrophyProgress, type GolferCard, type GolferWeek, type FieldRow, type AdminTodayEvent, type AdminTodayPerson, type Api, type CardProgress, type HoleReport, type RoundShot, type BarBoard, type ClubRow, type Design, type MembersHole, type DailyCrown, type DailyDay, type DailyRow, type Honors, type DailyState, type DailyTry, type ShotBoard, type ShotTry, type Avatar, type Champion, type Feedback, type Invite, type Notice, type ShoutKind, type MemberActivity, type Payout, type OpenChampion, type OpenRow, type PracticeKind, type PracticeReport, type Round, type Snapshot, type TrendDay } from './types';
 
 type DbPlayer = { id: string; groupId: string; name: string; pin: string; token: string; avatar: Avatar; joined: string; admin?: boolean; host?: boolean };
@@ -186,6 +187,21 @@ function drivePlaces(db: Db, game: 'drive' | 'targets' = 'drive'): { day: string
   return [...days].flatMap(([d, day]) => [...day].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([key], i) => ({ day: d, key, place: i + 1 })));
 }
 
+// Christmas at the North Pole: the top three once it has closed, as northpole_places does (best round, then who first
+// posted it)
+function polePlaces(db: Db): string[] {
+  if (Date.now() < POLE_CLOSES) return [];
+  const best = new Map<string, { score: number; at: string }>();
+  for (const b of db.bar ?? []) {
+    const p = b.game === 'northpole' ? db.players.find((x) => x.id === b.playerId) : undefined;
+    if (!p) continue;
+    const k = `${p.name.toLowerCase()}|${p.pin}`;
+    const was = best.get(k);
+    if (!was || b.score > was.score) best.set(k, { score: b.score, at: b.at ?? '' });
+  }
+  return [...best].sort((a, b) => b[1].score - a[1].score || a[1].at.localeCompare(b[1].at)).slice(0, 3).map(([k]) => k);
+}
+
 function playerByToken(db: Db, token: string): DbPlayer {
   const p = db.players.find((x) => x.token === token);
   if (!p) throw new Error('Session expired. Rejoin with your invite link.');
@@ -316,6 +332,8 @@ export const localApi: Api & { seedDemo(session: { token: string }): void; local
           return { putts, chipins, secrets, designs, cardWeeks };
         })(),
       });
+      const pole = POLE_PRIZES[polePlaces(db).indexOf(`${p.name.toLowerCase()}|${p.pin}`)] ?? 0;
+      if (pole) Object.assign(bonus, { northpole: pole, total: bonus.total + pole });
       return { earnings: got.reduce((a, x) => a + x.payout, 0), top10s: got.length, spent: bought.reduce((a, x) => a + x.price, 0), owned: [...new Set(bought.map((x) => x.item).filter(Boolean))], bonus };
     };
     return {
@@ -1652,6 +1670,7 @@ export const localApi: Api & { seedDemo(session: { token: string }): void; local
       streak: 0,
       ctpwins: ctpPlaces(db).filter((w) => w.place === 1 && w.key === `${home.name.toLowerCase()}|${home.pin}`).length,
       designplayers: 0,
+      northpole: polePlaces(db)[0] === `${home.name.toLowerCase()}|${home.pin}` ? 1 : 0,
       titles: card?.titles ?? 0,
       openwins: card?.weeks.filter((w) => w.banked && w.place === 1 && w.week >= '2026-11-08').length ?? 0,
       opentop10: card?.weeks.filter((w) => w.banked && w.place <= 10 && w.week >= '2026-11-08').length ?? 0,
@@ -2094,6 +2113,11 @@ export const localApi: Api & { seedDemo(session: { token: string }): void; local
     if (game === 'targets' && (score < 0 || score > TARGET_MAX)) throw new Error('That score doesn’t look right.');
     if ((game === 'midway' || game === 'targets') && (db.bar ?? []).some((x) => x.game === game && x.playerId === me.id && x.at && todayInGameTz(new Date(x.at)) === today))
       throw new Error(game === 'midway' ? 'Your Midway round for today is in. Back tomorrow.' : 'Your Target Range game for today is in. Back tomorrow.');
+    if (game === 'northpole') {
+      if (!poleOpen(today)) throw new Error('The North Pole is closed.');
+      // a Santa hat for everyone who finishes a round
+      if (!(db.purchases ?? []).some((x) => x.playerId === me.id && x.item === 'santahat')) (db.purchases ??= []).push({ playerId: me.id, item: 'santahat', price: 0 });
+    }
     (db.bar ??= []).push({ playerId: me.id, game, week: weekOf(today), score, at: new Date().toISOString() });
     save(db);
   },
@@ -2103,14 +2127,14 @@ export const localApi: Api & { seedDemo(session: { token: string }): void; local
     const me = playerByToken(db, session.token);
     const week = weekOf(todayInGameTz());
     const key = (p: DbPlayer) => `${p.name.toLowerCase()}|${p.pin}`;
-    const best = new Map<string, { playerId: string; name: string; score: number }>();
+    const best = new Map<string, { playerId: string; name: string; score: number; at: string }>();
     for (const r of (db.bar ?? []).filter((x) => x.game === game && x.week === week && (!DAILY_BOARD.includes(game) || (!!x.at && todayInGameTz(new Date(x.at)) === todayInGameTz())))) {
       const p = db.players.find((x) => x.id === r.playerId);
       if (!p) continue;
       const b = best.get(key(p));
-      if (!b || r.score > b.score) best.set(key(p), { playerId: p.id, name: p.name, score: r.score });
+      if (!b || r.score > b.score) best.set(key(p), { playerId: p.id, name: p.name, score: r.score, at: r.at ?? '' });
     }
-    const board = [...best.entries()].map(([k, v]) => ({ ...v, mine: k === key(me) })).sort((a, b) => b.score - a.score);
+    const board = [...best.entries()].map(([k, v]) => ({ ...v, mine: k === key(me) })).sort((a, b) => b.score - a.score || (game === 'northpole' ? a.at.localeCompare(b.at) : 0));
     const home = homeOf(db, me);
     const playedToday = (db.bar ?? []).some((x) => x.game === game && x.playerId === home.id && !!x.at && todayInGameTz(new Date(x.at)) === todayInGameTz());
     return { week, board, mine: board.find((r) => r.mine)?.score ?? null, players: board.length, playedToday };

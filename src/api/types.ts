@@ -142,7 +142,7 @@ export type Season = { year: number; standings: SeasonRow[] };
 export type TrophyProgress = {
   playerId: string; name: string; birdies: number; eagles: number; albatross: number; aces: number; cards: number; underpar: number; bogeyfree: number;
   putts30: number; putts60: number; chipins: number; pinseeker: number; longdrive: number; streak: number; ctpwins: number; designplayers: number;
-  titles: number; openwins: number; opentop10: number; secrets: string[]; birdieHoles: Record<string, number[]>;
+  northpole?: number; titles: number; openwins: number; opentop10: number; secrets: string[]; birdieHoles: Record<string, number[]>;
 };
 export type OpenChampion = { month: string; names: string[]; total: number; par: number };
 // The admin tab: every club the admin runs, on one page.

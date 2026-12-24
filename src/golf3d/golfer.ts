@@ -11,7 +11,7 @@ export type FaceHair = 'none' | 'stubble' | 'moustache' | 'beard';
 // the last four tops and hats come from the Pro Shop (src/shop.ts)
 export type Top = 'polo' | 'quarterzip' | 'vest' | 'cardigan' | 'cashmere' | 'blazer' | 'goldblazer' | 'tweed' | 'uniform' | 'hawaiian' | 'argyle' | 'tourpolo' | 'stripepolo' | 'mockneck' | 'retro' | 'rugby' | 'goldlame' | 'tourzip' | 'finalred' | 'hoodie' | 'crewneck' | 'maisonpolo' | 'atelierknit' | 'jerkin' | 'doublet';
 export type Bottoms = 'trousers' | 'shorts' | 'plusfours' | 'tartan' | 'skirt' | 'checks' | 'whites' | 'leather' | 'goldpants' | 'joggers' | 'slimtour' | 'maison' | 'flannel';
-export type Hat = 'none' | 'cap' | 'visor' | 'flatcap' | 'bucket' | 'printbucket' | 'tourcap' | 'goldvisor' | 'cowboy' | 'beanie' | 'straw' | 'fedora' | 'tophat' | 'rope' | 'flatbrim' | 'tourbucket' | 'panama' | 'homburg' | 'wizard' | 'circlet';
+export type Hat = 'none' | 'cap' | 'visor' | 'flatcap' | 'bucket' | 'printbucket' | 'tourcap' | 'goldvisor' | 'cowboy' | 'beanie' | 'straw' | 'fedora' | 'tophat' | 'rope' | 'flatbrim' | 'tourbucket' | 'panama' | 'homburg' | 'wizard' | 'circlet' | 'santa';
 
 // the Wizarding School's four houses: the colour pairs of their scarves (and the lining of the robe)
 export const HOUSE: Record<'scarlet' | 'emerald' | 'blue' | 'yellow', [string, string]> = {
@@ -1334,7 +1334,7 @@ export class Golfer {
   private addHair(s: GolferSpec) {
     if (s.hair === 'bald') return;
     // under a hat, hair only shows below the hat's line (head units): nothing pokes through the crown
-    const HAT_LINE: Partial<Record<Hat, number>> = { cap: 0.1, tourcap: 0.1, beanie: 0.28, flatcap: 0.2, bucket: 0.36, printbucket: 0.36, cowboy: 0.38, straw: 0.52, fedora: 0.52, tophat: 0.5, panama: 0.52, homburg: 0.52, wizard: 0.36 };
+    const HAT_LINE: Partial<Record<Hat, number>> = { cap: 0.1, tourcap: 0.1, beanie: 0.28, santa: 0.28, flatcap: 0.2, bucket: 0.36, printbucket: 0.36, cowboy: 0.38, straw: 0.52, fedora: 0.52, tophat: 0.5, panama: 0.52, homburg: 0.52, wizard: 0.36 };
     const hatLine = HAT_LINE[s.hat];
     const under = (p: THREE.Vector3) => (hatLine === undefined ? 1 : 1 - smoothT(hatLine - 0.06, hatLine, p.y + 0.12 * Math.max(0, -p.z)));
     const hm = hairMat(s.hairColor);
@@ -1484,6 +1484,28 @@ export class Golfer {
       cuff.position.y = HEAD_Y + 0.17;
       this.head.add(cuff);
       this.head.add(mesh(new THREE.SphereGeometry(0.12, 10, 8), m('#f4f1e8', 0.95)).translateY(HEAD_Y + 0.52));
+    } else if (s.hat === 'santa') {
+      // red felt, a thick white fur band, and a tip that flops over to one side with a bobble on the end
+      const felt = m('#c3202b', 0.95);
+      const fur = m('#fbf8f1', 1);
+      this.head.add(mesh(headLayer('beanie', 1.14, (p) => smoothT(0.3, 0.38, p.y + 0.25 * Math.max(0, -p.z))), felt));
+      const band = mesh(new THREE.TorusGeometry(0.41, 0.095, 10, 28), fur);
+      band.rotation.x = Math.PI / 2 - 0.1;
+      band.scale.set(0.96, 1.05, 1.05);
+      band.position.y = HEAD_Y + 0.18;
+      this.head.add(band);
+      const path = [[0, 0.3, 0.02, 0.4], [0.02, 0.5, 0, 0.32], [0.1, 0.66, -0.03, 0.22], [0.25, 0.72, -0.05, 0.15], [0.4, 0.62, -0.05, 0.1], [0.5, 0.45, -0.04, 0.07]];
+      for (let k = 0; k + 1 < path.length; k++) {
+        const [ax, ay, az, ar] = path[k];
+        const [bx, by, bz, br] = path[k + 1];
+        const from = new THREE.Vector3(ax, HEAD_Y + ay, az);
+        const to = new THREE.Vector3(bx, HEAD_Y + by, bz);
+        const piece = mesh(new THREE.CylinderGeometry(br, ar, from.distanceTo(to) * 1.12, 14), felt);
+        piece.position.copy(from).lerp(to, 0.5);
+        piece.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), to.sub(from).normalize());
+        this.head.add(piece);
+      }
+      this.head.add(mesh(new THREE.SphereGeometry(0.12, 12, 10), fur).translateX(0.53).translateY(HEAD_Y + 0.37).translateZ(-0.04));
     } else if (s.hat === 'circlet') {
       // the capital's gold circlet: a thin band with five small points
       const band = mesh(new THREE.TorusGeometry(0.44, 0.035, 8, 28), GOLD());

@@ -20,7 +20,7 @@ const MAKE: Record<Surface, [number, number, number]> = {
   wood: [0, 0, 0.25],
 };
 // countries whose rough isn't grass: snow, bare desert, lava
-const BARE: Record<string, [number, number, number]> = { alpine: [0, 0.35, 0], desert: [0.25, 0.6, 0], canyon: [0.25, 0.6, 0], volcanic: [0.55, 0, 0.25], arena: [0, 0, 0.2], carnival: [0.5, 0, 0] };
+const BARE: Record<string, [number, number, number]> = { alpine: [0, 0.35, 0], northpole: [0, 0.35, 0], desert: [0.25, 0.6, 0], canyon: [0.25, 0.6, 0], volcanic: [0.55, 0, 0.25], arena: [0, 0, 0.2], carnival: [0.5, 0, 0] };
 
 function maskTexture(h: Hole) {
   const { x0, y0, x1, y1 } = h.bounds;
@@ -218,7 +218,7 @@ function tuft(blades: number) {
 }
 
 export function grass(h: Hole, u: Ground['uniforms'], map: THREE.Texture) {
-  if (h.theme === 'alpine' || h.theme === 'arena') return null;
+  if (h.theme === 'alpine' || h.theme === 'northpole' || h.theme === 'arena') return null;
   const touch = window.matchMedia?.('(pointer: coarse)').matches ?? false;
   const side = touch ? 96 : 140;
   const g = tuft(touch ? 7 : 9);

@@ -568,7 +568,7 @@ export function buildWorld(h: Hole, number: number, hd?: HdScene): World {
   );
   if (hd) {
     if (seaside && (volcanic || sea)) ground.material = wet(volcanic ? '#2b6d84' : coastal ? '#1f6f8f' : '#4d6f7a', 0.25, false) as unknown as THREE.MeshStandardMaterial;
-    else groundMaterial(ground.material as THREE.MeshStandardMaterial, terrain.ground!.uniforms, false, h.theme === 'alpine' || h.theme === 'canyon' || lands ? new THREE.Vector3(0.1, 0.5, 0) : volcanic || h.theme === 'chicago' || h.theme === 'city' ? new THREE.Vector3(0.2, 0, 0.5) : new THREE.Vector3(1, 0, 0));
+    else groundMaterial(ground.material as THREE.MeshStandardMaterial, terrain.ground!.uniforms, false, h.theme === 'alpine' || h.theme === 'northpole' || h.theme === 'canyon' || lands ? new THREE.Vector3(0.1, 0.5, 0) : volcanic || h.theme === 'chicago' || h.theme === 'city' ? new THREE.Vector3(0.2, 0, 0.5) : new THREE.Vector3(1, 0, 0));
   }
   ground.rotation.x = -Math.PI / 2;
   ground.position.y = floor - (seaside && sea ? 0.05 : 0);
