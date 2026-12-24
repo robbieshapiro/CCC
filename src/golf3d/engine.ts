@@ -195,9 +195,6 @@ export function scoreName(strokes: number, par: number) {
   return d <= -3 ? 'Albatross' : d === -2 ? 'Eagle' : d === -1 ? 'Birdie' : d === 0 ? 'Par' : d === 1 ? 'Bogey' : d === 2 ? 'Double bogey' : 'Triple bogey';
 }
 
-// how New Zealand says it (the lakes course): te reo for the good ones, plain Kiwi for the rest
-const KIWI: Record<string, string> = { 'Hole in one': 'Ka mau te wehi!', Albatross: 'Ka mau te wehi!', Eagle: 'Ka rawe!', Birdie: 'Ka pai!', Par: 'Sweet as', Bogey: "She'll be right" };
-
 // Distances on screen: real-world yards (the course is a scale model, see SCALE), except a putt, which is feet.
 // a bomb carries this much further: about 300 yd instead of 250. On real flight you swing into the red for it (drive()
 // in swing.ts); on the old flight it's any full-power driver, dead centre
@@ -2535,7 +2532,7 @@ export class Course3D {
       // tour courses: drop beside where it went in, as the real game does; classic courses play it again
       const drop = this.hole.tour && !roof ? dropPoint(this.hole, r.frames, s.from) : null;
       if (drop) this.pos = drop;
-      this.callout(roof ? 'On the roof' : this.lost(last, s.clock + r.duration), drop ? 'Penalty stroke. Drop where it went in.' : 'Penalty stroke. Play it again.', 1800);
+      this.callout(roof ? 'On the roof' : this.lost(last, s.clock + r.duration), drop ? (this.hole.drops?.some((d) => d.x === drop.x && d.y === drop.y) ? 'Penalty stroke. Drop on the island.' : 'Penalty stroke. Drop where it went in.') : 'Penalty stroke. Play it again.', 1800);
       sfx('sad');
       this.golfer.setPose('groan');
     } else this.pos = r.end;
@@ -2574,8 +2571,7 @@ export class Course3D {
       extra = 1200;
     } else this.startReaction(kind);
     const count = `${this.strokes} ${this.strokes === 1 ? 'stroke' : 'strokes'}`;
-    const local = this.hole.theme === 'lakes' ? KIWI[name] : undefined;
-    if (this.strokes < this.hole.par + MAX_OVER || delay === 0) this.callout(local ?? name, local && this.strokes >= this.hole.par ? `${name} · ${count}` : count, 2400);
+    if (this.strokes < this.hole.par + MAX_OVER || delay === 0) this.callout(name, count, 2400);
     const pin = this.world?.root.getObjectByName('pin');
     if (pin) pin.position.y += 1.2;
     this.orbit = 0;

@@ -135,6 +135,9 @@ export type Hole = {
   secret: { name: string; zone: string; hint: string };
   // a drop zone, as on an island green: a ball in the hazard is dropped here if that's nearer the hole than where it went in
   drop?: V2;
+  // an island hole's drop spots, one on each landing: a ball in the sea is dropped on the one furthest on that isn't
+  // past where it went in, so a drive that just misses an island doesn't go all the way back to the tee
+  drops?: V2[];
   flyover: V2[]; // camera path for the intro
   decor: Decor[];
 };

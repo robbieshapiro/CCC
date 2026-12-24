@@ -1,23 +1,21 @@
-// New Zealand on the lakes course (Dec 23, Robbie: "more NZ, more kiwi, sheep, like hundreds more"): sheep by the
-// hundred on the hills round every hole and a mob on the move with the farmer behind it; kiwi poking about in the
-// tussock by the tees; silver ferns, cabbage trees and pohutukawa in their Christmas red; and the things you'd drive
-// past: a kiwi crossing sign, a woolshed, a rugby paddock, the flag, and a long white cloud along the mountains.
+// New Zealand on its islands (Dec 23, Robbie: "more NZ, more kiwi, sheep, like hundreds more"): sheep on the grass,
+// kiwi poking about by the tees, silver ferns, cabbage trees, flax and pohutukawa in their Christmas red; a kiwi
+// crossing sign, a woolshed, a rugby paddock, the flag, and a long white cloud on the horizon.
 // Scenery only: a ball goes straight through all of it.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { makeRng } from '../../seed';
 import type { Anim } from '../kits';
 import { mat, mesh } from '../props';
-import { heightAt, inPoly, surfaceAt } from '../terrain';
+import { heightAt, surfaceAt } from '../terrain';
 import type { Hole, V2 } from '../types';
 import { grazing } from './livestock';
-import { spot } from './mountainlife';
 
 type Rng = { next(): number };
 type Ground = (x: number, y: number) => number;
 
 // one coloured piece of a merged shape
-function part(geo: THREE.BufferGeometry, color: string, m?: THREE.Matrix4) {
+export function part(geo: THREE.BufferGeometry, color: string, m?: THREE.Matrix4) {
   const g = geo.index ? geo.toNonIndexed() : geo;
   g.deleteAttribute('uv');
   if (m) g.applyMatrix4(m);
@@ -32,8 +30,24 @@ function part(geo: THREE.BufferGeometry, color: string, m?: THREE.Matrix4) {
 const at = (x: number, y: number, z: number, rx = 0, ry = 0, rz = 0) => new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx, ry, rz)).setPosition(x, y, z);
 const painted = () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, side: THREE.DoubleSide });
 
+// Everything standing in a group made into one mesh, so an animal of ten pieces is a single draw. shiny: wet skin
+export function fuse<T extends THREE.Object3D>(g: T, shadow = true, shiny = false) {
+  const parts: THREE.BufferGeometry[] = [];
+  g.updateMatrixWorld(true);
+  const back = g.matrixWorld.clone().invert();
+  g.traverse((o) => {
+    const m = o as THREE.Mesh;
+    if (!m.isMesh) return;
+    parts.push(part(m.geometry.clone(), `#${(m.material as THREE.MeshStandardMaterial).color.getHexString()}`, back.clone().multiply(m.matrixWorld)));
+  });
+  g.clear();
+  const one = mesh(mergeGeometries(parts), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: shiny ? 0.32 : 1, side: THREE.DoubleSide }), shadow);
+  g.add(one);
+  return g;
+}
+
 // a whole sheep as one shape, so three hundred of them are a couple of draws
-function sheepShape() {
+export function sheepShape() {
   const dark = '#26221f';
   return mergeGeometries([
     part(new THREE.IcosahedronGeometry(1.4, 1), '#ece6d8', new THREE.Matrix4().makeScale(1.4, 1, 1).setPosition(0, 1.9, 0)),
@@ -42,7 +56,7 @@ function sheepShape() {
   ]);
 }
 
-function instanced(geo: THREE.BufferGeometry, n: number) {
+export function instanced(geo: THREE.BufferGeometry, n: number) {
   const o = new THREE.InstancedMesh(geo, painted(), n);
   o.castShadow = true;
   o.receiveShadow = true;
@@ -50,35 +64,8 @@ function instanced(geo: THREE.BufferGeometry, n: number) {
 }
 
 const UP = new THREE.Vector3(0, 1, 0);
-const compose = (x: number, y: number, z: number, rot: number, k: number, out: THREE.Matrix4) => out.compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromAxisAngle(UP, rot), new THREE.Vector3(k, k, k));
-
-// The hills round the hole, white with sheep: mobs of ten to thirty, out past the edges
-function hillFlock(h: Hole, rng: Rng, ground: Ground, wet: (x: number, y: number) => boolean, count: number) {
-  const { x0, y0, x1, y1 } = h.bounds;
-  const o = instanced(sheepShape(), count);
-  const m = new THREE.Matrix4();
-  let n = 0;
-  for (let tries = 0; n < count && tries < 200; tries++) {
-    const side = Math.floor(rng.next() * 5);
-    const off = 24 + rng.next() * 170;
-    const t = rng.next();
-    // two in five go beyond the far end, where you look
-    const c = side === 0 ? { x: x0 - off, y: y0 + (y1 - y0) * t } : side === 1 ? { x: x1 + off, y: y0 + (y1 - y0) * t } : { x: x0 - 80 + (x1 - x0 + 160) * t, y: side === 2 ? y0 - off : y1 + off };
-    if (wet(c.x, c.y)) continue;
-    const mob = 10 + Math.floor(rng.next() * 21);
-    const way = rng.next() * Math.PI * 2;
-    for (let i = 0; i < mob && n < count; i++) {
-      const a = rng.next() * Math.PI * 2;
-      const r = Math.sqrt(rng.next()) * (14 + mob);
-      const x = c.x + Math.cos(a) * r;
-      const y = c.y + Math.sin(a) * r;
-      if (wet(x, y) || (x > x0 && x < x1 && y > y0 && y < y1)) continue;
-      o.setMatrixAt(n++, compose(x, ground(x, y), -y, way + (rng.next() - 0.5) * 1.8, rng.next() < 0.25 ? 0.62 : 0.9 + rng.next() * 0.2, m));
-    }
-  }
-  o.count = n;
-  return o;
-}
+export const merge = (g: THREE.BufferGeometry[]) => mergeGeometries(g);
+export const compose = (x: number, y: number, z: number, rot: number, k: number, out: THREE.Matrix4) => out.compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromAxisAngle(UP, rot), new THREE.Vector3(k, k, k));
 
 // The paddocks either side of the hole, where you see them all the way round: big mobs in the tussock off the line
 function paddocks(h: Hole, rng: Rng, ground: Ground, count: number) {
@@ -92,38 +79,19 @@ function paddocks(h: Hole, rng: Rng, ground: Ground, count: number) {
     const d = t < 60 ? 60 + rng.next() * 150 : 40 + rng.next() * (len + 40);
     const side = (rng.next() < 0.5 ? -1 : 1) * (46 + rng.next() * (t < 60 ? 70 : 150));
     const c = { x: h.tee.x + dir.x * d - dir.y * side, y: h.tee.y + dir.y * d + dir.x * side };
-    if (!grazing(h, c)) continue;
+    // (the gannets have their rock to themselves)
+    if (!grazing(h, c) || h.decor.some((d) => d.kind === 'gannets' && Math.hypot(d.x - c.x, d.y - c.y) < 70)) continue;
     const mob = 10 + Math.floor(rng.next() * 16);
     const way = rng.next() * Math.PI * 2;
     for (let i = 0; i < mob && n < count; i++) {
       const a = rng.next() * Math.PI * 2;
       const r = Math.sqrt(rng.next()) * (9 + mob * 0.8);
       const p = { x: c.x + Math.cos(a) * r, y: c.y + Math.sin(a) * r };
-      if (!grazing(h, p)) continue;
+      if (!grazing(h, p) || h.decor.some((d) => Math.hypot(d.x - p.x, d.y - p.y) < 22)) continue;
       o.setMatrixAt(n++, compose(p.x, ground(p.x, p.y), -p.y, way + (rng.next() - 0.5) * 1.8, rng.next() < 0.25 ? 0.62 : 0.9 + rng.next() * 0.2, m));
     }
   }
   o.count = n;
-  return o;
-}
-
-// A mob being moved: sixty sheep strung out along the far end, jogging, the way the farmer on the quad bike is going
-export function movingMob(rng: Rng, ground: Ground, anim: Anim, path: (clock: number) => { x: number; y: number; dir: 1 | -1 }) {
-  const n = 60;
-  const o = instanced(sheepShape(), n);
-  o.frustumCulled = false;
-  const place = Array.from({ length: n }, () => ({ along: 16 + rng.next() * 62, side: (rng.next() - 0.5) * 30, beat: rng.next() * 6, k: rng.next() < 0.2 ? 0.65 : 0.95 }));
-  const m = new THREE.Matrix4();
-  anim.push((clock) => {
-    const p = path(clock);
-    place.forEach((s, i) => {
-      const x = p.x + p.dir * (s.along + Math.sin(clock * 0.4 + s.beat) * 3);
-      const y = p.y + s.side + Math.sin(clock * 0.3 + s.beat * 2) * 2;
-      compose(x, ground(x, y) + Math.abs(Math.sin(clock * 6 + s.beat)) * 0.35, -y, (p.dir > 0 ? 0 : Math.PI) + Math.sin(clock + s.beat) * 0.2, s.k, m);
-      o.setMatrixAt(i, m);
-    });
-    o.instanceMatrix.needsUpdate = true;
-  });
   return o;
 }
 
@@ -223,7 +191,7 @@ function flax() {
 }
 
 // a pohutukawa, the Christmas tree: a spreading dark crown thick with red flowers
-function pohutukawa(seed: number) {
+export function pohutukawa(seed: number) {
   const g = new THREE.Group();
   const rng = makeRng(`pohutukawa:${seed}`);
   for (const lean of [-0.35, 0.1, 0.4]) {
@@ -233,7 +201,7 @@ function pohutukawa(seed: number) {
     g.add(limb);
   }
   const leaf = mat('#3a5a30');
-  const bloom = mat('#b8202c');
+  const bloom = mat('#96040c');
   for (let i = 0; i < 9; i++) {
     const a = (i / 9) * Math.PI * 2 + rng.next() * 0.6;
     const r = i < 3 ? 2 : 6 + rng.next() * 2.5;
@@ -243,6 +211,35 @@ function pohutukawa(seed: number) {
     g.add(b);
   }
   return g;
+}
+
+// a lot of pohutukawa at once, [x, height, z, size]: three draws for all of them
+export function pohutukawaGrove(at: [number, number, number, number][]) {
+  const root = new THREE.Group();
+  const shape = pohutukawa(1);
+  shape.updateMatrixWorld(true);
+  const kinds = new Map<string, THREE.Mesh[]>();
+  shape.traverse((o) => {
+    const m = o as THREE.Mesh;
+    if (!m.isMesh) return;
+    const k = (m.material as THREE.MeshStandardMaterial).uuid;
+    kinds.set(k, [...(kinds.get(k) ?? []), m]);
+  });
+  const spot = new THREE.Matrix4();
+  const q = new THREE.Matrix4();
+  for (const ms of kinds.values()) {
+    // (every piece of a kind is a ball or a limb of the same shape, scaled)
+    const ball = ms[0].geometry.type === 'IcosahedronGeometry';
+    const o = new THREE.InstancedMesh(ball ? new THREE.IcosahedronGeometry(4.3, 0) : ms[0].geometry, (ms[0].material as THREE.Material).clone(), at.length * ms.length);
+    at.forEach(([x, y, z, k], i) => {
+      compose(x, y, z, i * 1.9, k, spot);
+      ms.forEach((m, j) => o.setMatrixAt(i * ms.length + j, q.copy(spot).multiply(m.matrixWorld)));
+    });
+    o.castShadow = true;
+    o.receiveShadow = true;
+    root.add(o);
+  }
+  return root;
 }
 
 // a picture drawn on a canvas, for the flag and the signs
@@ -392,9 +389,9 @@ export function woolshed() {
   const g = new THREE.Group();
   g.add(mesh(new THREE.BoxGeometry(46, 12, 22), mat('#9c3326')).translateY(9));
   for (const x of [-20, -7, 7, 20]) for (const z of [-9, 9]) g.add(mesh(new THREE.CylinderGeometry(0.5, 0.5, 3, 5), mat('#5e4a36')).translateX(x).translateY(1.5).translateZ(z));
-  const roof = mesh(new THREE.CylinderGeometry(13, 13, 48, 3, 1), mat('#8f8578', { metal: 0.3 }));
+  const roof = mesh(new THREE.CylinderGeometry(13, 13, 48, 3, 1, false, Math.PI / 2), mat('#8f8578', { metal: 0.3 }));
   roof.rotation.z = Math.PI / 2;
-  roof.scale.set(1, 1, 0.5);
+  roof.scale.set(0.5, 1, 1);
   roof.position.y = 18;
   g.add(roof);
   g.add(mesh(new THREE.BoxGeometry(8, 8, 0.4), mat('#2b2420'), false).translateY(7).translateZ(11.1));
@@ -456,71 +453,51 @@ function longWhiteCloud(cx: number, cy: number, floor: number) {
   return g;
 }
 
-export function aotearoa(h: Hole, floor: number, anim: Anim, wet: (x: number, y: number) => boolean) {
+export function aotearoa(h: Hole, floor: number, anim: Anim) {
   const root = new THREE.Group();
   root.name = 'aotearoa';
   const rng = makeRng(`aotearoa:${h.id}`);
   const { x0, y0, x1, y1 } = h.bounds;
   const ground: Ground = (x, y) => Math.max(floor, heightAt(h, x, y));
-  root.add(hillFlock(h, rng, ground, wet, 170));
   root.add(paddocks(h, rng, ground, 150));
-  // the native bush round the edges
-  const plant = (geo: THREE.BufferGeometry, count: number, near: number, far: number, k0: number, k1: number) => {
+  // the bush on the islands' rims and off the line, never where it hides a shot: `clear` ft from anything mown
+  const mown = (p: V2) => !['rough', 'rock'].includes(surfaceAt(h, p));
+  const dirx = h.cup.x - h.tee.x;
+  const diry = h.cup.y - h.tee.y;
+  const len2 = dirx * dirx + diry * diry || 1;
+  const plant = (geo: THREE.BufferGeometry, count: number, clear: number, k0: number, k1: number, far = 0) => {
     const o = instanced(geo, count);
     const m = new THREE.Matrix4();
     let n = 0;
-    for (let t = 0; n < count && t < count * 5; t++) {
-      const side = Math.floor(rng.next() * 4);
-      const u = rng.next();
-      const off = near + rng.next() * (far - near);
-      const x = side === 0 ? x0 - off : side === 1 ? x1 + off : x0 - 30 + (x1 - x0 + 60) * u;
-      const y = side === 2 ? y0 - off : side === 3 ? y1 + off : y0 + (y1 - y0) * u;
-      if (wet(x, y)) continue;
-      o.setMatrixAt(n++, compose(x, ground(x, y) - 0.2, -y, rng.next() * 6.28, k0 + rng.next() * (k1 - k0), m));
+    for (let t = 0; n < count && t < 2600; t++) {
+      const p = { x: x0 + (x1 - x0) * rng.next(), y: y0 + (y1 - y0) * rng.next() };
+      if (surfaceAt(h, p) !== 'rough' || heightAt(h, p.x, p.y) < 5) continue;
+      if (Array.from({ length: 8 }, (_, i) => (i * Math.PI) / 4).some((a) => mown({ x: p.x + Math.cos(a) * clear, y: p.y + Math.sin(a) * clear }))) continue;
+      if (h.posts.some((q) => Math.hypot(q.x - p.x, q.y - p.y) < 6) || h.decor.some((d) => Math.hypot(d.x - p.x, d.y - p.y) < (d.kind === 'gannets' ? 70 : 20))) continue;
+      // the tall ones stay off the line from the tee to the pin
+      const u = Math.max(0, Math.min(1, ((p.x - h.tee.x) * dirx + (p.y - h.tee.y) * diry) / len2));
+      if (Math.hypot(p.x - h.tee.x - dirx * u, p.y - h.tee.y - diry * u) < far) continue;
+      o.setMatrixAt(n++, compose(p.x, ground(p.x, p.y) - 0.2, -p.y, rng.next() * 6.28, k0 + rng.next() * (k1 - k0), m));
     }
     o.count = n;
     root.add(o);
   };
-  plant(ponga(), 34, 4, 50, 0.8, 1.35);
-  plant(tikouka(), 22, 4, 60, 0.9, 1.4);
-  plant(flax(), 40, 2, 40, 0.8, 1.3);
-  // and a few framing the tee, off to the sides where they never stand in a shot
-  const frame = (geo: THREE.BufferGeometry, spots: [number, number, number][]) => {
-    const o = instanced(geo, spots.length);
-    const m = new THREE.Matrix4();
-    let n = 0;
-    for (const [dx, dy, k] of spots) {
-      const x = h.tee.x + dx;
-      const y = h.tee.y + dy;
-      const z = ground(x, y);
-      if (wet(x, y) || !inPoly({ x, y }, h.border) || surfaceAt(h, { x, y }) !== 'rough' || z < heightAt(h, h.tee.x, h.tee.y) - 14) continue;
-      o.setMatrixAt(n++, compose(x, z - 0.2, -y, dx + dy, k, m));
+  plant(ponga(), 12, 12, 0.7, 1.1, 60);
+  plant(tikouka(), 14, 12, 0.7, 1.1, 60);
+  plant(flax(), 44, 7, 0.45, 0.75, 30);
+  // kiwi in the grass, near the tee and up by the green
+  for (const [c, r] of [[h.tee, 60], [h.tee, 80], [h.cup, 70], [h.cup, 60], [h.cup, 90]] as [V2, number][]) {
+    for (let t = 0; t < 60; t++) {
+      const a = rng.next() * 6.28;
+      const d = 24 + rng.next() * (r - 24);
+      const p = { x: c.x + Math.cos(a) * d, y: c.y + Math.sin(a) * d };
+      if (surfaceAt(h, p) !== 'rough' || heightAt(h, p.x, p.y) < 5 || (c === h.tee && p.y < c.y)) continue;
+      const k = kiwi(anim, Math.round(p.x + p.y));
+      k.position.set(p.x, ground(p.x, p.y), -p.y);
+      k.rotation.y = rng.next() * 6.28;
+      root.add(k);
+      break;
     }
-    o.count = n;
-    root.add(o);
-  };
-  frame(ponga(), [[-40, 34, 0.9], [-49, 46, 1.15], [47, 58, 1], [-58, 36, 0.8]]);
-  frame(tikouka(), [[42, 40, 0.8], [53, 47, 1]]);
-  frame(flax(), [[-33, 28, 0.8], [36, 33, 0.8], [40, 62, 1], [-44, 56, 1]]);
-  for (let i = 0, t = 0; i < 7 && t < 40; t++) {
-    const left = rng.next() < 0.5;
-    const x = left ? x0 - 14 - rng.next() * 30 : x1 + 14 + rng.next() * 30;
-    const y = y0 + (y1 - y0) * rng.next();
-    if (wet(x, y)) continue;
-    const p = pohutukawa(i + Math.round(x));
-    p.position.set(x, ground(x, y), -y);
-    root.add(p);
-    i++;
-  }
-  // kiwi in the tussock, near the tee and up by the green
-  const near = (c: V2, r: number) => (p: V2) => Math.hypot(p.x - c.x, p.y - c.y) < r;
-  for (const [c, r] of [[h.tee, 150], [h.tee, 190], [h.cup, 130], [h.cup, 170]] as [V2, number][]) {
-    const p = spot(h, rng, 5, near(c, r));
-    if (!p) continue;
-    const k = kiwi(anim, Math.round(p.x + p.y));
-    k.position.set(p.x, ground(p.x, p.y), -p.y);
-    k.rotation.y = rng.next() * 6.28;
-    root.add(k);
   }
   root.add(longWhiteCloud((x0 + x1) / 2, (y0 + y1) / 2, floor));
   return root;

@@ -311,13 +311,12 @@ const COURSES: Course[] = ([
   },
   {
     id: 'southernlakes',
-    // a New Zealand lake at midsummer: deep glacial blue into turquoise and the gold of the tussock, a golden button
-    look: { colors: ['#0b2545', '#13708a', '#d9b35a'], glow: 'rgba(255, 226, 160, 0.5)', accent: '#ffb627', ink: '#1d2a33', soft: '#e6f6f8', icon: '🏞️', pattern: 'peaks' },
-    // Central Otago, New Zealand, the week after Christmas, built by the Architect for the week of Dec 27: midsummer,
-    // late on a long clear evening, in its own lakes look (looks/lakes.ts). Seven holes along a glacial lake, down a
-    // braided river, through the vineyards, off a schist ledge, along a gold-rush gorge road and over a gorge past the
-    // bungy bridge to a point where the New Year's fireworks go off. Sheep, red deer, kea and a paraglider about, the
-    // old steamer on the lake, jet boats on the river, and a cellar door to find.
+    // New Zealand's islands at noon: deep blue into turquoise and the cream of the cliffs, a golden button
+    look: { colors: ['#0a3a6b', '#12a5b8', '#e8cf8f'], glow: 'rgba(255, 226, 160, 0.5)', accent: '#ffb627', ink: '#1d2a33', soft: '#e6f6f8', icon: '🏞️', pattern: 'peaks' },
+    // New Zealand's islands, the week after Christmas (reworked Dec 24, Robbie: "more island-y, cliff-y, broken up
+    // fairways, more colourful, sunny, more wild life"): noon at midsummer on the coast from the Bay of Islands to
+    // Auckland, every hole a string of cliff-topped islands in a turquoise sea (looks/lakes.ts). The Hole in the Rock,
+    // Cathedral Cove, the vineyards, the gannets, and the harbour with the bungy bridge and the New Year's fireworks.
     // out for practice early, so there's time to get used to real flight (Dec 22, Robbie)
     practiceFrom: '2026-12-22',
     opens: '2026-12-27',
@@ -327,10 +326,10 @@ const COURSES: Course[] = ([
       'Tap Stock for a punch or a flop.',
     ],
     name: 'Aotearoa New Zealand',
-    tagline: 'Seven holes round Queenstown at midsummer: sheep by the hundred, kiwi in the tussock, the old steamer, the vineyards, a gold-rush gorge and a bungy bridge to the New Year fireworks.',
+    tagline: 'Seven holes over the islands at midsummer: cliffs, turquoise water, dolphins and sheep, from the Bay of Islands to the Sky Tower.',
     holes: [steamer, keapoint, shotover, cellardoor, theledge, skippers, bungy],
     par: par([steamer, keapoint, shotover, cellardoor, theledge, skippers, bungy]),
-    playoff: { hole: bungy, from: { x: -34, y: 640 }, label: 'Over the corner of the bay' },
+    playoff: { hole: bungy, from: { x: -32, y: 588 }, label: 'Over to the point' },
   },
   {
     id: 'capepeninsula',

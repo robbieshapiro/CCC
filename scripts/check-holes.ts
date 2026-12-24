@@ -261,13 +261,13 @@ const SECRET_FROM: Record<string, { from: V2; clubs: ClubId[]; angles: [number, 
   thepier: { from: { x: 168, y: 842 }, clubs: ['putter', 'chip'], angles: [-56, -30] },
   // the Southern Lakes: down the shore track, off the boat ramp, onto the island, through the poplars, down the goat
   // track, up the miners' road, down the coach road
-  steamer: { from: { x: 60, y: 516 }, clubs: ['putter', 'chip'], angles: [-46, -26] },
+  steamer: { from: { x: 38, y: 510 }, clubs: ['putter', 'chip'], angles: [-40, -22] },
   keapoint: { from: { x: 0, y: 14 }, clubs: ['shortiron', 'longiron', 'iron'], angles: [6, 22] },
   shotover: { from: { x: 14, y: 440 }, clubs: ['wood', 'longiron'], angles: [-40, 10], near: 200 },
   cellardoor: { from: { x: 0, y: 0 }, clubs: ['driver'], angles: [8, 20], near: 220 },
   theledge: { from: { x: 0, y: 0 }, clubs: ['shortiron', 'iron'], angles: [-20, -8] },
-  skippers: { from: { x: -128, y: 600 }, clubs: ['putter', 'chip'], angles: [0, 16] },
-  bungy: { from: { x: 0, y: 420 }, clubs: ['wood'], angles: [-24, -8] },
+  skippers: { from: { x: -53, y: 588 }, clubs: ['putter', 'chip'], angles: [-20, -4] },
+  bungy: { from: { x: -32, y: 616 }, clubs: ['putter', 'chip'], angles: [18, 36], near: 60 },
   apostles: { from: { x: 60, y: 520 }, clubs: ['putter', 'chip'], angles: [-20, 0] },
   boulders: { from: { x: 0, y: -50 }, clubs: ['shortiron', 'longiron', 'iron'], angles: [-22, -6] },
   chapmans: { from: { x: -10, y: 470 }, clubs: ['wood', 'longiron'], angles: [-30, -4] },
@@ -369,7 +369,9 @@ function novice(base: Hole, seed: string, tally?: { putts: number }) {
     // water or out of bounds costs a stroke; on tour courses you drop where it went in, as in the game
     if (r.penalty) {
       s++;
-      pos = (h.tour && dropPoint(h, r.frames, pos)) || pos;
+      // the path is needed to know where it went in (an island hole's drop spots; other courses' runs are unchanged)
+      const path = h.drops ? simulate(h, pos, shot).frames : r.frames;
+      pos = (h.tour && dropPoint(h, path, pos)) || pos;
     } else pos = r.end;
   }
   if (process.env.TRACE) console.log(`  ${h.id} ${seed}: ${log.join(' ')}`);
