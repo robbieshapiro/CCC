@@ -25,6 +25,5 @@ export const poleShown = (day: string) => (poleSoon(day) || day >= POLE_FROM) &&
 export const NORTH_POLE: Hole[] = [runway, workshop, thepole].map((h) => ({ ...CLUB_SWING, flight: 'real' as const, ...h }));
 export const NORTH_POLE_PAR = NORTH_POLE.reduce((a, h) => a + h.par, 0);
 
-// the live playoff's holes, in order and round again until someone wins: the par 5 first, it splits people best
-const POLE_OFF = [NORTH_POLE[2], NORTH_POLE[1], NORTH_POLE[0]];
-export const poleOffHole = (n: number): Hole => POLE_OFF[(n - 1) % POLE_OFF.length];
+// the live playoff's hole: the par 5, over and over until someone wins (Robbie, Dec 24)
+export const poleOffHole = (_n: number): Hole => NORTH_POLE[2];
