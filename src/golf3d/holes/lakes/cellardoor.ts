@@ -2,7 +2,7 @@
 // the valley, two fairways: the valley, with the vines on its left (out of bounds), and the paddock behind a row of
 // Lombardy poplars, with a dam down each side of it. Then over the old miners' water race, hard under the front of a green
 // on a bench below the winery. Somewhere out on the left is the cellar door, with a glass poured.
-// The bold line: a driver over the poplars to the paddock, 46 ft across between the dams, and a short iron up.
+// The bold line: a driver over the poplars to the paddock, 56 ft across between the dams, and a short iron up.
 // The safe line: the valley, straight on, between the vines and the first dam, and a lay-up short of the race.
 // The green (Dec 23): two shelves, side by side, the left one a step up.
 // The secret: the Tractor Lane. A packed gravel lane runs through a gap in the poplars toward the green. Find it off the
@@ -35,10 +35,11 @@ const RACE: V2[] = [
   { x: 300, y: 640 },
 ];
 // the far side of the paddock
+// (Dec 24, the Greenkeeper: 12 ft further out, so a full drive at the paddock has room)
 const FARDAM: V2[] = [
-  { x: 184, y: 330 },
-  { x: 178, y: 400 },
-  { x: 184, y: 480 },
+  { x: 196, y: 330 },
+  { x: 190, y: 400 },
+  { x: 196, y: 480 },
 ];
 // the vineyard's dam, between the valley and the paddock: miss the paddock short or left and it's wet
 const DAM: V2[] = [
@@ -80,8 +81,8 @@ export const cellardoor: Hole = {
     { poly: rect(-14, -14, 14, 14), surface: 'fairway' },
     // the valley: the safe landing, 54 ft across, short of the corner
     { poly: blob(6, 390, 27, 112, 1, 0.05), surface: 'fairway' },
-    // the paddock: the bold landing, over the poplars, 46 ft across
-    { poly: blob(132, 410, 23, 70, 2, 0.05), surface: 'fairway' },
+    // the paddock: the bold landing, over the poplars, 56 ft across (46 to Dec 24)
+    { poly: blob(137, 410, 28, 70, 2, 0.05), surface: 'fairway' },
     // round the corner and up to the bench
     { poly: band([{ x: 14, y: 480 }, { x: 74, y: 556 }, { x: 128, y: 606 }], 22), surface: 'fairway' },
     { poly: band(RACE, 15), surface: 'rock' },
