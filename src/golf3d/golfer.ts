@@ -1401,8 +1401,9 @@ export class Golfer {
   }
 
   private addHat(s: GolferSpec) {
-    // the Ice King's crown, in place of any hat: a ring of icicles, the tallest at the front
-    if (s.iceking) {
+    // the Ice King's crown, in place of any hat but the Santa hat (you can only have that on by choosing it, and it's
+    // Christmas): a ring of icicles, the tallest at the front
+    if (s.iceking && s.hat !== 'santa') {
       const ice = m('#e4f6fd', 0.08, { metalness: 0.3, emissive: '#7fd0f5', emissiveIntensity: 0.45, flatShading: true });
       const band = mesh(new THREE.TorusGeometry(0.43, 0.04, 6, 24), ice);
       band.rotation.x = Math.PI / 2 - 0.08;
