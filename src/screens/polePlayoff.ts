@@ -42,7 +42,7 @@ export function poleLive(s: PolePlayoff): string {
   return `<p class="np-eyebrow np-onair"><i></i>Live playoff</p>
     <h2>${going.length < 4 ? going.map((p) => esc(p.name)).join(' v ') : `${going.length} still level`}</h2>
     <p class="np-line">Sudden death for <b>${money(POLE_PRIZES[best - 1])}</b>. Done by midnight ET.</p>
-    ${mine ? `<a class="btn big np-play" href="#/northpole/playoff">${me.now ? 'Finish your hole' : me.holes.length ? `Still level. Play hole ${me.next}` : 'Tee off'}</a>` : ''}
+    ${mine ? `<a class="btn big np-play" href="#/northpole/playoff">${me.now ? 'Finish your hole' : me.holes.length ? 'Still level. Play it again' : 'Tee off'}</a>` : ''}
     ${watchable ? `<a class="${mine ? 'np-practice' : 'btn big np-play'}" href="#/northpole/watch">Watch live</a>` : mine ? '' : '<p class="np-lead">Waiting for the first tee shot.</p>'}
     <div class="np-board"><ol>${s.players
       .map((p) => `<li class="${p.mine ? 'me' : ''}"><span>${p.in ? '' : p.place}</span>${face(p, 34)}<b>${esc(p.name)}<small>${esc(doing(p))}</small></b><i></i><em>${p.holes.join(' ')}</em></li>`)
@@ -211,7 +211,7 @@ export async function poleOff(snap: Snapshot) {
               '<button class="btn" data-back>Home</button>',
             )
           : me.can
-            ? sheet(`<p class="eyebrow">Playoff · ${strokes} on ${esc(name)}</p><h2>Still level</h2><p>On to ${esc(poleOffHole(me.next).name)}, par ${poleOffHole(me.next).par}.</p>`, '<button class="btn" data-go>Play on</button>')
+            ? sheet(`<p class="eyebrow">Playoff · ${strokes} on ${esc(name)}</p><h2>Still level</h2><p>Back to the tee. Same hole, until someone wins.</p>`, '<button class="btn" data-go>Play on</button>')
             : sheet(`<p class="eyebrow">Playoff</p><h2>${strokes} on ${esc(name)}</h2><p>Waiting on ${and(others)}.</p>`, '<a class="btn" href="#/northpole/watch">Watch live</a><button class="btn ghost" data-back>Home</button>');
         const go = d.querySelector<HTMLButtonElement>('[data-go]');
         if (go)
@@ -288,7 +288,7 @@ export async function poleWatch(_snap: Snapshot) {
     loaded = n;
     g.practiceArea(h, {
       title: h.name,
-      eyebrow: `Live playoff · Hole ${n}`,
+      eyebrow: n > 1 ? `Live playoff · Time ${n}` : 'Live playoff',
       stations: [{ name: 'The tee', at: h.tee }],
       wind: conditionsFor(h, todayInGameTz()),
       tag: () => 'Live playoff',

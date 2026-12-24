@@ -2889,7 +2889,7 @@ end $$;
 grant execute on function northpole_board(uuid) to anon;
 
 -- The North Pole's live playoff (Robbie, Dec 24): rounds close at 8 PM, and from 8:05 to midnight everyone tied for a
--- prize plays it off, hole by hole, until nobody's level (the holes, in order: POLE_OFF in src/golf3d/northpole.ts).
+-- prize plays it off, hole by hole, until nobody's level (the par 5 every time: poleOffHole in src/golf3d/northpole.ts).
 -- One row a hole a person. flights: every shot as it flew, packed like a replay (src/replay.ts), so the club can watch.
 create table if not exists northpole_playoff (
   player_id uuid not null references players on delete cascade, -- the person's home seat

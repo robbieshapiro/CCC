@@ -22,7 +22,7 @@ Last updated Dec 24, 2026 (the North Pole's live playoff. Before that, the North
 
 | PR | What |
 |---|---|
-| #491 | **The North Pole's live playoff** (Robbie, Dec 24): from 8:05 PM to midnight ET, everyone tied for a prize plays sudden death: The North Pole, Santa's Workshop, The Runway, round again. Level players wait for each other after each hole; a hole not finished by midnight loses. Home shows it live, anyone can watch every shot (`#/northpole/watch`), rivals fly past as ghosts as you play. Paid the moment no prize is tied (8:05 if there's no tie). `src/screens/polePlayoff.ts`, `northpole_playoff` and friends |
+| #491 | **The North Pole's live playoff** (Robbie, Dec 24): from 8:05 PM to midnight ET, everyone tied for a prize plays sudden death: The North Pole (the par 5), over and over until someone wins (#492). Level players wait for each other after each hole; a hole not finished by midnight loses. Home shows it live, anyone can watch every shot (`#/northpole/watch`), rivals fly past as ghosts as you play. Paid the moment no prize is tied (8:05 if there's no tie). `src/screens/polePlayoff.ts`, `northpole_playoff` and friends |
 | #490 | **The North Pole ends at 8 PM Eastern on Dec 24** (Robbie; it was midnight on Dec 25): the card counts down to it, a card already out has until 8:05, and it's settled and paid at midnight. Practice stays open after |
 | #489 | **The new ball flight on the Emerald Coast, mid-week** (Robbie): nukes, punch and flop, chips that check, wedges that hold and the new run-outs, from Dec 24. `flight: 'real'` on the course turns it on without the rolling ground or the realistic look (`plainLook`). Cards already in stand. A three-line note on the first tee, once. Pelican Point's shell bank plays as turf and still looks like shell (`look` on a region), or its secret stopped working |
 | #488 | **The North Pole's running board, and faces you can see** (Robbie): the card on home lists everyone who has teed off in any club, with their best score, rounds played, who's out now and what each place pays (`northpole_board`). A tie shares its place and says a playoff on Christmas Day, hole TBD. Face thumbnails everywhere are framed on the face, not head to waist, and are drawn again if the phone drops the drawing context |
@@ -379,7 +379,7 @@ Last updated Dec 24, 2026 (the North Pole's live playoff. Before that, the North
 
 - [x] #488's `northpole_board()` applied live (Dec 24, checked: matches the tested one)
 - [x] Apply #490's `northpole_start()`, `northpole_finish()` and `northpole_places()`, right after it merges.
-- [ ] Apply #491's playoff SQL (`northpole_playoff` and its functions, `northpole_places()`, `northpole_board()`), right after it merges and before 8:05 PM ET.
+- [x] Apply #491's playoff SQL (`northpole_playoff` and its functions, `northpole_places()`, `northpole_board()`), right after it merges and before 8:05 PM ET.
 - [x] #484's `northpole_rounds` table, its four functions and `submit_bar()` applied live (Dec 24, checked: every function matches the tested one)
 - [x] #482's `submit_bar()`, `bar_board()`, `northpole_places()`, `person_bonus()`, `trophy_progress()` and the `santahat` shop row applied live (Dec 24, checked: every function matches the tested one)
 - [x] #468's `card_bonus()` and new `cards_allowed()` applied live (Dec 18, checked: 10 today, +5 on Dec 25, 0 Saturday)
