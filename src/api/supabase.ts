@@ -1,5 +1,5 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
-import type { LiveCourse, DuelResult, AdminKpis, AdminToday, CourseRecord, Season, TrophyProgress, GolferCard, FieldRow, AdminOverview, AdminShoutout, Shoutout, Api, HoleReport, CardToday, BarBoard, Chronicle, ClubRow, Design, MembersHole, DailyCrown, DailyDay, DailyState, ShotBoard, ShotResult, Honors, Feedback, Invite, InvitePeek, MemberActivity, Notice, OpenChampion, OpenRow, PlayoffState, PracticeReport, Session, TrendDay, Snapshot, PowerupState, LandedCurse, MyNomination, AdminNominations, Nominated, CoursePlanner, CourseRequest, AgentNote, LiveInvite } from './types';
+import type { LiveCourse, DuelResult, AdminKpis, AdminToday, CourseRecord, Season, TrophyProgress, GolferCard, FieldRow, AdminOverview, AdminShoutout, Shoutout, Api, HoleReport, CardToday, BarBoard, Chronicle, ClubRow, Design, MembersHole, DailyCrown, DailyDay, DailyState, ShotBoard, ShotResult, Honors, Feedback, Invite, InvitePeek, MemberActivity, Notice, OpenChampion, OpenRow, PoleState, PlayoffState, PracticeReport, Session, TrendDay, Snapshot, PowerupState, LandedCurse, MyNomination, AdminNominations, Nominated, CoursePlanner, CourseRequest, AgentNote, LiveInvite } from './types';
 import type { Tweaks } from '../golf3d/tweaks';
 
 // Forgive common paste slips in the env vars: quotes, spaces, a missing https://,
@@ -121,6 +121,14 @@ export const supabaseApi: Api = {
   dailyAdmin: (s) => rpc<DailyDay[]>('daily_admin', { p_token: s.token }),
   submitBar: async (s, game, score) => {
     await rpc('submit_bar', { p_token: s.token, p_game: game, p_score: score });
+  },
+  poleState: (s) => rpc<PoleState>('northpole_state', { p_token: s.token }),
+  poleStart: (s) => rpc<PoleState>('northpole_start', { p_token: s.token }),
+  poleSave: async (s, id, holes, shots) => {
+    await rpc('northpole_save', { p_token: s.token, p_id: id, p_holes: holes, p_shots: shots });
+  },
+  poleFinish: async (s, id, holes) => {
+    await rpc('northpole_finish', { p_token: s.token, p_id: id, p_holes: holes });
   },
   barBoard: (s, game) => rpc<BarBoard>('bar_board', { p_token: s.token, p_game: game }),
   buyPowerup: async (s, kind) => {

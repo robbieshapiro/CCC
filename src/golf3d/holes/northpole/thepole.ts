@@ -8,13 +8,15 @@ import { band, blob, rect } from '../../terrain';
 import type { Hole, V2 } from '../../types';
 import { greenComplex, greenside } from '../woods';
 import { profile } from '../powder/common';
-import { POLE_PLAY, canes, firs, presents } from './common';
+import { POLE_PLAY, canes, firs, pool, presents } from './common';
 
-const GREEN = { x: 0, y: 722, rx: 29, ry: 23 };
-const RUN: V2[] = [{ x: 96, y: 628 }, { x: 70, y: 664 }, { x: 42, y: 698 }, { x: 24, y: 712 }];
+const GREEN = { x: 0, y: 722, rx: 22, ry: 18 };
+const RUN: V2[] = [{ x: 96, y: 628 }, { x: 70, y: 664 }, { x: 42, y: 698 }, { x: 18, y: 714 }];
 const LEAD: V2[] = [{ x: -160, y: 560 }, { x: -60, y: 570 }, { x: 40, y: 560 }, { x: 160, y: 574 }];
-const traps = [greenside(GREEN, -36, 714, 8, 9, 1, 3, 0)];
-const gifts = presents([[-46, 742, 9], [-38, 750, 6], [40, 744, 8]]);
+const LEAD2 = LEAD.map((p) => ({ x: p.x, y: p.y + 32 }));
+const traps = [greenside(GREEN, -8, 690, 11, 6, 1, 3.4, 0), greenside(GREEN, 22, 744, 7, 7, 2, 3.4, 0)];
+const pools = [pool(-50, 722, 19, 3), pool(-64, 330, 28, 5), pool(64, 420, 28, 5)];
+const gifts = presents([[-46, 758, 9], [-36, 762, 6], [48, 748, 8]]);
 
 export const thepole: Hole = {
   id: 'pole-northpole',
@@ -23,9 +25,9 @@ export const thepole: Hole = {
   ...POLE_PLAY,
   yards: 530,
   blurb: 'The top of the world. Down the long hill, over the open water to the Pole, with the toy train running round the green.',
-  teeTip: 'Driver down the hill. A wood over the water gets you home in two. Or lay up and wedge it.',
+  teeTip: 'Open water both sides of the landing. Home in two is a brave wood. Laying up is no shame.',
   tee: { x: 0, y: 0 },
-  cup: { x: -4, y: 724 },
+  cup: { x: -9, y: 725 },
   aim: 0,
   bounds: { x0: -160, y0: -50, x1: 160, y1: 840 },
   border: [{ x: -156, y: -46 }, { x: 156, y: -46 }, { x: 156, y: 836 }, { x: -156, y: 836 }],
@@ -33,14 +35,14 @@ export const thepole: Hole = {
   wallBounce: 0.85,
   regions: [
     { poly: rect(-13, -13, 13, 13), surface: 'fairway' },
-    { poly: blob(0, 372, 42, 158, 4, 0.05), surface: 'fairway' },
-    { poly: blob(0, 656, 40, 50, 2, 0.05), surface: 'fairway' },
+    { poly: blob(0, 366, 25, 146, 4, 0.05), surface: 'fairway' },
+    { poly: blob(2, 666, 26, 26, 2, 0.05), surface: 'fairway' },
     { poly: blob(GREEN.x, GREEN.y, GREEN.rx + 5, GREEN.ry + 5, 3, 0.05), surface: 'fringe' },
     { poly: band(RUN, 6), surface: 'path' },
     { poly: blob(GREEN.x, GREEN.y, GREEN.rx, GREEN.ry, 3, 0.05), surface: 'green' },
     ...traps.map((t) => t.region),
   ],
-  water: [{ poly: rect(-160, 530, 160, 604), level: 3 }],
+  water: [{ poly: rect(-160, 528, 160, 636), level: 3 }, ...pools.map((p) => p.water)],
   terrain: [
     ...profile(-160, 160, [[-50, 62], [20, 62], [210, 14], [520, 8], [840, 8]]),
     { kind: 'disc', x: 0, y: 0, r: 17, h: 63, edge: 8, op: 'set' },
@@ -48,15 +50,17 @@ export const thepole: Hole = {
     { kind: 'hill', x: 150, y: 330, r: 100, h: 16 },
     { kind: 'hill', x: 118, y: 640, r: 76, h: 16 },
     { kind: 'channel', pts: LEAD, width: 34, depth: 12 },
+    { kind: 'channel', pts: LEAD2, width: 34, depth: 12 },
+    ...pools.map((p) => p.piece),
     { kind: 'channel', pts: RUN, width: 9, depth: 0.7 },
-    ...greenComplex(GREEN, 8, { lift: 0.8, edge: 12, tilt: [-0.2, 0.8], rolls: [[-11, 6, 9, 0.25], [12, -4, 9, -0.25]] }),
+    ...greenComplex(GREEN, 8, { lift: 1, edge: 9, tilt: [0.5, 1.3], rolls: [[8, 5, 8, 0.4]] }),
     ...traps.flatMap((t) => t.pieces),
   ],
   walls: gifts.walls,
   roofs: gifts.roofs,
   posts: [
     { x: 0, y: 762, r: 2, h: 44, look: 'column' }, // the Pole
-    ...canes([[-50, 240], [50, 240], [-54, 320], [54, 320], [-54, 400], [54, 400], [-52, 480], [52, 480], [-46, 640], [44, 636]]),
+    ...canes([[-34, 240], [34, 240], [-32, 320], [32, 320], [-32, 420], [32, 420], [-34, 480], [34, 480], [-36, 652], [36, 656]]),
     ...firs([{ x: -86, y: 60 }, { x: -92, y: 510 }], 34, 'np-l', 1, 2),
     ...firs([{ x: 86, y: 60 }, { x: 92, y: 510 }], 34, 'np-r', -1, 2),
   ],

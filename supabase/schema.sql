@@ -2099,14 +2099,8 @@ begin
     or (p_game = 'members' and p_score not between -90 and -1) or (p_game in ('midway', 'northpole') and p_score not between -40 and -3) then
     raise exception 'That score doesn''t look right.';
   end if;
-  -- Christmas at the North Pole (src/golf3d/northpole.ts): Dec 24 and 25, 2026, Eastern. Play as often as you like, and
-  -- everyone who finishes a round has a Santa hat in their locker
-  if p_game = 'northpole' then
-    if game_today() not between date '2026-12-24' and date '2026-12-25' then raise exception 'The North Pole is closed.'; end if;
-    insert into purchases (player_id, item, price)
-      select me.id, 'santahat', 0 where not exists (select 1 from purchases where item = 'santahat' and player_id in (select person_seats(me)))
-      on conflict (player_id, item) do nothing;
-  end if;
+  -- Christmas at the North Pole has its own three rounds (northpole_start, northpole_finish), so nothing comes in here
+  if p_game = 'northpole' then raise exception 'It''s three rounds only now. Refresh the app and play again.'; end if;
   -- the Midway: one counting round a day (any more are for fun, and never sent)
   if p_game = 'midway' and exists (select 1 from bar_scores b join players p on p.id = b.player_id
       where b.game = 'midway' and lower(p.name) = lower(me.name) and p.pin_hash = me.pin_hash
@@ -2785,6 +2779,84 @@ language sql stable security definer set search_path = public, extensions as $$
   select * from ranked where place <= 3
 $$;
 revoke all on function drive_places() from public, anon, authenticated;
+
+-- Christmas at the North Pole (src/golf3d/northpole.ts; Dec 24 and 25, 2026, Eastern): three rounds a person, best one
+-- counts (Robbie, Dec 23). A round is saved after every stroke and picked up where it was left, so a closed app doesn't
+-- cost one and leaving can't take a shot back. holes: strokes on the holes finished; shots: strokes on the next one.
+create table if not exists northpole_rounds (
+  id bigserial primary key,
+  player_id uuid not null references players on delete cascade, -- the person's home seat
+  holes int[] not null default '{}',
+  shots int not null default 0,
+  done boolean not null default false,
+  created_at timestamptz not null default now()
+);
+alter table northpole_rounds enable row level security;
+
+-- where a member stands: rounds finished, and the one they're in the middle of
+create or replace function northpole_state(p_token uuid) returns json
+language plpgsql stable security definer set search_path = public, extensions as $$
+declare me players := home_of(player_for(p_token));
+begin
+  return (
+    with mine as (select * from northpole_rounds where player_id in (select person_seats(me)))
+    select json_build_object(
+      'done', (select count(*) from mine where done),
+      'now', (select json_build_object('id', m.id, 'holes', m.holes, 'shots', m.shots) from mine m where not m.done order by m.id limit 1))
+  );
+end $$;
+grant execute on function northpole_state(uuid) to anon;
+
+-- tee off: the round you left, or a new one if you have any of your three left
+create or replace function northpole_start(p_token uuid) returns json
+language plpgsql security definer set search_path = public, extensions as $$
+declare me players := home_of(player_for(p_token)); r northpole_rounds; n int;
+begin
+  if game_today() not between date '2026-12-24' and date '2026-12-25' then raise exception 'The North Pole is closed.'; end if;
+  perform pg_advisory_xact_lock(hashtext('northpole' || lower(me.name) || me.pin_hash));
+  select count(*) into n from northpole_rounds where done and player_id in (select person_seats(me));
+  select * into r from northpole_rounds where not done and player_id in (select person_seats(me)) order by id limit 1;
+  if not found then
+    if n >= 3 then raise exception 'You''ve played your three rounds.'; end if;
+    insert into northpole_rounds (player_id) values (me.id) returning * into r;
+  end if;
+  return json_build_object('done', n, 'now', json_build_object('id', r.id, 'holes', r.holes, 'shots', r.shots));
+end $$;
+grant execute on function northpole_start(uuid) to anon;
+
+-- after every stroke. Strokes only ever go up, so a late or stale save changes nothing
+create or replace function northpole_save(p_token uuid, p_id bigint, p_holes int[], p_shots int) returns void
+language plpgsql security definer set search_path = public, extensions as $$
+declare me players := home_of(player_for(p_token));
+begin
+  update northpole_rounds r set holes = coalesce(p_holes, '{}'), shots = p_shots
+  where r.id = p_id and not r.done and r.player_id in (select person_seats(me))
+    and coalesce(array_length(p_holes, 1), 0) between coalesce(array_length(r.holes, 1), 0) and 3 and p_shots between 0 and 40
+    and coalesce((select sum(x) from unnest(p_holes) x), 0) + p_shots >= coalesce((select sum(x) from unnest(r.holes) x), 0) + r.shots;
+end $$;
+grant execute on function northpole_save(uuid, bigint, int[], int) to anon;
+
+-- the round is in: on the board once, however many times it's sent, and a Santa hat for the locker
+create or replace function northpole_finish(p_token uuid, p_id bigint, p_holes int[]) returns void
+language plpgsql security definer set search_path = public, extensions as $$
+declare me players := home_of(player_for(p_token)); r northpole_rounds; t int := (select sum(x) from unnest(p_holes) x);
+begin
+  if game_today() not between date '2026-12-24' and date '2026-12-25' then raise exception 'The North Pole is closed.'; end if;
+  select * into r from northpole_rounds where id = p_id and player_id in (select person_seats(me)) for update;
+  if not found then raise exception 'That round isn''t yours.'; end if;
+  if r.done then return; end if;
+  if coalesce(array_length(p_holes, 1), 0) <> 3 or t not between 3 and 60 or exists (select 1 from unnest(p_holes) x where x is null or x < 1)
+    or t < coalesce((select sum(x) from unnest(r.holes) x), 0) + r.shots then
+    raise exception 'That score doesn''t look right.';
+  end if;
+  update northpole_rounds set holes = p_holes, shots = 0, done = true where id = r.id;
+  insert into bar_scores (player_id, game, week, score)
+    values (me.id, 'northpole', date_trunc('week', now() at time zone 'America/New_York')::date, -t);
+  insert into purchases (player_id, item, price)
+    select me.id, 'santahat', 0 where not exists (select 1 from purchases where item = 'santahat' and player_id in (select person_seats(me)))
+    on conflict (player_id, item) do nothing;
+end $$;
+grant execute on function northpole_finish(uuid, bigint, int[]) to anon;
 
 -- Christmas at the North Pole (Dec 24 and 25, 2026): the top three once it has closed, on one board across every club,
 -- best round each, a tie to whoever posted it first. $12,500, $7,500 and $5,000 (POLE_PRIZES in src/golf3d/northpole.ts).

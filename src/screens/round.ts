@@ -5,7 +5,7 @@ import { freshBeforeCard } from '../version';
 // holes of the next course, or the whole of the week's course once cards start) are played the same way but never posted.
 import { face } from '../faces';
 import { api } from '../api';
-import type { Snapshot } from '../api/types';
+import type { PoleState, Snapshot } from '../api/types';
 import { crest } from '../brand';
 import { sfx } from '../fx/sound';
 import { Course3D, planVisits, scoreName, type Ghost } from '../golf3d/engine';
@@ -24,6 +24,7 @@ import { hostChip, REGINALD } from '../host';
 import { myBest, toParLabel } from '../standings';
 import { refresh, requireSession } from '../state';
 import { esc, navigate, render } from '../ui';
+import { toast } from '../nudges';
 import { ask as confirm, tell } from '../dialog';
 import { openFeedback } from './feedback';
 import { joinPractice, leavePractice } from './practice';
@@ -48,7 +49,7 @@ import { isHole } from '../designer/desk';
 import type { Hole } from '../golf3d/types';
 import { barSummary } from './bar';
 import { poleSummary } from './northpole';
-import { NORTH_POLE, POLE_FROM, poleOpen } from '../golf3d/northpole';
+import { NORTH_POLE, POLE_FROM, POLE_ROUNDS, poleOpen } from '../golf3d/northpole';
 import { board } from '../standings';
 import { clubPurse, money, openPurse, openPurseOf, placeLabel, purseOf } from '../purse';
 import { canShare, dailySummary, share, shotSummary } from './daily';
@@ -1492,9 +1493,40 @@ export function barRound(snap: Snapshot, kind: BarGame) {
       if (curses.some((c) => c.kind === 'bouncer')) locker = [];
       const holeCurses = curses.filter((c) => c.kind !== 'bouncer').map((c) => c.kind);
       if (!holes.length) return back();
-      const scores: number[] = [];
+      // the North Pole: three rounds each, saved after every stroke and carried on from where it was left. Before it
+      // opens it's the Committee's practice, and nothing is kept
+      const practice = pole && todayInGameTz() < POLE_FROM;
+      let round: PoleState | null = null;
+      if (pole && !practice)
+        try {
+          round = await api.poleStart(requireSession());
+        } catch (e) {
+          if (game !== g) return;
+          back();
+          return toast((e as Error).message || 'No connection. Try again.');
+        }
+      if (game !== g) return;
+      const scores: number[] = [...(round?.now?.holes ?? [])];
+      let carry = round?.now?.shots ?? 0;
+      let from: { pos: { x: number; y: number }; spot: { x: number; y: number } | null } | undefined;
+      const POLE_BALL = 'ccc-pole-ball';
+      if (round?.now) {
+        const { id } = round.now;
+        const nth = `Round ${round.done + 1} of ${POLE_ROUNDS}`;
+        g.starter = `${nth}, ${me.name}. ${round.done + 1 === POLE_ROUNDS ? 'Your last one.' : 'Best one counts.'}`;
+        try {
+          const k = JSON.parse(store.get(POLE_BALL) ?? 'null');
+          if (k?.id === id && k.h === scores.length && k.strokes === carry && carry > 0 && Number.isFinite(k.pos?.x) && Number.isFinite(k.pos?.y)) from = { pos: k.pos, spot: k.spot ?? null };
+        } catch {
+          /* nothing kept */
+        }
+        g.onStroke = (shots) => void api.poleSave(requireSession(), id, [...scores], shots).catch(() => {});
+        g.onAimStart = (k) => (k > 0 ? store.set(POLE_BALL, JSON.stringify({ id, h: scores.length, strokes: k, ...g.ballAt() })) : store.remove(POLE_BALL));
+        g.leaveText = '';
+        g.quitAsk = () => ({ title: 'Leave for now?', body: `<p>${nth} is saved. You'll pick it up right here, and every stroke so far counts.</p>`, ok: 'Leave for now', cancel: 'Keep playing' });
+      }
       const sum = () => scores.reduce((a, b) => a + b, 0);
-      for (let i = 0; i < holes.length; i++) {
+      for (let i = scores.length; i < holes.length; i++) {
         const par = holes.slice(0, i).reduce((a, h) => a + h.par, 0);
         g.mods = {};
         // this hole's curse, if one landed on it
@@ -1513,11 +1545,14 @@ export function barRound(snap: Snapshot, kind: BarGame) {
         if (curse === 'shortpour') g.mods.powerCap = 0.5;
         if (curse === 'ironsonly') g.mods.noWoods = true;
         el.classList.toggle('goggles', curse === 'goggles');
-        const r = await g.play(hole, i + 1, { strokes: sum(), par }, { of: holes.length });
+        const r = await g.play(hole, i + 1, { strokes: sum(), par }, { of: holes.length, strokes: carry, from });
+        carry = 0;
+        from = undefined;
         el.classList.remove('goggles');
         g.mods = {};
         if (game !== g) return; // they left
         scores.push(r.strokes);
+        if (round?.now) void api.poleSave(requireSession(), round.now.id, [...scores], 0).catch(() => {});
         if (r.strokes === 1) sfx(pole ? 'bells' : 'cackle');
         // a member's own hole, finished by someone else: its designer is paid (once each a week)
         const design = kind === 'members' ? Number(/^members-(\d+)$/.exec(holes[i].id)?.[1]) : NaN;
@@ -1525,11 +1560,12 @@ export function barRound(snap: Snapshot, kind: BarGame) {
       }
       const score = minigolfScore(sum());
       if (pole) {
-        // a dropped connection gets one more try; a real refusal is said plainly on the card
-        const send = () => api.submitBar(requireSession(), kind, score).then(() => '', (e: Error) => e.message || 'No connection.');
-        const practice = todayInGameTz() < POLE_FROM; // the Committee, before it opens: nothing is sent
-        const failed = !practice && (await send()) && (await new Promise((ok) => window.setTimeout(ok, 1500)).then(send));
-        if (game === g) window.setTimeout(() => void poleSummary(snap, score, scores, failed || '', practice, again, back), 600);
+        // a dropped connection gets one more try; a real refusal is said plainly on the card, and the round is still there
+        const send = () => (round?.now ? api.poleFinish(requireSession(), round.now.id, scores).then(() => '', (e: Error) => e.message || 'No connection.') : Promise.resolve(''));
+        const failed = (await send()) && (await new Promise((ok) => window.setTimeout(ok, 1500)).then(send));
+        g.quitAsk = null;
+        g.leaveText = 'Leave';
+        if (game === g) window.setTimeout(() => void poleSummary(snap, score, scores, failed || '', practice ? null : round!.done + 1, again, back), 600);
         return;
       }
       if (!fun) await api.submitBar(requireSession(), kind, score).catch(() => {});

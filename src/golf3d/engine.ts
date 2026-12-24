@@ -1635,7 +1635,7 @@ export class Course3D {
       playoff: ['The playoff', [['🎯', 'One shot at the pin.'], ['🏆', 'Closest takes the title.']]],
       minigolf: ['Hollow Hills', [['👻', 'Six holes. Fewest strokes wins the week.'], PUTT, ['⏱️', 'Things move. Wait for the gap.']]],
       midway: ['The Midway', [['🎪', 'Three carnival holes. Fewest strokes wins.'], ['📅', 'One counted round a day. Best of the week takes it.'], ['⏱️', 'Things move. Wait for the gap.']]],
-      northpole: ['The North Pole', [['🎄', 'Three holes. Play all you like, best round counts.'], ['⛸️', 'The ice is in play. Balls slide.'], ['🏆', '$25,000 for the top three.']]],
+      northpole: ['The North Pole', [['3️⃣', 'You get three rounds. Only three. Your best one counts.'], ['⛸️', 'Ice slides. Open water is a penalty.'], ['🏆', '$25,000 for the top three.']]],
       members: ["The duel", [['👻', 'The designer’s ghost plays alongside you, stroke for stroke.'], ['💰', 'Beat their score: $300. Tie it: $100.'], ['🃏', 'Three cards a day. Each counts from its first swing.']]],
       drive: ['Long drive', [['💨', 'Three swings, wind at your back.'], ['🔥', 'The last two come with a Fireball.'], ['📏', 'Longest ball in play wins. Top three paid.']]],
       targets: ['The Target Range', [['🎯', 'Ten balls, six netted targets.'], ['🪂', 'Land in a ring on the fly. A roll-in only gets the outer ring.'], ['✖️', 'Score again next ball: double, then triple.'], ['🥅', 'Drive through the back net’s window for 40.']]],

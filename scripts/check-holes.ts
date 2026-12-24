@@ -198,7 +198,7 @@ function solve(h: Hole, opts: { exclude?: string; via?: V2[] } = {}) {
 // near: how close it has to leave you to count as worth finding (default 60 ft, 160 on a par 5)
 const SECRET_FROM: Record<string, { from: V2; clubs: ClubId[]; angles: [number, number]; clock?: number; spin?: number; near?: number; boost?: number }> = {
   'pole-runway': { from: { x: 0, y: 350 }, clubs: ['putter', 'iron'], angles: [-8, 8] },
-  'pole-workshop': { from: { x: 0, y: 0 }, clubs: ['putter', 'iron'], angles: [-8, 8] },
+  'pole-workshop': { from: { x: 0, y: -40 }, clubs: ['putter', 'iron'], angles: [-8, 8] },
   'pole-northpole': { from: { x: 96, y: 628 }, clubs: ['putter', 'wedge'], angles: [-75, -20] },
   summit: { from: { x: 0, y: 0 }, clubs: ['putter'], angles: [30, 75] },
   island: { from: { x: -24, y: 58 }, clubs: ['putter'], angles: [-6, 6] },
