@@ -22,8 +22,11 @@ function piece(p: Piece, x: number, y: number): [number, number] {
     case 'shelf': {
       const u = x - p.x;
       const v = y - p.y;
-      const inside = Math.min(u - p.x0, p.x1 - u, v - p.y0, p.y1 - v);
-      return [p.h * smooth(inside / p.bank) * smooth((p.r - Math.hypot(u, v)) / p.edge), 1];
+      // the edge wanders like a mown tier, never a ruled line, and multiplying the two ways rounds the corners
+      const a = u + 2.6 * Math.sin(v * 0.15 + p.x);
+      const b = v + 2.6 * Math.sin(u * 0.13 + p.y);
+      const up = smooth(Math.min(a - p.x0, p.x1 - a) / p.bank) * smooth(Math.min(b - p.y0, p.y1 - b) / p.bank);
+      return [p.h * up * smooth((p.r - Math.hypot(u, v)) / p.edge), 1];
     }
     case 'hill': {
       const d = Math.hypot(x - p.x, y - p.y);

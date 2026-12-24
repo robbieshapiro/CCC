@@ -13,7 +13,7 @@ export type Piece =
   | { kind: 'ramp'; x0: number; y0: number; x1: number; y1: number; axis: 'x' | 'y'; h0: number; h1: number; op: 'add' | 'set'; steps?: number }
   // a green's lean: it tips by gx, gy (ft per ft) about its middle, and eases off to nothing over `edge` at its rim
   | { kind: 'lean'; x: number; y: number; r: number; edge: number; gx: number; gy: number; op?: 'add' }
-  // a level shelf on a green: up `h` inside a box round the green's middle (x0..y1 are from x, y), with a steep bank `bank`
+  // a level shelf on a green: up `h` inside a box round the green's middle (x0..y1 are from x, y), with a curving bank `bank`
   // ft wide inside the box's edge; like a lean, it eases off round the green's rim
   | { kind: 'shelf'; x: number; y: number; r: number; edge: number; x0: number; y0: number; x1: number; y1: number; h: number; bank: number; op?: 'add' }
   | { kind: 'swell'; of: Hole } // the lie of the land over a whole hole (contour.ts)
