@@ -22,6 +22,8 @@ import type { SkyUniforms } from './hd/sky';
 
 export const w3 = (x: number, y: number, h: number) => new THREE.Vector3(x, h, -y);
 
+// New Zealand's cliffs and the sand under its shallows
+const CREAM_CLIFF = new THREE.Color('#ead7a6');
 const SURFACE: Record<Surface, string> = {
   green: '#66b25a',
   fairway: '#5aa64c',
@@ -249,9 +251,9 @@ function terrainMesh(h: Hole, hd: boolean) {
   const ny = Math.ceil((y1 - y0) / S) + 1;
   const pos = new Float32Array(nx * ny * 3);
   const bed = new THREE.Color('#58705a');
-  const beds: Record<string, THREE.Color> = { lake: bed, sea: h.theme === 'coastal' ? PACIFIC_BED : new THREE.Color('#2f5560'), lava: new THREE.Color('#1a0d09'), slime: new THREE.Color('#244a16') };
+  const beds: Record<string, THREE.Color> = { lake: bed, sea: h.theme === 'coastal' ? PACIFIC_BED : h.theme === 'lakes' ? CREAM_CLIFF : new THREE.Color('#2f5560'), lava: new THREE.Color('#1a0d09'), slime: new THREE.Color('#244a16') };
   // the cliffs: basalt on the island, sandstone on the California coast, grey scree in the mountains
-  const cliff = h.theme === 'volcanic' ? BASALT : h.theme === 'coastal' ? SANDSTONE : ROCK;
+  const cliff = h.theme === 'volcanic' ? BASALT : h.theme === 'coastal' ? SANDSTONE : h.theme === 'lakes' ? CREAM_CLIFF : ROCK;
   for (let j = 0; j < ny; j++)
     for (let i = 0; i < nx; i++) {
       const k = (j * nx + i) * 3;
@@ -589,7 +591,7 @@ export function buildWorld(h: Hole, number: number, hd?: HdScene): World {
     if (hd && !lava && w.look !== 'slime') {
       const salt = w.look === 'sea';
       (water.material as THREE.Material).dispose();
-      (water as THREE.Mesh).material = wet(salt ? (coastal ? '#1f7f9f' : (kit?.sea ?? '#2b6d84')) : (kit?.lake ?? '#3a6f80'), salt ? 0.25 : 0.08, !coastal && !volcanic);
+      (water as THREE.Mesh).material = wet(salt ? (coastal ? '#1f7f9f' : (kit?.sea ?? '#2b6d84')) : (kit?.lake ?? '#3a6f80'), salt ? 0.25 : 0.08, !coastal && !volcanic && h.theme !== 'lakes');
       water.receiveShadow = false;
       water.renderOrder = 1;
       anim.push((clock) => (water.position.y = levelOf(w, clock) - w.level));
@@ -638,7 +640,8 @@ export function buildWorld(h: Hole, number: number, hd?: HdScene): World {
   };
   // mini golf's curbs are crypt walls
   // on the coast the edge of the hole is a cliff-top rail, drawn only where it stands on dry land
-  const edges = coastal ? curbs(h).flatMap((c) => dryRuns(h, c, floor)) : curbs(h);
+  // (New Zealand's islands stand in open sea: there's no edge to draw)
+  const edges = coastal ? curbs(h).flatMap((c) => dryRuns(h, c, floor)) : h.theme === 'lakes' ? [] : curbs(h);
   for (const w of [...edges.map((c) => (haunted ? { ...c, look: 'crypt' as const } : lands || coastal || kit?.rail ? { ...c, look: 'rail' as const } : c)), ...h.walls]) wallMesh(h, w, root, occluders);
 
   // posts
@@ -1081,7 +1084,7 @@ export function buildWorld(h: Hole, number: number, hd?: HdScene): World {
     naturalise(root, new Set(occluders.map((o) => o.obj)));
     root.traverse((o) => {
       const open = o.userData.openWater as string | undefined;
-      if (open) (o as THREE.Mesh).material = wet(open, 0.2, true);
+      if (open) (o as THREE.Mesh).material = wet(open, 0.2, h.theme !== 'lakes');
     });
     turf = grass(h, terrain.ground!.uniforms, terrain.map);
     if (turf) root.add(turf.mesh);

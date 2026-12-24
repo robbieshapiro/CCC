@@ -1,42 +1,75 @@
-// The Southern Lakes: what its holes share. Central Otago, New Zealand, the week after Christmas: midsummer, late on a
-// long, clear evening, with the light going gold on the mountains. A glacial lake the colour of turquoise, braided
-// rivers in gorges of grey schist, vineyards, Lombardy poplars and red beech. Off the grass is golden tussock: it
-// grabs a landing ball and takes a little off the next swing. The fairways run firm and dry; the bunkers are grey
-// schist sand. And the nor'wester blows down the lake every day, 10 to 12 mph.
-import type { Hole, Piece, Post, V2 } from '../../types';
+// New Zealand's islands (Dec 24, Robbie: "more island-y, cliff-y, with broken up fairways, like the volcanic course";
+// "more colourful, sunny"): the coast from the Bay of Islands down to Auckland, high summer. Every hole is a string of
+// cream-cliffed islands in a turquoise sea: the tee on one, each landing on another, the green on the last. Off the grass
+// is green island pasture: it grabs a landing ball and takes a little off the next swing. The fairways run firm and dry.
+// The sea breeze never blows more than 10 mph. (The files and ids are still called lakes: it began on one, Dec 27.)
+import type { Hole, Piece, Post, Region, V2, Water } from '../../types';
 import { treeLine } from '../woods';
 
 // tussock: a landing ball keeps about a quarter of its pace, a full club gets six tenths out and it can come off the
 // face; firm, dry summer fairways; coarse schist sand in the bunkers
 export const TUSSOCK_TURF: NonNullable<Hole['turf']> = { roughKeep: 0.25, roughDrag: 1.8, roughLie: 0.6, roughScatter: 0.36, fairwayRoll: 0.86, sandLie: 0.62, sandScatter: 0.4 };
 
-// the nor'wester, eased (Dec 23, Robbie: tighter, not windier): a gale day here never blows more than 12 mph, gusts
+// the nor'wester, eased (Dec 23, Robbie: tighter, not windier): a gale day here never blows more than 10 mph, gusts
 // included, so the holes are hard for their shape and not for the weather
-export const LAKES_WIND = 12;
+export const LAKES_WIND = 10;
 
-// red beech: dark, dense crowns (see treeLine in ../woods)
-export const beeches = (pts: V2[], every: number, seed: string, out: 1 | -1, rows = 1): Post[] =>
-  treeLine(pts, every, `lakes:${seed}`, 6, rows, out, 13).map((p) => ({ ...p, look: 'beech' as const }));
+// pohutukawa, New Zealand's Christmas tree, on the islands' rims: soft, so a ball flies on through the leaves [x, y, ft]
+export const pohutukawas = (at: [number, number, number][]): Post[] => at.map(([x, y, h]) => ({ x, y, r: h * 0.24, h, soft: true, look: 'beech' as const }));
 
 // Lombardy poplars: tall and slim, in a row along a lane or a vineyard's edge
 export const poplars = (pts: V2[], every: number, seed: string, out: 1 | -1): Post[] =>
   treeLine(pts, every, `lakes:${seed}`, 2, 1, out, 10).map((p) => ({ ...p, r: 3, h: 40 + (p.h % 14), soft: true, look: 'poplar' as const }));
 
-// schist tors: solid grey stacks of rock
-export const tors = (at: [number, number, number][]): Post[] => at.map(([x, y, h]) => ({ x, y, r: 4, h, look: 'rock' as const }));
+// sea stacks: solid pillars of rock standing in the water
+export const stacks = (at: [number, number, number][]): Post[] => at.map(([x, y, h]) => ({ x, y, r: 6, h, look: 'rock' as const }));
 
-export { profile, cliff } from '../powder/common';
-export { slope, stoneBridge } from '../atlantic/common';
+// A string of islands. Each is a line down its middle, `w` ft from it to the rim, and how high it stands over the sea
+// along it; the sides are cliffs, FACE ft from top to bottom, standing in pale shallows that
+// shelve away to deep water. The land regions go first in a hole (over a base of
+// rock), the pieces first in its terrain, and the sea is all of the grounds.
+export type Isle = { pts: [number, number][]; w: number; h: number | [number, number] };
+const FACE = 9;
+const BED = -9;
+const SHOAL = -1.6;
+const v2 = (pts: [number, number][]) => pts.map(([x, y]) => ({ x, y }));
+export function isles(b: Hole['bounds'], list: Isle[]): { land: Region[]; pieces: Piece[]; sea: Water[] } {
+  return {
+    land: list.map((i) => ({ poly: around(v2(i.pts), i.w - 3), surface: 'rough' as const })),
+    pieces: [
+      { kind: 'ramp', x0: b.x0 - 900, y0: b.y0 - 900, x1: b.x1 + 900, y1: b.y1 + 900, axis: 'y', h0: BED, h1: BED, op: 'set' },
+      ...list.map((i): Piece => ({ kind: 'embankment', pts: v2(i.pts), h: i.pts.map(() => SHOAL), width: i.w + 8, edge: 34, wobble: 9 })),
+      ...list.map((i): Piece => {
+        const pts = v2(i.pts);
+        const [h0, h1] = typeof i.h === 'number' ? [i.h, i.h] : i.h;
+        return { kind: 'embankment', pts, h: pts.map((_, k) => h0 + ((h1 - h0) * k) / (pts.length - 1)), width: i.w, edge: FACE, wobble: 5 };
+      }),
+    ],
+    sea: [{ poly: [{ x: b.x0, y: b.y0 }, { x: b.x1, y: b.y0 }, { x: b.x1, y: b.y1 }, { x: b.x0, y: b.y1 }], level: 0, look: 'sea' }],
+  };
+}
+// the grounds' edge, just inside the bounds
+export const edgeOf = (b: Hole['bounds']): V2[] => [{ x: b.x0 + 4, y: b.y0 + 4 }, { x: b.x1 - 4, y: b.y0 + 4 }, { x: b.x1 - 4, y: b.y1 - 4 }, { x: b.x0 + 4, y: b.y1 - 4 }];
 
-// The lake bed off a shore: the bank falls `bank` ft from the shore line down to `depth` under the water, and stays
-// there out past the grounds. `off` is the way out into the lake, as a unit step ({ x: -1, y: 0 }: the lake is left).
-export const lakebed = (shore: V2[], off: V2, depth = -8, bank = 34) => ({
-  kind: 'embankment' as const,
-  pts: shore.map((p) => ({ x: p.x + off.x * 240, y: p.y + off.y * 240 })),
-  h: shore.map(() => depth),
-  width: 240 - bank,
-  edge: bank,
-});
+// everything within r of a line, its ends rounded
+function around(pts: V2[], r: number): V2[] {
+  const n = pts.length - 1;
+  const way = (a: V2, b: V2) => Math.atan2(b.y - a.y, b.x - a.x);
+  const cap = (c: V2, from: number) => Array.from({ length: 13 }, (_, k) => ({ x: c.x + Math.cos(from - (k / 12) * Math.PI) * r, y: c.y + Math.sin(from - (k / 12) * Math.PI) * r }));
+  const side = (s: number) =>
+    pts.slice(1, n).map((p, k) => {
+      const a = (way(pts[k], p) + way(p, pts[k + 2])) / 2 + (s * Math.PI) / 2;
+      return { x: p.x + Math.cos(a) * r, y: p.y + Math.sin(a) * r };
+    });
+  return [...cap(pts[n], way(pts[n - 1], pts[n]) + Math.PI / 2), ...side(-1).reverse(), ...cap(pts[0], way(pts[0], pts[1]) - Math.PI / 2), ...side(1)];
+}
+
+// A natural land bridge between two islands, mown along the top: a low runner rides it across. half: its half-width
+export const landBridge = (pts: V2[], half: number, h: number[]): Piece[] => [
+  { kind: 'embankment', pts, h, width: half + 2, edge: 7 },
+  // a shallow groove, so a rolling ball stays on
+  { kind: 'channel', pts, width: half, depth: 0.7 },
+];
 
 // A big green in two or three tiers (Dec 23, Robbie: bigger greens, more slope and shelves; then: the shelves looked
 // silly, too sharp). Each tier is under a foot up, over a long curving slope BANK ft wide, about 10% at its steepest,

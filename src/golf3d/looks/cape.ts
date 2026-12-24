@@ -192,7 +192,7 @@ function fishingBoat(h: Hole, d: Decor, anim: Anim) {
 }
 
 // a yacht running before the southeaster, a big white sail, far out
-function yacht(h: Hole, d: Decor, anim: Anim) {
+export function yacht(h: Hole, d: Decor, anim: Anim) {
   const g = new THREE.Group();
   const boat = new THREE.Group();
   boat.add(mesh(new THREE.BoxGeometry(18, 2.4, 5), mat('#f4f4f2')).translateY(1.2));

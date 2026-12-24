@@ -53,8 +53,13 @@ export type Result = {
 // crossed dry ground in bounds, a few feet back toward where it was hit from, on ground that stays dry at high tide and
 // isn't a cliff face. Null if there's nowhere sensible: then it's played again from where it was.
 export function dropPoint(h: Hole, frames: Frame[], from: V2): V2 | null {
-  const p = entryDrop(h, frames, from);
+  let p = entryDrop(h, frames, from);
   const toCup = (q: V2) => Math.hypot(q.x - h.cup.x, q.y - h.cup.y);
+  if (h.drops && frames.length) {
+    const splash = frames[frames.length - 1];
+    const ok = h.drops.filter((d) => toCup(d) > toCup(splash) - 40);
+    for (const d of ok) if (toCup(d) < toCup(p ?? from)) p = { ...d };
+  }
   return h.drop && (!p || toCup(h.drop) < toCup(p)) ? { ...h.drop } : p;
 }
 
