@@ -370,7 +370,7 @@ Last updated Dec 24, 2026 (Christmas at the North Pole. Before that, New Zealand
 
 ## Setup status
 
-- [ ] #482's `submit_bar()`, `bar_board()`, `northpole_places()`, `person_bonus()`, `trophy_progress()` and the `santahat` shop row applied live, right after the merge
+- [x] #482's `submit_bar()`, `bar_board()`, `northpole_places()`, `person_bonus()`, `trophy_progress()` and the `santahat` shop row applied live (Dec 24, checked: every function matches the tested one)
 - [x] #468's `card_bonus()` and new `cards_allowed()` applied live (Dec 18, checked: 10 today, +5 on Dec 25, 0 Saturday)
 - [x] #455's `submit_bar()` (drive cap 2,000) applied live (Dec 3, checked)
 - [x] #452's Northern Reach rows in `shop_items` applied live (Dec 2, checked: 10 rows, top $15,000)
