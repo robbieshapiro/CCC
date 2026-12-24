@@ -15,7 +15,7 @@ const RUN: V2[] = [{ x: 96, y: 628 }, { x: 70, y: 664 }, { x: 42, y: 698 }, { x:
 const LEAD: V2[] = [{ x: -160, y: 560 }, { x: -60, y: 570 }, { x: 40, y: 560 }, { x: 160, y: 574 }];
 const LEAD2 = LEAD.map((p) => ({ x: p.x, y: p.y + 32 }));
 const traps = [greenside(GREEN, -8, 690, 11, 6, 1, 3.4, 0), greenside(GREEN, 22, 744, 7, 7, 2, 3.4, 0)];
-const pools = [pool(-50, 722, 19, 3), pool(-54, 300, 28, 5), pool(54, 400, 28, 5)];
+const pools = [pool(-46, 722, 19, 7.2), pool(-54, 300, 28, 11.2), pool(54, 400, 28, 9.4)];
 const gifts = presents([[-46, 758, 9], [-36, 762, 6], [48, 748, 8]]);
 
 export const thepole: Hole = {

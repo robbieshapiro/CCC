@@ -12,7 +12,7 @@ import { POLE_PLAY, canes, firs, pool, presents } from './common';
 
 const GREEN = { x: 2, y: 212, rx: 14, ry: 13 };
 const RINK = { x: 0, y: 116, rx: 74, ry: 56 };
-const traps = [greenside(GREEN, -16, 194, 7, 6, 1, 3.4, 0), greenside(GREEN, 2, 236, 15, 5, 2, 3.4, 0)];
+const traps = [greenside(GREEN, -3, 190, 8, 5, 1, 3.4, 0), greenside(GREEN, 2, 236, 15, 5, 2, 3.4, 0)];
 const pools = [pool(-32, 212, 14, 2.6), pool(38, 212, 18, 2.6), pool(31, 183, 9, 2.6)];
 const gifts = presents([[-34, 242, 7], [-26, 247, 5], [38, 242, 8]]);
 
