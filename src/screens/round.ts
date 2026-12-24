@@ -48,7 +48,7 @@ import { isHole } from '../designer/desk';
 import type { Hole } from '../golf3d/types';
 import { barSummary } from './bar';
 import { poleSummary } from './northpole';
-import { NORTH_POLE, poleOpen } from '../golf3d/northpole';
+import { NORTH_POLE, POLE_FROM, poleOpen } from '../golf3d/northpole';
 import { board } from '../standings';
 import { clubPurse, money, openPurse, openPurseOf, placeLabel, purseOf } from '../purse';
 import { canShare, dailySummary, share, shotSummary } from './daily';
@@ -1449,7 +1449,7 @@ export function barRound(snap: Snapshot, kind: BarGame) {
   // Christmas at the North Pole (Dec 24 and 25, 2026) is played from home, not the bar; the Committee can look any time
   const pole = kind === 'northpole';
   const out = pole ? '#/' : '#/bar';
-  if (pole && !snap.admin && !poleOpen(snap.today)) return navigate('#/');
+  if (pole && !snap.admin && !poleOpen(todayInGameTz())) return navigate('#/');
   const back = () => {
     closeRound();
     navigate(out);
@@ -1527,8 +1527,9 @@ export function barRound(snap: Snapshot, kind: BarGame) {
       if (pole) {
         // a dropped connection gets one more try; a real refusal is said plainly on the card
         const send = () => api.submitBar(requireSession(), kind, score).then(() => '', (e: Error) => e.message || 'No connection.');
-        const failed = (await send()) && (await new Promise((ok) => window.setTimeout(ok, 1500)).then(send));
-        if (game === g) window.setTimeout(() => void poleSummary(snap, score, scores, failed, again, back), 600);
+        const practice = todayInGameTz() < POLE_FROM; // the Committee, before it opens: nothing is sent
+        const failed = !practice && (await send()) && (await new Promise((ok) => window.setTimeout(ok, 1500)).then(send));
+        if (game === g) window.setTimeout(() => void poleSummary(snap, score, scores, failed || '', practice, again, back), 600);
         return;
       }
       if (!fun) await api.submitBar(requireSession(), kind, score).catch(() => {});

@@ -159,7 +159,7 @@ export function home(snap: Snapshot) {
   render(`
     ${header(snap.groupName, 'play')}
     <main>
-      ${poleCard(snap.today)}
+      ${poleCard(snap.today, snap.admin)}
       ${dailyShotCard(snap.today)}
       ${homeScreenTip()}
       ${playoffCard()}
