@@ -10,10 +10,10 @@ import { profile } from '../powder/common';
 import { boxWalls } from '../midway/common';
 import { POLE_PLAY, canes, firs, pool, presents } from './common';
 
-const GREEN = { x: 2, y: 212, rx: 16, ry: 14 };
+const GREEN = { x: 2, y: 212, rx: 14, ry: 13 };
 const RINK = { x: 0, y: 116, rx: 74, ry: 56 };
-const traps = [greenside(GREEN, -16, 194, 7, 6, 1, 3.4, 0), greenside(GREEN, 2, 236, 15, 5, 2, 3.4, 0)];
-const pools = [pool(-36, 212, 14, 2.6), pool(41, 210, 18, 2.6), pool(31, 183, 9, 2.6)];
+const traps = [greenside(GREEN, -3, 190, 8, 5, 1, 3.4, 0), greenside(GREEN, 2, 236, 15, 5, 2, 3.4, 0)];
+const pools = [pool(-32, 212, 14, 2.6), pool(38, 212, 18, 2.6), pool(31, 183, 9, 2.6)];
 const gifts = presents([[-34, 242, 7], [-26, 247, 5], [38, 242, 8]]);
 
 export const workshop: Hole = {
@@ -25,7 +25,7 @@ export const workshop: Hole = {
   blurb: "A long one over the skating rink to a green in the workshop's yard. Water left and right, ice in front.",
   teeTip: 'Miss short. The ice slides, and both sides are open water.',
   tee: { x: 0, y: -40 },
-  cup: { x: 7, y: 212 },
+  cup: { x: 7, y: 210 },
   aim: 0,
   bounds: { x0: -140, y0: -90, x1: 140, y1: 320 },
   border: [{ x: -136, y: -86 }, { x: 136, y: -86 }, { x: 136, y: 316 }, { x: -136, y: 316 }],
@@ -45,7 +45,7 @@ export const workshop: Hole = {
     { kind: 'hill', x: -130, y: 210, r: 70, h: 11 },
     { kind: 'hill', x: 134, y: 170, r: 70, h: 12 },
     ...pools.map((p) => p.piece),
-    ...greenComplex(GREEN, 4, { lift: 0.8, edge: 8, tilt: [-0.5, 1.2], rolls: [[-8, 3, 7, 0.4]] }),
+    ...greenComplex(GREEN, 4, { lift: 0.8, edge: 8, tilt: [-0.6, 1.5], rolls: [[-8, 3, 7, 0.4]] }),
     ...traps.flatMap((t) => t.pieces),
   ],
   walls: [...gifts.walls, ...boxWalls(0, 274, 74, 34, 20)],

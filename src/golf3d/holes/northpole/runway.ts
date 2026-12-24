@@ -48,7 +48,7 @@ export const runway: Hole = {
     { kind: 'hill', x: 118, y: 180, r: 72, h: 13 },
     { kind: 'channel', pts: RIVER, width: 22, depth: 0.7 },
     ...pools.map((p) => p.piece),
-    ...greenComplex(GREEN, 5, { lift: 1, edge: 9, tilt: [-0.5, 1.3], rolls: [[-8, 5, 8, 0.4], [9, 7, 8, 0.3]] }),
+    ...greenComplex(GREEN, 5, { lift: 1, edge: 9, tilt: [-0.6, 1.6], rolls: [[-8, 5, 8, 0.4], [9, 7, 8, 0.3]] }),
     ...traps.flatMap((t) => t.pieces),
   ],
   walls: gifts.walls,
