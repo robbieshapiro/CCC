@@ -139,7 +139,7 @@ export const skippers: Hole = {
     // rollers
     { kind: 'hill', x: 14, y: 300, r: 24, h: 1.2 },
     { kind: 'hill', x: -20, y: 480, r: 22, h: 1 },
-    ...shelfGreen(GREEN, SHELF + 0.3, [0.6, -0.8], 1.1, [[-42, -2, 42, 42, 1.3]]),
+    ...shelfGreen(GREEN, SHELF + 0.3, [0.6, -0.8], 1.1, [[-42, -2, 42, 42, 0.9]]),
     ...pot.pieces,
     ...traps.flatMap((t) => t.pieces),
     // off the lip: a long way down to the river

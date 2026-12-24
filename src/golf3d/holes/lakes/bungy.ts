@@ -124,7 +124,7 @@ export const bungy: Hole = {
     // the far side leans toward the lake
     { kind: 'hill', x: -300, y: 560, r: 170, h: 18 },
     { kind: 'hill', x: -20, y: 400, r: 26, h: 1.2 },
-    ...shelfGreen(GREEN, 17.9, [0.6, -0.8], 1.1, [[-42, -3, 42, 42, 0.9], [-42, 2, -2, 42, 0.9]]),
+    ...shelfGreen(GREEN, 17.9, [0.6, -0.8], 1.1, [[-42, -3, 42, 42, 0.65], [-42, 2, -2, 42, 0.55]]),
     ...traps.flatMap((t) => t.pieces),
     ...lay.pieces,
     { kind: 'channel', pts: SIDE, width: 24, depth: 34, taper: 40 },

@@ -151,7 +151,7 @@ export const shotover: Hole = {
     // rollers in the landing
     { kind: 'hill', x: 18, y: 380, r: 28, h: 1.2 },
     { kind: 'hill', x: 0, y: 470, r: 24, h: 1 },
-    ...shelfGreen(GREEN, FLOOR + 3.7, [0.6, -0.8], 1, [[-40, -3, 40, 40, 0.9], [3, 2, 40, 40, 0.9]]),
+    ...shelfGreen(GREEN, FLOOR + 3.7, [0.6, -0.8], 1, [[-40, -3, 40, 40, 0.65], [3, 2, 40, 40, 0.55]]),
     ...mid.pieces,
     ...traps.flatMap((t) => t.pieces),
   ],

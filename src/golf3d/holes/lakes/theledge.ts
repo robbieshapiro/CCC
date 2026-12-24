@@ -98,7 +98,7 @@ export const theledge: Hole = {
     // the left bank, falling to the green: the goat track runs down it
     { kind: 'hill', x: -110, y: 200, r: 70, h: 12 },
     { kind: 'hill', x: -78, y: 206, r: 44, h: 6 },
-    ...shelfGreen(GREEN, FLOOR + 0.6, [0.4, -0.9], 1.1, [[-42, -40, 1, 40, 0.8], [-42, -2, 1, 40, 0.8]]),
+    ...shelfGreen(GREEN, FLOOR + 0.6, [0.4, -0.9], 1.1, [[-42, -40, 1, 40, 0.6], [-42, -2, 1, 40, 0.55]]),
     ...traps.flatMap((t) => t.pieces),
   ],
   walls: [],

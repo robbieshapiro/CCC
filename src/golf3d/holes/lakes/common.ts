@@ -38,18 +38,19 @@ export const lakebed = (shore: V2[], off: V2, depth = -8, bank = 34) => ({
   edge: bank,
 });
 
-// A big green in level shelves, joined by steep banks (Dec 23, Robbie: bigger greens, more slope and shelves). Hit the
-// pin's shelf and it's a real birdie putt; miss it and the next one goes up or down a bank. Each shelf is a box from
-// the green's middle ([x0, y0, x1, y1, ft up]) and its bank is BANK ft wide inside its edge; run it past the green on
-// the sides that have no bank. `lean` is the way the whole green tips, `deg` how much: gentle, the banks do the work.
-export const BANK = 5;
+// A big green in two or three tiers (Dec 23, Robbie: bigger greens, more slope and shelves; then: the shelves looked
+// silly, too sharp). Each tier is under a foot up, over a long curving slope BANK ft wide, about 10% at its steepest,
+// like a real tiered green. Hit the pin's tier and it's a real birdie putt; miss it and the next one goes up or down
+// the slope. Each tier is a box from the green's middle ([x0, y0, x1, y1, ft up]), its slope centred just inside the
+// box's edge; run it past the green on the sides that have none. `lean` is the way the whole green tips, `deg` how much.
+export const BANK = 14;
 export function shelfGreen(g: { x: number; y: number; rx: number; ry: number }, base: number, lean: [number, number], deg: number, shelves: [number, number, number, number, number][]): Piece[] {
   const r = Math.max(g.rx, g.ry) + 12;
   const k = Math.tan((deg * Math.PI) / 180) / (Math.hypot(lean[0], lean[1]) || 1);
   return [
     { kind: 'disc', x: g.x, y: g.y, r, h: base, edge: 14, op: 'set' },
     { kind: 'lean', x: g.x, y: g.y, r, edge: 10, gx: lean[0] * k, gy: lean[1] * k },
-    ...shelves.map(([x0, y0, x1, y1, h]) => ({ kind: 'shelf' as const, x: g.x, y: g.y, r, edge: 10, x0, y0, x1, y1, h, bank: BANK })),
+    ...shelves.map(([x0, y0, x1, y1, h]) => ({ kind: 'shelf' as const, x: g.x, y: g.y, r, edge: 10, x0: x0 - 4.5, y0: y0 - 4.5, x1: x1 + 4.5, y1: y1 + 4.5, h, bank: BANK })),
   ];
 }
 // the pins, from the green's middle

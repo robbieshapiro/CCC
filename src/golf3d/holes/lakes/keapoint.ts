@@ -106,7 +106,7 @@ export const keapoint: Hole = {
     // the inlet, cut in from the lake on the left and running out to nothing at the shore on the right
     { kind: 'channel', pts: INLET, width: 46, depth: 16, taper: 40 },
     { kind: 'channel', pts: COVE, width: 20, depth: 16 },
-    ...shelfGreen(GREEN, LAND + 0.65, [0.3, -0.9], 1.2, [[2, -36, 40, 36, 1.1]]),
+    ...shelfGreen(GREEN, LAND + 0.65, [0.3, -0.9], 1.2, [[2, -36, 40, 36, 0.8]]),
     ...traps.flatMap((t) => t.pieces),
     // the lake bed round the point
     { kind: 'box', x0: -700, y0: 168, x1: -20, y1: 900, h: -8, edge: 22, op: 'set' },

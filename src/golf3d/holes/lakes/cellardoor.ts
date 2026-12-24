@@ -117,7 +117,7 @@ export const cellardoor: Hole = {
     // rollers in the landing
     { kind: 'hill', x: 16, y: 360, r: 26, h: 1.2 },
     { kind: 'hill', x: -14, y: 440, r: 22, h: 1 },
-    ...shelfGreen(GREEN, BENCH + 0.9, [-0.5, -0.8], 1.1, [[-40, -40, -1, 40, 1.2]]),
+    ...shelfGreen(GREEN, BENCH + 0.9, [-0.5, -0.8], 1.1, [[-40, -40, -1, 40, 0.85]]),
     ...corner.pieces,
     { kind: 'channel', pts: DAM, width: 23, depth: 11 },
     { kind: 'channel', pts: FARDAM, width: 27, depth: 12 },

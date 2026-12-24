@@ -116,7 +116,7 @@ export const steamer: Hole = {
     { kind: 'hill', x: 250, y: 420, r: 180, h: 22 },
     // a roller in the landing
     { kind: 'hill', x: -12, y: 310, r: 24, h: 1.2 },
-    ...shelfGreen(GREEN, BASE + 0.3, [-0.7, -0.6], 1.1, [[-40, -2, 40, 40, 1.3]]),
+    ...shelfGreen(GREEN, BASE + 0.3, [-0.7, -0.6], 1.1, [[-40, -2, 40, 40, 0.9]]),
     { kind: 'channel', pts: LAGOON, width: 34, depth: 13 },
     { kind: 'channel', pts: OUTLET, width: 15, depth: 9 },
     ...traps.flatMap((t) => t.pieces),
