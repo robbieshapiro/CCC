@@ -7,7 +7,7 @@ import { MIDWAY, MIDWAY_PAR } from '../src/golf3d/midway';
 import { NORTH_POLE, NORTH_POLE_PAR } from '../src/golf3d/northpole';
 import { periodClosesAt, periodOf } from '../src/day';
 import { FLIGHT_FROM, isFlier } from '../src/golf3d/flight';
-import { conditionsFor, gusted, withPin } from '../src/golf3d/conditions';
+import { conditionsFor, WIND_MAX, withPin } from '../src/golf3d/conditions';
 import { CUP_R, cupR, curbs, DROP_SPEED, dropPoint, lieScatter, simulate, planFlight, slopeLie } from '../src/golf3d/physics';
 import { strikeWord, accuracyError, drive, goldHalf, NUKE, OVERSWING, powerSpeed, returnSpeed, type MeterStyle } from '../src/golf3d/swing';
 import { bake, gradAt, heightAt, inPoly, isWater, rect, surfaceAt } from '../src/golf3d/terrain';
@@ -350,7 +350,7 @@ function novice(base: Hole, seed: string, tally?: { putts: number }) {
     const sw = swing(b.shot.club, b.shot.power, gauss, h.tour ? 'vertical' : 'classic', true, h.meterPace ?? 1);
     // a pure driver goes to its marker, or is nuked out of the red, as the game plays it
     const pured = h.flight === 'real' && b.shot.club === 'driver' ? drive(sw.power, sw.error) : null;
-    // storm courses gust from shot to shot, and thick rough scatters a shot (only drawn where they apply, so other
+    // thick rough scatters a shot (only drawn where it applies, so other
     // courses' runs are unchanged)
     const shot = {
       ...b.shot,
@@ -358,7 +358,7 @@ function novice(base: Hole, seed: string, tally?: { putts: number }) {
       ...sw,
       ...(pured ? { power: pured.power, ...(pured.nuked ? { boost: (b.shot.boost ?? 1) * NUKE } : {}) } : {}),
       error: sw.error + (h.turf ? lieScatter(h, pos, b.shot.club, rng.next()) : 0),
-      wind: today.gust ? gusted(today, rng.next()).accel : today.accel,
+      wind: today.accel,
       // real flight: now and then the rough gives a flier
       ...(h.flight === 'real' ? { flier: isFlier(surfaceAt(h, pos), b.shot.club, sw.power, rng.next()) } : {}),
     };
@@ -826,14 +826,14 @@ if (mode === 'daily' && !process.env.NO_SIM) {
         }
     return best!.shot;
   };
-  const play = (h: Hole, from: V2, wind: { accel: V2; gust?: number }, seed: string) => {
+  const play = (h: Hole, from: V2, wind: { accel: V2 }, seed: string) => {
     const aim = aimAt(h, from, wind.accel);
     const rng = makeRng(seed);
     const gauss = () => SKILL_NOW.v * Math.sqrt(-2 * Math.log(rng.next() || 1e-9)) * Math.cos(2 * Math.PI * rng.next());
     const out: { ft: number | null; holed: boolean }[] = [];
     for (let k = 0; k < SHOTS; k++) {
       const sw = swing(aim.club, aim.power, gauss, h.tour ? 'vertical' : 'classic', true, h.meterPace ?? 1);
-      const shot = { ...aim, ...sw, angle: aim.angle + (gauss() * 3.5 * Math.PI) / 180, clock: rng.next() * 30, wind: wind.gust ? gusted(wind as Parameters<typeof gusted>[0], rng.next()).accel : wind.accel };
+      const shot = { ...aim, ...sw, angle: aim.angle + (gauss() * 3.5 * Math.PI) / 180, clock: rng.next() * 30, wind: wind.accel };
       const r = simulate(h, from, shot, false);
       out.push({ ft: r.holed ? 0 : r.penalty ? null : Math.hypot(r.end.x - h.cup.x, r.end.y - h.cup.y) * SCALE_FT, holed: r.holed });
     }

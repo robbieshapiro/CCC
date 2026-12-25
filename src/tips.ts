@@ -5,7 +5,7 @@ export const TIPS = [
   'On the mountain, the après deck is open all day. Somewhere off a blue run, if you look.',
   'A Clubhouse Lager sends it 25% further, but the wind moves it twice as much. Choose your hole.',
   'Stuck in the rough? A Transfusion plays rough and sand like fairway.',
-  'Sparkling Water cuts the wind to a quarter. Worth it on a gusty day.',
+  'Sparkling Water cuts the wind to a quarter. The wind is never more than 5 mph.',
   'An Arnold Palmer halves the needle’s speed. Slow hands, steady card.',
   'Design a course at the Design Desk. Once it’s on, you earn $50 every time a challenger fails to beat you.',
   'Everyone plays the same pin and the same wind today. No excuses at the bar.',

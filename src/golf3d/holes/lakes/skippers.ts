@@ -8,7 +8,7 @@
 import { band, blob, rect } from '../../terrain';
 import type { Hole, V2 } from '../../types';
 import { greenside } from '../woods';
-import { LAKES_WIND, TUSSOCK_TURF, edgeOf, isles, landBridge, pinsOn, pohutukawas, shelfGreen, stacks } from './common';
+import { TUSSOCK_TURF, edgeOf, isles, landBridge, pinsOn, pohutukawas, shelfGreen, stacks } from './common';
 
 const TOP = 40;
 const GREEN = { x: -82, y: 728, rx: 24, ry: 20 };
@@ -43,7 +43,6 @@ export const skippers: Hole = {
   windByHeight: true,
   gusts: true,
   weather: 'gale',
-  windCap: LAKES_WIND,
   chipDrop: 0.7,
   greenFirm: 0.44,
   yards: 475,

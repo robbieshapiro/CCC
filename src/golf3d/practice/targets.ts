@@ -1,7 +1,7 @@
 // The Target Range (src/targets.ts): a target-golf arena at night (the look is src/golf3d/looks/arena.ts). You hit
 // from the top deck of the bays, about 30 ft up, over a floodlit field with six targets at 50 to 210 yd and the back
 // net at 235. Each target is a green funnel with its rings drawn round it, and the back net is drawn across the end, by
-// the engine (Drill.rings, Drill.net); the nets catch the ball (netShot). The wind is never more than 9 mph. The same
+// the engine (Drill.rings, Drill.net); the nets catch the ball (netShot). The same
 // field every day, so the boards compare.
 import { NET, TARGETS } from '../../targets';
 import { DECK } from '../looks/arena';
@@ -17,7 +17,6 @@ export const targetRange: Hole = {
   id: 'targets',
   name: 'The Target Range',
   par: 0,
-  windCap: 9,
   theme: 'arena',
   tour: true,
   flag: String(far.yards),

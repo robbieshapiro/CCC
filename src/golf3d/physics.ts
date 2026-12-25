@@ -277,14 +277,15 @@ function realOf(h: Hole, from: V2, shot: Shot) {
   );
 }
 
-// The plan's flight in still air, for the aim guide: every few steps from the ball until it meets the ground
-export function planFlight(h: Hole, from: V2, shot: Shot): V2h[] {
+// The plan's flight for the aim guide, in still air unless it's given the wind: every few steps from the ball until it meets the ground
+export function planFlight(h: Hole, from: V2, shot: Shot, blow?: V2): V2h[] {
+  const wind = windSpeed(blow);
   const l = realOf(h, from, shot);
   const z0 = heightAt(h, from.x, from.y);
   const b: Air = { x: from.x, y: from.y, z: z0, vx: l.vx, vy: l.vy, vz: l.vz };
   const out: V2h[] = [];
   for (let i = 1; i < 2400; i++) {
-    airStep(b, 0, l.spin, l.dir, l.side, undefined);
+    airStep(b, wind ? b.z - heightAt(h, b.x, b.y) : 0, l.spin, l.dir, l.side, wind);
     if (i % 6) continue;
     out.push({ x: b.x, y: b.y, z: b.z });
     if (i > 6 && b.z < heightAt(h, b.x, b.y)) break;

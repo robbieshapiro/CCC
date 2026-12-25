@@ -3,7 +3,7 @@
 //   tee:     yards the tee moves back (+) or forward (-), along the line the hole is aimed down
 //   fairway: feet every fairway on the hole grows (+) or shrinks (-) at its edges
 //   pins:    which of the hole's pin spots stay in the daily rotation (indices into hole.pins)
-//   wind:    the most the wind can blow on it, in mph (gusts included)
+//   wind:    the most the wind can blow on it, in mph (never over 5 anywhere: WIND_MAX)
 //   time:    hold the hole at day or night, where its look has a night version
 // The holes as built are untouched: no dial, no change. The dials don't move greens, so the greens sweep still holds.
 import { SCALE } from './clubs';
@@ -15,7 +15,7 @@ export type Tweaks = Record<string, Record<string, Tweak>>; // course id -> hole
 
 export const TEE_MAX = 30; // yards either way
 export const FAIRWAY_STEPS: [number, string][] = [[-4, 'Narrower'], [0, 'As built'], [6, 'Wider'], [12, 'Much wider']];
-export const WIND_STEPS: [number | null, string][] = [[null, 'As built'], [15, 'Up to 15'], [10, 'Up to 10'], [5, 'Up to 5'], [0, 'Calm']];
+export const WIND_STEPS: [number | null, string][] = [[null, 'As built'], [3, 'Up to 3'], [0, 'Calm']];
 
 const ft = (yd: number) => (yd * 3) / SCALE;
 

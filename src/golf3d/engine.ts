@@ -9,7 +9,7 @@ import { todayInGameTz } from '../day';
 import { choose, type AskOpts } from '../dialog';
 import { CartGirl, type Visitor } from './cartgirl';
 import { ReginaldTray } from './reginaldtray';
-import { conditionsFor, gusted, tempestOn, WIND_PER_MPH, withPin, type Conditions } from './conditions';
+import { conditionsFor, tempestOn, WIND_PER_MPH, withPin, type Conditions } from './conditions';
 import { SNOW_LOOK } from './snowfall';
 import { bagFor, carryOf, CLUB_SWING, CLUBS, drinksOn, ironIn, isIron, SCALE, type ClubId, type Drink } from './clubs';
 import { MAGNET_FT } from '../powerups';
@@ -339,7 +339,7 @@ export class Course3D {
   // the swing in progress: the power bar fills, then the needle comes back for the accuracy tap
   private meter = { phase: 'power' as 'power' | 'accuracy', p: 0, d: 0, x: 0, speed: 0, half: 0 };
   private wind: Conditions | null = null; // the wind for this shot
-  private dayWind: Conditions | null = null; // the day's wind on this hole (a gusting day swings either side of it)
+  private dayWind: Conditions | null = null; // the day's wind on this hole
   private type: ShotType = 'stock'; // stock, punch or flop (real flight only)
   private spin = 0; // -1 topspin .. 1 backspin, from where you strike the ball
   private shape = 0; // -1 draw .. 1 fade
@@ -1500,8 +1500,23 @@ export class Course3D {
     sfx('tick');
   }
 
-  // What the planned shot will do when it lands: your lie, the ground it's going to, and how the ball takes it. No wind
-  // and no slopes in it: those are yours to judge.
+  // How far the wind will move the planned shot, in shown feet: + is right, + is longer. The marker is the shot in still
+  // air, so this is what to allow for.
+  private windMoves(plan: Shot, still: V2): { side: number; along: number } {
+    const path = planFlight(this.hole, this.pos, plan, this.shotWind());
+    const at = path[path.length - 1] ?? still;
+    const x = (at.x - still.x) * SCALE;
+    const y = (at.y - still.y) * SCALE;
+    return { side: x * Math.cos(plan.angle) - y * Math.sin(plan.angle), along: x * Math.sin(plan.angle) + y * Math.cos(plan.angle) };
+  }
+  // the wind on your ball: the day's, by what the drink in your hand does to it
+  private shotWind(): V2 | undefined {
+    const k = this.fx()?.wind ?? 1;
+    return this.wind ? { x: this.wind.accel.x * k, y: this.wind.accel.y * k } : undefined;
+  }
+
+  // What the planned shot will do: how far the wind moves it, your lie, the ground it's going to, and how the ball takes
+  // it. No slopes in it: those are yours to judge.
   private landKey = '';
   private readLanding(plan: Shot, at: V2) {
     const el = this.overlay.querySelector('[data-land]') as HTMLElement | null;
@@ -1513,7 +1528,14 @@ export class Course3D {
     const lean = slopeLie(this.hole, this.pos, this.aim, this.club);
     const side = !lean || Math.abs(lean.across) < 0.04 ? '' : lean.across > 0 ? 'left' : 'right';
     const tilt = !lean || Math.abs(lean.along) < 0.05 ? '' : lean.along > 0 ? 'Uphill: <b>shorter</b>' : 'Downhill: <b>longer</b>';
-    const key = [this.club, this.type, plan.power.toFixed(2), this.spin.toFixed(1), plan.boost, plan.cleanLie, lie, surf, wet, side, tilt, this.hole.id].join();
+    let breeze = '';
+    if (this.wind?.mph) {
+      const w = this.windMoves(plan, at);
+      const far = Math.round(Math.abs(w.along) / 3);
+      const bits = [Math.abs(w.side) < 2 ? '' : `${Math.round(Math.abs(w.side))} ft ${w.side > 0 ? 'right' : 'left'}`, far < 1 ? '' : `${far} yd ${w.along > 0 ? 'long' : 'short'}`].filter(Boolean);
+      breeze = `<span class="wind">Wind: <b>${bits.join(', ') || 'no effect'}</b></span>`;
+    }
+    const key = [this.club, this.type, plan.power.toFixed(2), this.spin.toFixed(1), plan.boost, plan.cleanLie, breeze, lie, surf, wet, side, tilt, this.hole.id].join();
     if (key === this.landKey) return;
     this.landKey = key;
     const box = (r: number) => [{ x: -r, y: -r }, { x: r, y: -r }, { x: r, y: r }, { x: -r, y: r }];
@@ -1525,7 +1547,7 @@ export class Course3D {
     const ground = wet ? 'Water' : surf === 'green' ? `${firm < 0.2 ? 'Soft' : firm < 0.38 ? 'Medium' : 'Firm'} green` : GROUND[surf];
     const lies = lie === 'rough' && !plan.cleanLie ? '<span>Rough: <b>less spin</b></span>' : lie === 'sand' && !plan.cleanLie ? '<span>Sand: <b>less spin</b></span>' : '';
     const lay = side ? `<span>Sidehill: <b>curves ${side}</b></span>` : tilt ? `<span>${tilt}</span>` : '';
-    el.innerHTML = `${lay}${lies}<span>${ground}</span><span><b>${act}</b></span>`;
+    el.innerHTML = `${breeze}${lay}${lies}<span>${ground}</span><span><b>${act}</b></span>`;
   }
 
   // a pitch mark where a ball came down on the green
@@ -1919,12 +1941,6 @@ export class Course3D {
     this.power = 0;
     this.onAimStart?.(this.strokes);
     this.onRest?.();
-    // a gusting day: the wind picks up or drops off between shots, and the flag shows it
-    if (this.dayWind?.gust) {
-      this.wind = gusted(this.dayWind, Math.random());
-      const speed = this.overlay.querySelector('[data-wind-speed]');
-      if (speed) speed.textContent = `${this.wind.mph} mph`;
-    }
     // after the tee shot, every shot starts lined up on the pin, unless a building stands in the way (a dogleg round a
     // city block): then down the hole, at the furthest point of its flyover line you can see from here
     if (this.strokes > 0) this.aim = this.openLine();
@@ -2258,7 +2274,7 @@ export class Course3D {
     const flier = full && this.real && !fx?.clean && !this.scripted && isFlier(surfaceAt(this.hole, this.pos), club, power, Math.random());
     if (flier && !this.bombSwing) this.callout('Flyer', 'It jumped out of the rough', 1400);
     const type = full ? this.type : 'stock';
-    const shot: Shot = { type, flier, angle: this.aim, power, club, error, clock: this.clock, boost: full ? this.boost() * (this.bombSwing ? BOMB : 1) : 1, spin: full ? this.spin : 0, shape: full ? this.shape : 0, wind: this.wind && fx && fx.wind !== 1 ? { x: this.wind.accel.x * fx.wind, y: this.wind.accel.y * fx.wind } : this.wind?.accel, cleanLie: !!fx?.clean };
+    const shot: Shot = { type, flier, angle: this.aim, power, club, error, clock: this.clock, boost: full ? this.boost() * (this.bombSwing ? BOMB : 1) : 1, spin: full ? this.spin : 0, shape: full ? this.shape : 0, wind: full ? this.shotWind() : undefined, cleanLie: !!fx?.clean };
     let r = this.scripted ?? simulate(this.hole, this.pos, shot);
     if (this.drill?.catch && !this.scripted) r = this.drill.catch(r);
     this.scripted = null;
@@ -3401,6 +3417,9 @@ export class Course3D {
     const show = this.mode === 'aim' || this.mode === 'meter';
     const read = this.overlay.querySelector('[data-read]') as HTMLElement | null;
     if (read) read.hidden = !(this.read && this.mode === 'aim' && this.club === 'putter');
+    // no wind on a putt, so it isn't shown
+    const blow = this.overlay.querySelector('[data-wind]') as HTMLElement | null;
+    if (blow) blow.hidden = !!this.hole.putterOnly || (this.mode === 'aim' && this.club === 'putter');
     this.ring.visible = false;
     this.nukeRing.visible = false;
     const land = this.overlay.querySelector('[data-land]') as HTMLElement | null;

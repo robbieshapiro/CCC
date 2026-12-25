@@ -10,7 +10,7 @@
 import { band, blob, rect } from '../../terrain';
 import type { Hole, V2 } from '../../types';
 import { greenside } from '../woods';
-import { LAKES_WIND, TUSSOCK_TURF, isles, pinsOn, pohutukawas, poplars, shelfGreen, stacks } from './common';
+import { TUSSOCK_TURF, isles, pinsOn, pohutukawas, poplars, shelfGreen, stacks } from './common';
 
 const TOP = 32;
 const FLOOR = 12;
@@ -51,7 +51,6 @@ export const cellardoor: Hole = {
   windByHeight: true,
   gusts: true,
   weather: 'gale',
-  windCap: LAKES_WIND,
   chipDrop: 0.7,
   greenFirm: 0.46,
   yards: 420,
