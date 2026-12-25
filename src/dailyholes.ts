@@ -31,9 +31,9 @@ const dayNumber = (day: string) => Math.round((Date.parse(`${day}T12:00:00Z`) - 
 // a sloped green here is a rise beside it, which caught shots like a backstop and made the holes easier.
 // Tuned with scripts/check-holes.ts (npm run check-holes -- daily).
 const STEPS = [
-  { yards: [100, 108], green: 'large', bunkers: 1, carry: false, pin: 'middle', tilt: 0, wind: 1 },
-  { yards: [112, 120], green: 'medium', bunkers: 2, carry: false, pin: 'edge', tilt: 0, wind: 1.3 },
-  { yards: [124, 132], green: 'small', bunkers: 2, carry: true, pin: 'tucked', tilt: 0, wind: 1.6 },
+  { yards: [100, 108], green: 'large', bunkers: 1, carry: false, pin: 'middle', tilt: 0 },
+  { yards: [112, 120], green: 'medium', bunkers: 2, carry: false, pin: 'edge', tilt: 0 },
+  { yards: [124, 132], green: 'small', bunkers: 2, carry: true, pin: 'tucked', tilt: 0 },
 ] as const;
 
 // From Sunday Nov 22 (Robbie: holes 2 and 3 a bit longer, a wood in play, still fun to get close): hole 2 is a full
@@ -42,18 +42,18 @@ const STEPS = [
 export const STEPS_FROM = '2026-11-22';
 const LONG_STEPS = [
   STEPS[0],
-  { yards: [135, 148], green: 'large', bunkers: 1, carry: false, pin: 'edge', tilt: 0, wind: 1.2 },
-  { yards: [165, 185], green: 'large', bunkers: 2, carry: false, pin: 'edge', tilt: 0, wind: 1.3 },
+  { yards: [135, 148], green: 'large', bunkers: 1, carry: false, pin: 'edge', tilt: 0 },
+  { yards: [165, 185], green: 'large', bunkers: 2, carry: false, pin: 'edge', tilt: 0 },
 ] as const;
 // From Monday Nov 23 (Robbie: Nov 22 played far too hard, everyone's medians 45 to 50 ft on holes 2 and 3; holes 1 and
 // 2 irons, 3 a wood, less wind, somewhere in the middle): hole 2 back inside a full iron (132 yd), so a spun iron can
-// reach the green and bite; hole 3 an easy wood. Wind no longer multiplied up, and capped hole by hole (mph), because
-// some looks already blow 11 to 17 on their own. The open fronts and side bunkers of the long steps stay.
+// reach the green and bite; hole 3 an easy wood. (The steps set their own
+// wind until Dec 25; now it's the day's, 5 mph at most, everywhere.) The open fronts and side bunkers of the long steps stay.
 export const MID_FROM = '2026-11-23';
 const MID_STEPS = [
-  { yards: [100, 108], green: 'large', bunkers: 1, carry: false, pin: 'middle', tilt: 0, wind: 1, cap: 9 },
-  { yards: [106, 114], green: 'large', bunkers: 1, carry: false, pin: 'side', tilt: 0, wind: 1, cap: 11 },
-  { yards: [144, 154], green: 'large', bunkers: 2, carry: false, pin: 'side', tilt: 0, wind: 1, cap: 13 },
+  { yards: [100, 108], green: 'large', bunkers: 1, carry: false, pin: 'middle', tilt: 0 },
+  { yards: [106, 114], green: 'large', bunkers: 1, carry: false, pin: 'side', tilt: 0 },
+  { yards: [144, 154], green: 'large', bunkers: 2, carry: false, pin: 'side', tilt: 0 },
 ] as const;
 // From Tuesday Dec 1 (Robbie, Nov 30): the club's swing (CLUB_SWING: the Powder Bowl's slower, redrawn meter and its long
 // and short irons) on the Daily Shot too, at the same difficulty. The forgiving short iron made the mid steps play far
@@ -61,20 +61,19 @@ const MID_STEPS = [
 // the misses and the Ace Pot's odds where they were. Days before keep the old swing and steps exactly.
 export const SWING_FROM = '2026-12-01';
 const SWING_STEPS = [
-  { yards: [122, 130], green: 'large', bunkers: 1, carry: false, pin: 'side', tilt: 0, wind: 1, cap: 9 },
-  { yards: [134, 142], green: 'large', bunkers: 1, carry: false, pin: 'side', tilt: 0, wind: 1, cap: 11 },
-  { yards: [168, 180], green: 'large', bunkers: 2, carry: false, pin: 'side', tilt: 0, wind: 1, cap: 15 },
+  { yards: [122, 130], green: 'large', bunkers: 1, carry: false, pin: 'side', tilt: 0 },
+  { yards: [134, 142], green: 'large', bunkers: 1, carry: false, pin: 'side', tilt: 0 },
+  { yards: [168, 180], green: 'large', bunkers: 2, carry: false, pin: 'side', tilt: 0 },
 ] as const;
 // From Sunday Dec 27 (Robbie: the Daily Shot and the course didn't play the same): the week's course's own rules. Real ball
-// flight, greens as firm as the course's, no extra spin, and the wind gusts from shot to shot as it does out there
+// flight, greens as firm as the course's, and no extra spin
 // (spin that works brought the misses in by a third, so the holes are longer to keep the day, and the Ace Pot, as hard)
 const FLIGHT_STEPS = [
-  { yards: [156, 164], green: 'large', bunkers: 1, carry: false, pin: 'side', tilt: 0, wind: 1, cap: 9 },
-  { yards: [168, 176], green: 'large', bunkers: 1, carry: false, pin: 'side', tilt: 0, wind: 1, cap: 11 },
-  { yards: [198, 208], green: 'large', bunkers: 2, carry: false, pin: 'side', tilt: 0, wind: 1, cap: 15 },
+  { yards: [156, 164], green: 'large', bunkers: 1, carry: false, pin: 'side', tilt: 0 },
+  { yards: [168, 176], green: 'large', bunkers: 1, carry: false, pin: 'side', tilt: 0 },
+  { yards: [198, 208], green: 'large', bunkers: 2, carry: false, pin: 'side', tilt: 0 },
 ] as const;
 export const DAILY_FIRM = 0.44;
-const DAILY_GUST = 0.18;
 const stepsFor = (day: string) => (day >= FLIGHT_FROM ? FLIGHT_STEPS : day >= SWING_FROM ? SWING_STEPS : day >= MID_FROM ? MID_STEPS : day >= STEPS_FROM ? LONG_STEPS : STEPS);
 // the swing a day's holes play: the club's from Dec 1, else the old one (the single iron, the meter at full speed)
 const swingFor = (day: string): Pick<Hole, 'bag' | 'meterPace' | 'meterLook'> => (day >= SWING_FROM ? CLUB_SWING : { bag: bagFor(true), meterPace: 1, meterLook: 'plain' });
@@ -219,12 +218,7 @@ export function dailyHoles(day: string): DailyHoles {
     // greens that take spin (from Nov 23, Robbie: backspin barely did anything here): spin does half again as much, so a
     // full backspin iron checks and zips back, as on the Windy City's greens (1.35), a touch more
     const h: Hole = { ...hole, cup: pin, pins: [pin], name: s.name, ...(day >= FLIGHT_FROM ? { flight: 'real', greenFirm: DAILY_FIRM } : day >= MID_FROM ? { flight: 'classic', greenSpin: 1.5 } : { flight: 'classic' }), ...swingFor(day) };
-    const base = conditionsFor(h, day);
-    // the step's multiplier, then its cap (from Nov 23), keeping the direction
-    const raw = base.mph * step.wind;
-    const cap = 'cap' in step ? step.cap : Infinity;
-    const k = step.wind * (raw > cap ? cap / raw : 1);
-    const wind = { ...base, ...(day >= FLIGHT_FROM ? { gust: DAILY_GUST } : {}), pin, mph: Math.round(base.mph * k), accel: { x: base.accel.x * k, y: base.accel.y * k } };
+    const wind = { ...conditionsFor(h, day), pin };
     const yards = Math.round((Math.hypot(h.tee.x - pin.x, h.tee.y - pin.y) * SCALE) / 3);
     return { n: i + 1, world: w, spec: s, hole: h, from: h.tee, wind, yards, label: `${yards} yd` };
   });

@@ -190,7 +190,7 @@ const COURSES: Course[] = ([
       'Three cards a day count, and the best one is your score for the day. Each locks at its first swing.',
       'Thick rough. Find the fairway.',
       'Quick, tiered greens.',
-      'Light wind. It moves high shots more than low ones.',
+      'Light wind, never more than 5 mph.',
       'A calmer chip meter.',
       'Drinks now suit the hole.',
       'Tap a member to send kudos or a chirp.',
@@ -211,7 +211,7 @@ const COURSES: Course[] = ([
     opens: '2026-11-15',
     whatsNew: [
       'Chicago in November. Bring a coat.',
-      'The wind off the lake: 10 to 20 mph, and it gusts.',
+      'A light wind off the lake, never more than 5 mph.',
       'Buildings are in play. Most roofs drop a ball to the street; on Wrigleyville, a ball that stops on the roof is a penalty.',
       'Six holes, with Lincoln Park Zoo: the animals are in play.',
       'Greens tilt: up to two and a half degrees.',
@@ -274,7 +274,7 @@ const COURSES: Course[] = ([
     draft: true,
     whatsNew: [
       'Seven holes in the Utah canyons, late on a December afternoon.',
-      'The wind gusts down the canyons on every hole.',
+      'A light wind, the same on every hole.',
       'Off the grass is scrub and slickrock. Both cost.',
       'Cliffs on the Mesa and the Rim: over the edge is out of bounds.',
       'The rafters camp somewhere on the river.',

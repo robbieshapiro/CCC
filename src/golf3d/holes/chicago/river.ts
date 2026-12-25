@@ -61,7 +61,7 @@ export const river: Hole = {
   windByHeight: true,
   ...CHI_CUP,
   greenFirm: 0.03,
-  teeTip: 'A long way down. A wood over the slip, then over the river. Only a perfect drive with the wind behind it carries the river.',
+  teeTip: 'A long way down. A wood over the slip, then over the river. The river is too far for a driver.',
   yards: 600,
   blurb: 'Off a skyscraper on Wacker, 200 feet up. The river down the left, a boat slip across the fairway, then over the river to the corn cobs.',
   tee: { ...TEE },

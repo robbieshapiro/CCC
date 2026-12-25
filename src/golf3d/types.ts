@@ -82,8 +82,8 @@ export type Hole = {
   // fairwayKeep: share of its pace a ball keeps landing on the fairway (0.9 usually).
   turf?: { roughKeep: number; roughDrag: number; roughLie: number; roughScatter: number; fairwayRoll: number; fairwayKeep?: number; greenRoll?: number; sandLie: number; sandScatter: number };
   windByHeight?: boolean; // wind scales with how high a shot climbs (none below 3 ft of apex, all of it from 23 ft), on its first flight only
-  gusts?: boolean; // an exposed hole: a 10 to 15 mph wind every day, gusting from shot to shot (see conditions.ts)
-  weather?: 'storm' | 'gale' | 'soft'; // soft (Nov 22, the Atlantic Links): an Irish soft day, 4 to 8 mph and a drizzle that's only for looks. autumn storms: a stronger, gusting wind, and rain on some days. gale: Chicago in November, 15 to 30 mph off the lake, gusting (see conditions.ts); the Emerald Coast's December norther plays the same
+  gusts?: boolean; // not used since Dec 25, 2026: one light wind a day everywhere (conditions.ts)
+  weather?: 'storm' | 'gale' | 'soft'; // how the day looks, not how hard it blows (that's 5 mph at most everywhere, conditions.ts). storm: rain on some days. soft: a drizzle for looks. gale: nothing now
   wet?: boolean; // raining today: greens and fairways run a little slower
   drizzle?: boolean; // a light drizzle always falling, for the feel only (it never slows the ground)
   maxTime?: number; // seconds a shot may run before the physics calls it (default 24): long roads need longer

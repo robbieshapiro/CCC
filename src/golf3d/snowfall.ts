@@ -1,6 +1,6 @@
 // How hard it's snowing on the mountain today (Nov 28, Robbie: day-to-day weather, with a couple of heavy snow days).
 // The same for every member on a day, seeded by the date. Light or steady most days; on two days of the Powder Bowl's
-// two weeks it comes down heavy: thick snow in the air, the far mountain lost in it, the wind gusting, and fresh snow
+// two weeks it comes down heavy: thick snow in the air, the far mountain lost in it, and fresh snow
 // on the fairways and greens, which play slower (as a wet day does).
 import { makeRng } from '../seed';
 import type { Hole } from './types';
@@ -41,5 +41,5 @@ export const SNOW_LOOK: Record<Snowfall, { count: number; size: number; fall: nu
 export const SNOW_LINE: Record<Snowfall, string> = {
   light: 'Light snow today',
   steady: 'Steady snow today',
-  heavy: 'Heavy snow today: slower fairways and greens, gusty wind',
+  heavy: 'Heavy snow today: slower fairways and greens',
 };

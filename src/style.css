@@ -2928,6 +2928,11 @@ p.jv-cal-course { background: none; color: var(--muted); padding: 0; margin: 0; 
   .g3-mini { top: var(--hud-top, 78px); }
   /* what the shot will do, then Hank's word above it */
   .g3-ui:has(.g3-read:not([hidden])) .g3-hint { bottom: calc(204px + env(safe-area-inset-bottom, 0px)); }
+  /* the wind on a line of its own when the lie has something to say too */
+  .g3-land:has(> :nth-child(4)) { flex-wrap: wrap; justify-content: center; row-gap: 3px; max-width: calc(100vw - 28px); box-sizing: border-box; }
+  .g3-land:has(> :nth-child(4)) > .wind { flex-basis: 100%; justify-content: center; }
+  .g3-land:has(> :nth-child(4)) > .wind + span { padding-left: 0; border-left: 0; }
+  .g3-ui:has(.g3-land:not([hidden]) > :nth-child(4)) .g3-hint { bottom: calc(228px + env(safe-area-inset-bottom, 0px)); }
 }
 @media (min-width: 561px) { .g3-read { left: calc(max(14px, env(safe-area-inset-left, 0px)) + 112px); top: var(--hud-top, 76px); transform: none; padding: 5px 12px; } }
 /* the open menu sits over the games' own panels; the Daily's pot goes under the wind */

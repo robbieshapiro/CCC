@@ -2,17 +2,13 @@
 // "more colourful, sunny"): the coast from the Bay of Islands down to Auckland, high summer. Every hole is a string of
 // cream-cliffed islands in a turquoise sea: the tee on one, each landing on another, the green on the last. Off the grass
 // is green island pasture: it grabs a landing ball and takes a little off the next swing. The fairways run firm and dry.
-// The sea breeze never blows more than 10 mph. (The files and ids are still called lakes: it began on one, Dec 27.)
+// The sea breeze never blows more than 5 mph. (The files and ids are still called lakes: it began on one, Dec 27.)
 import type { Hole, Piece, Post, Region, V2, Water } from '../../types';
 import { treeLine } from '../woods';
 
 // tussock: a landing ball keeps about a quarter of its pace, a full club gets six tenths out and it can come off the
 // face; firm, dry summer fairways; coarse schist sand in the bunkers
 export const TUSSOCK_TURF: NonNullable<Hole['turf']> = { roughKeep: 0.25, roughDrag: 1.8, roughLie: 0.6, roughScatter: 0.36, fairwayRoll: 0.86, sandLie: 0.62, sandScatter: 0.4 };
-
-// the nor'wester, eased (Dec 23, Robbie: tighter, not windier): a gale day here never blows more than 10 mph, gusts
-// included, so the holes are hard for their shape and not for the weather
-export const LAKES_WIND = 10;
 
 // pohutukawa, New Zealand's Christmas tree, on the islands' rims: soft, so a ball flies on through the leaves [x, y, ft]
 export const pohutukawas = (at: [number, number, number][]): Post[] => at.map(([x, y, h]) => ({ x, y, r: h * 0.24, h, soft: true, look: 'beech' as const }));
