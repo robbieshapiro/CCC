@@ -88,7 +88,7 @@ export function card(snap: Snapshot) {
         await api.saveAvatar(requireSession(), avatar);
         me.avatar = avatar;
       }, 400);
-    }, me.host ? undefined : (me.owned ?? [])),
+    }, me.host ? undefined : (me.owned ?? []), (tab) => stage?.look(tab)),
   );
   const edit = document.getElementById('lk-edit')!;
   document.getElementById('edit-look')!.onclick = (e) => {

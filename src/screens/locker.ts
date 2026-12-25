@@ -1,7 +1,7 @@
 // The golfer builder: option tabs plus a 3D turntable. Used by the welcome locker room and the Member Card.
 import * as THREE from 'three';
 import { kitByKey, pickKit } from '../kits';
-import { CLOTH, DEFAULT_SPEC, Golfer, HAIR_COLOURS, LOCKED_BOTTOMS, LOCKED_TOPS, PRESTIGE, SKIN_TONES, type GolferSpec } from '../golf3d/golfer';
+import { CLOTH, DEFAULT_SPEC, EYE_COLOURS, Golfer, HAIR_COLOURS, LOCKED_BOTTOMS, LOCKED_TOPS, PRESTIGE, SKIN_TONES, type GolferSpec } from '../golf3d/golfer';
 import { money } from '../purse';
 import { GIFTS, ITEMS, itemById, type Kind } from '../shop';
 import { esc } from '../ui';
@@ -9,23 +9,34 @@ import { esc } from '../ui';
 type Opt<T> = { v: T; label: string; lock?: number };
 type Field = { key: keyof GolferSpec; label: string; kind: 'swatch' | 'chips' | 'range' | 'toggle'; options?: Opt<string>[]; colors?: string[] };
 
+// 'fade' is a Fade; 'side:Side part' says its own
+const chips = (...xs: string[]): Opt<string>[] => xs.map((x) => { const [v, label] = x.split(':'); return { v, label: label ?? v[0].toUpperCase() + v.slice(1) }; });
+
 const tabs: { id: string; label: string; fields: Field[] }[] = [
   {
     id: 'body',
     label: 'Body',
     fields: [
       { key: 'skin', label: 'Skin', kind: 'swatch', colors: SKIN_TONES },
-      { key: 'build', label: 'Build', kind: 'chips', options: [{ v: 'slim', label: 'Slim' }, { v: 'regular', label: 'Regular' }, { v: 'broad', label: 'Broad' }] },
+      { key: 'build', label: 'Build', kind: 'chips', options: chips('slim', 'regular', 'athletic', 'curvy', 'broad', 'heavy') },
       { key: 'height', label: 'Height', kind: 'range' },
+    ],
+  },
+  {
+    id: 'face',
+    label: 'Face',
+    fields: [
+      { key: 'jaw', label: 'Shape', kind: 'chips', options: chips('oval', 'round', 'square', 'long') },
+      { key: 'eyes', label: 'Eyes', kind: 'swatch', colors: EYE_COLOURS },
+      { key: 'face', label: 'Facial hair', kind: 'chips', options: chips('none', 'stubble', 'moustache', 'goatee', 'beard') },
     ],
   },
   {
     id: 'hair',
     label: 'Hair',
     fields: [
-      { key: 'hair', label: 'Style', kind: 'chips', options: ['short', 'side', 'curly', 'long', 'bun', 'bald'].map((v) => ({ v, label: v === 'side' ? 'Side part' : v[0].toUpperCase() + v.slice(1) })) },
+      { key: 'hair', label: 'Style', kind: 'chips', options: chips('short', 'buzz', 'fade', 'side:Side part', 'slick:Slicked back', 'waves', 'curly', 'afro', 'bob', 'long', 'ponytail', 'braid', 'bun', 'bald') },
       { key: 'hairColor', label: 'Colour', kind: 'swatch', colors: HAIR_COLOURS },
-      { key: 'face', label: 'Facial hair', kind: 'chips', options: [{ v: 'none', label: 'None' }, { v: 'stubble', label: 'Stubble' }, { v: 'moustache', label: 'Moustache' }, { v: 'beard', label: 'Beard' }] },
     ],
   },
   {
@@ -116,8 +127,8 @@ function shopRow(tab: string, spec: GolferSpec, owned: string[] | undefined) {
 }
 
 // Builds the option panel. Calls onChange with a fresh spec on every tap. owned: the Pro Shop pieces you own (the
-// welcome locker leaves it out).
-export function lockerPanel(start: GolferSpec, wins: number, onChange: (s: GolferSpec) => void, owned?: string[]): HTMLElement {
+// welcome locker leaves it out). onTab: which tab is open now, so the stage can move in on it.
+export function lockerPanel(start: GolferSpec, wins: number, onChange: (s: GolferSpec) => void, owned?: string[], onTab?: (tab: string) => void): HTMLElement {
   const spec: GolferSpec = { ...DEFAULT_SPEC, ...start };
   const el = document.createElement('div');
   el.className = 'locker-panel';
@@ -174,7 +185,10 @@ export function lockerPanel(start: GolferSpec, wins: number, onChange: (s: Golfe
       draw();
       return;
     }
-    if (b.dataset.tab) tab = b.dataset.tab;
+    if (b.dataset.tab) {
+      tab = b.dataset.tab;
+      onTab?.(tab);
+    }
     else if (b.dataset.prestige) PRESTIGE.find((p) => p.key === b.dataset.prestige)!.apply(spec);
     else if (b.dataset.shop) {
       const item = itemById(b.dataset.shop!)!;
@@ -286,18 +300,37 @@ export class GolferStage {
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
     // close enough to see a face, the hands on the grip and what's on the wrist
-    this.camera.position.set(0, 3.6, 13.5);
-    this.camera.lookAt(0, 3.05, 0);
+    this.frame();
     this.camera.updateProjectionMatrix();
   };
+
+  // Move in on the face for the face, hair and hat tabs, and back out for the rest
+  private close = 0;
+  private want = 0;
+  look(tab: string) {
+    this.want = tab === 'face' || tab === 'hair' || tab === 'hat' ? 1 : 0;
+    // face on, to start with
+    if (this.want) this.turn.rotation.y = 0.25;
+  }
+  private frame() {
+    const k = this.close * this.close * (3 - 2 * this.close);
+    const face = this.golfer && k ? this.golfer.faceCenter() : new THREE.Vector3(0, 5.4, 0);
+    this.camera.position.set(face.x * k, 3.6 + (face.y + 0.15 - 3.6) * k, 13.5 - 8.7 * k);
+    this.camera.lookAt(face.x * k, 3.05 + (face.y - 0.16 - 3.05) * k, 0);
+  }
 
   private loop = () => {
     this.raf = requestAnimationFrame(this.loop);
     const now = performance.now();
     const dt = Math.min(0.05, (now - this.last) / 1000);
     this.last = now;
-    if (this.drag === null) this.turn.rotation.y += dt * this.spin;
+    // (up close it only rocks from side to side, so the face stays in view)
+    if (this.drag === null) this.turn.rotation.y += this.want ? 0.004 * Math.sin(now / 1500) : dt * this.spin;
     this.golfer?.update(dt);
+    if (this.close !== this.want || this.close) {
+      this.close = Math.max(0, Math.min(1, this.close + Math.sign(this.want - this.close) * Math.min(dt * 2.2, Math.abs(this.want - this.close))));
+      this.frame();
+    }
     this.renderer.render(this.scene, this.camera);
   };
 

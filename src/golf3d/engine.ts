@@ -3019,7 +3019,7 @@ export class Course3D {
     for (let i = 0; i < filled; i++) {
       const s = all[i];
       const who = named[i];
-      const golfer = new Golfer(who ? specOf(who.avatar) : stands.patron(`${this.hole.id}:${i}`));
+      const golfer = new Golfer(who ? specOf(who.avatar) : stands.patron(`${this.hole.id}:${i}`), 'crowd');
       golfer.holdClub(null);
       golfer.showBag(false);
       golfer.setPose(i % 4 === 0 ? 'cheer' : 'idle');
