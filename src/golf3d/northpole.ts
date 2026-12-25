@@ -14,6 +14,8 @@ export const POLE_OPENS = Date.parse('2026-12-24T00:00:00-05:00');
 // more for cards already out there; then a tie for a prize is played off, and it's settled at midnight
 export const POLE_CLOSES = Date.parse('2026-12-24T20:00:00-05:00');
 export const POLE_CARDS_IN = Date.parse('2026-12-24T20:05:00-05:00');
+// the live playoff tees off at 10 (Robbie, Dec 24; it was 8:05)
+export const POLE_OFF_AT = Date.parse('2026-12-24T22:00:00-05:00');
 export const POLE_SETTLES = Date.parse('2026-12-25T00:00:00-05:00');
 export const POLE_PRIZES = [12500, 7500, 5000];
 export const POLE_ROUNDS = 3; // each, and only three (northpole_start holds the same number)

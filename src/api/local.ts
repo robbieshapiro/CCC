@@ -21,7 +21,7 @@ import { ACE_ADD, ACE_SEED } from '../acepot';
 import { BACK_ODDS, backLine, daysLeft, priceField } from '../book';
 import { TARGET_MAX } from '../targets';
 import { UTH_ANTES, UTH_TRIPS, uthSettle, type UthStage, type UthView } from '../uth';
-import { POLE_CARDS_IN, POLE_OPENS, POLE_PRIZES, POLE_SETTLES, POLE_ROUNDS, poleOpen } from '../golf3d/northpole';
+import { POLE_CARDS_IN, POLE_OFF_AT, POLE_OPENS, POLE_PRIZES, POLE_SETTLES, POLE_ROUNDS, poleOpen } from '../golf3d/northpole';
 import { MAX_OVER_PAR, type LiveCourse, type CourseRequest, type AgentNote, type AdminOverview, type AdminWindow, type AdminKpis, type AdminToday, type CourseRecord, type Season, type SeasonRow, type TrophyProgress, type GolferCard, type GolferWeek, type FieldRow, type AdminTodayEvent, type AdminTodayPerson, type Api, type CardProgress, type HoleReport, type RoundShot, type BarBoard, type ClubRow, type Design, type MembersHole, type DailyCrown, type DailyDay, type DailyRow, type Honors, type DailyState, type DailyTry, type ShotBoard, type ShotTry, type Avatar, type Champion, type Feedback, type Invite, type Notice, type ShoutKind, type MemberActivity, type Payout, type OpenChampion, type OpenRow, type PracticeKind, type PracticeReport, type Round, type Snapshot, type TrendDay } from './types';
 
 type DbPlayer = { id: string; groupId: string; name: string; pin: string; token: string; avatar: Avatar; joined: string; admin?: boolean; host?: boolean };
@@ -2186,7 +2186,7 @@ export const localApi: Api & { seedDemo(session: { token: string }): void; local
   async polePlayoffStart(session) {
     const db = load();
     const me = homeOf(db, playerByToken(db, session.token));
-    if (Date.now() < POLE_CARDS_IN) throw new Error('The playoff starts at 8:05 PM Eastern.');
+    if (Date.now() < POLE_OFF_AT) throw new Error('The playoff starts at 10 PM Eastern.');
     if (Date.now() >= POLE_SETTLES) throw new Error('The playoff is over.');
     const on = (db.poleOff ?? []).find((o) => o.playerId === me.id && o.strokes === null);
     if (on) return { hole: on.hole, shots: on.shots };
