@@ -15,8 +15,8 @@ import { yacht } from './cape';
 import { penguins } from './capelife';
 import { dolphins, gannets, person, sealRock, seaLife, whale } from './lakeslife';
 
-const CREAM = ['#e2cf9f', '#d8c290', '#ccb382', '#dcc797'];
-const SEA = '#22d3dc';
+const CREAM = ['#c4ab76', '#b89f6b', '#a68d5c', '#bda36f'];
+const SEA = '#0f9fb4';
 
 // how far the water's surface sits above the ground at a decor's spot (0 on dry land)
 function afloat(h: Hole, d: { x: number; y: number }) {
@@ -441,14 +441,14 @@ function fireworks(anim: Anim) {
 }
 
 export const lakes: Kit = {
-  surface: { green: '#4fc04e', fairway: '#62c73a', fringe: '#55b338', rough: '#5a9e2e', sand: '#f3e6c4', path: '#d8c79e', rock: '#dcc896' },
-  floor: '#d6c493',
+  surface: { green: '#3f9f45', fairway: '#4d9f35', fringe: '#418c30', rough: '#3f7426', sand: '#e3d3ab', path: '#bfac82', rock: '#b99f6c' },
+  floor: '#b09a68',
   // a warm Pacific turquoise
   lake: SEA,
   sea: SEA,
-  light: { sky: '#e6f4ff', ground: '#8fa86a', hemi: 1.4, sunColor: '#fff4dc', sun: 3.3, fog: '#d3ebf5', near: 1000, far: 3400, env: 1.1 },
-  skyColors: ['#1767cf', '#63b4f0', '#d8f0fb'],
-  sun: { color: '#fffbe8', at: [-800, 900, -500], size: 42, glow: '#fff3cf' },
+  light: { sky: '#e6f4ff', ground: '#5c6e42', hemi: 0.95, sunColor: '#ffe8c0', sun: 2.95, fog: '#a9cfe2', near: 1000, far: 3400, env: 0.75 },
+  skyColors: ['#0f4fae', '#3f93d8', '#b4d9ec'],
+  sun: { color: '#fffbe8', at: [-800, 560, -500], size: 42, glow: '#fff3cf' },
   clouds: true,
   // pohutukawa stamens, red on the breeze
   drift: { colors: ['#e0323c', '#c2222e', '#f05a58'], size: 0.16, fall: 0.35, count: 70 },

@@ -262,12 +262,12 @@ const SECRET_FROM: Record<string, { from: V2; clubs: ClubId[]; angles: [number, 
   // the Southern Lakes: down the shore track, off the boat ramp, onto the island, through the poplars, down the goat
   // track, up the miners' road, down the coach road
   steamer: { from: { x: 38, y: 510 }, clubs: ['putter', 'chip'], angles: [-40, -22] },
-  keapoint: { from: { x: 0, y: -6 }, clubs: ['shortiron', 'longiron', 'iron'], angles: [6, 22] },
+  keapoint: { from: { x: 0, y: -52 }, clubs: ['shortiron', 'longiron', 'iron', 'wood'], angles: [6, 22] },
   shotover: { from: { x: 14, y: 440 }, clubs: ['wood', 'longiron'], angles: [-40, 10], near: 200 },
   cellardoor: { from: { x: 0, y: 0 }, clubs: ['driver'], angles: [8, 20], near: 220 },
-  theledge: { from: { x: 0, y: -45 }, clubs: ['shortiron', 'iron', 'longiron'], angles: [-20, -8] },
+  theledge: { from: { x: 0, y: -105 }, clubs: ['shortiron', 'iron', 'longiron', 'wood'], angles: [-20, -8] },
   skippers: { from: { x: -53, y: 588 }, clubs: ['putter', 'chip'], angles: [-20, -4] },
-  bungy: { from: { x: -32, y: 616 }, clubs: ['putter', 'chip'], angles: [18, 36], near: 60 },
+  bungy: { from: { x: -29, y: 614 }, clubs: ['putter', 'chip'], angles: [18, 36], near: 60 },
   apostles: { from: { x: 60, y: 520 }, clubs: ['putter', 'chip'], angles: [-20, 0] },
   boulders: { from: { x: 0, y: -50 }, clubs: ['shortiron', 'longiron', 'iron'], angles: [-22, -6] },
   chapmans: { from: { x: -10, y: 470 }, clubs: ['wood', 'longiron'], angles: [-30, -4] },
@@ -376,6 +376,108 @@ function novice(base: Hole, seed: string, tally?: { putts: number }) {
   }
   if (process.env.TRACE) console.log(`  ${h.id} ${seed}: ${log.join(' ')}`);
   return Math.min(s, h.par + 3);
+}
+
+// The club player (Dec 25, 2026): how the members really play. The robot above aims badly, so it rates a course a stroke
+// and a half a hole harder than the club finds it (Emerald Coast: robot +1.3, 64 real cards -0.30). This one aims where the
+// dotted line says, weighs up what each shot leaves, and strikes it as the cards say members do (that week's shots: a
+// quarter of drives pure, half the irons, nearly every wedge). Emerald Coast comes out at about -0.5 a hole, half of them birdies, against -0.30 and 42% on the
+// real cards: a little generous, most of all on par 3s, so read it against that. It doesn't see a green's slope.
+const CLUB_STRIKE: Partial<Record<ClubId, [number, number]>> = { driver: [0.26, 0.13], wood: [0.44, 0.08], longiron: [0.42, 0.08], shortiron: [0.53, 0.08], iron: [0.5, 0.08], wedge: [0.94, 0.08], chip: [0.98, 0.05] };
+const CLUB_PUTTS = (d: number) => 1 + Math.min(0.65, Math.max(0, d - 4) / Number(process.env.PUTT ?? 40));
+function clubPlay(base: Hole, seed: string) {
+  const today = conditionsFor(base, `club:${seed}`);
+  const h = withPin(base, today);
+  const rng = makeRng(`club:${seed}`);
+  const gauss = () => Math.sqrt(-2 * Math.log(rng.next() || 1e-9)) * Math.cos(2 * Math.PI * rng.next());
+  const far = (p: V2) => Math.hypot(p.x - h.cup.x, p.y - h.cup.y);
+  // strokes left from a spot, roughly
+  const left = (p: V2) => {
+    const s = surfaceAt(h, p);
+    const d = far(p);
+    if (s === 'green' || s === 'fringe') return CLUB_PUTTS(d);
+    return (d < 230 ? 2.2 + (d / 230) * 0.4 : 2.6 + (d - 230) / 330) + (s === 'sand' ? 0.3 : s === 'rough' ? 0.12 : 0);
+  };
+  const hit = (pos: V2, shot: Shot) => {
+    const r = simulate(h, pos, shot, false);
+    if (r.holed) return { cost: 0, end: r.end, holed: true, pen: false };
+    if (!r.penalty) return { cost: left(r.end), end: r.end, holed: false, pen: false };
+    const end = (h.tour && dropPoint(h, h.drops ? simulate(h, pos, shot).frames : r.frames, pos)) || pos;
+    return { cost: 1 + left(end), end, holed: false, pen: true };
+  };
+  const strike = (shot: Shot, pos: V2, roll: () => number, g: () => number): Shot => {
+    const [pure, sd] = CLUB_STRIKE[shot.club] ?? [0.5, 0.08];
+    let error = roll() < pure ? 0 : g() * sd;
+    let power = Math.min(1.1, shot.power * (1 + g() * 0.04));
+    let boost = shot.boost ?? 1;
+    if (h.flight === 'real' && shot.club === 'driver') {
+      const d = drive(shot.power >= 0.95 ? Math.min(1.1, 1.02 + g() * 0.03) : power, error);
+      power = d.power;
+      if (d.nuked) boost *= NUKE;
+    }
+    if (h.turf) error += lieScatter(h, pos, shot.club, roll());
+    return { ...shot, error, power, boost, angle: shot.angle + (g() * 1.4 * Math.PI) / 180 };
+  };
+  let pos = h.tee;
+  let s = 0;
+  const log: string[] = [];
+  while (s < base.par + 5) {
+    const clock = rng.next() * 30;
+    const d = far(pos);
+    const to = Math.atan2(h.cup.x - pos.x, h.cup.y - pos.y);
+    const wind = today.accel;
+    type C = { shot: Shot; cost: number };
+    const first: C[] = [];
+    for (const club of clubsFor(h, pos)) {
+      if (club === 'putter' || (club === 'chip' && d > 90)) continue;
+      for (let a = -36; a <= 36; a += 6)
+        for (const power of [0.2, 0.35, 0.5, 0.65, 0.8, 0.9, 1]) {
+          const shot: Shot = { club, angle: to + (a * Math.PI) / 180, power, error: 0, clock, spin: club === 'driver' || club === 'chip' ? 0 : 1, wind };
+          first.push({ shot, cost: hit(pos, shot).cost });
+        }
+    }
+    first.sort((x, y) => x.cost - y.cost);
+    const picks: C[] = first.slice(0, 6);
+    for (const c of first.slice(0, 6))
+      for (const da of [-3, -1.5, 0, 1.5, 3])
+        for (const dp of [-0.08, -0.04, 0, 0.04, 0.08]) {
+          const shot = { ...c.shot, angle: c.shot.angle + (da * Math.PI) / 180, power: Math.min(1, c.shot.power + dp) };
+          picks.push({ shot, cost: hit(pos, shot).cost });
+        }
+    picks.sort((x, y) => x.cost - y.cost);
+    // the sensible one: the best few, each struck a dozen ways
+    let best = picks[0];
+    let bestCost = Infinity;
+    const seen: C[] = [];
+    for (const c of picks) {
+      if (seen.length >= 8) break;
+      if (!seen.some((o) => o.shot.club === c.shot.club && Math.abs(o.shot.angle - c.shot.angle) < 0.03 && Math.abs(o.shot.power - c.shot.power) < 0.05)) seen.push(c);
+    }
+    for (const c of seen) {
+      const r2 = makeRng(`${seed}:${s}:try`);
+      const g2 = () => Math.sqrt(-2 * Math.log(r2.next() || 1e-9)) * Math.cos(2 * Math.PI * r2.next());
+      let sum = 0;
+      for (let k = 0; k < 12; k++) sum += hit(pos, strike(c.shot, pos, () => r2.next(), g2)).cost;
+      if (sum < bestCost) {
+        bestCost = sum;
+        best = c;
+      }
+    }
+    const r = hit(pos, strike(best.shot, pos, () => rng.next(), gauss));
+    s += r.pen ? 2 : 1;
+    log.push(`${best.shot.club}${r.pen ? 'x' : ''}(${d.toFixed(0)})`);
+    if (r.holed) break;
+    pos = r.end;
+    const on = surfaceAt(h, pos);
+    if (on === 'green' || on === 'fringe') {
+      const p = CLUB_PUTTS(far(pos));
+      s += 1 + (rng.next() < p - 1 ? 1 : 0);
+      log.push(`on ${far(pos).toFixed(0)}`);
+      break;
+    }
+  }
+  if (process.env.TRACE) console.log(`  ${h.id} ${seed} ${s}: ${log.join(' ')}`);
+  return s;
 }
 
 // COURSE=midway checks the bar's Midway holes (they're not on the calendar)
@@ -769,6 +871,15 @@ if (mode === 'member') {
     const avg = scores.reduce((a, b) => a + b, 0) / scores.length;
     const putts = tally.putts / seeds;
     console.log(`MEMBER ${course.id} ${h.id} par ${h.par} skill ${SKILL_GET()} n ${seeds} avg ${avg.toFixed(2)} to-par ${(avg - h.par).toFixed(2)} to-green ${(avg - putts).toFixed(2)} putts ${putts.toFixed(2)} with-1.5-putts ${(avg - putts + 1.5 - h.par).toFixed(2)} scores ${scores.join(',')}`);
+  }
+}
+// What the club will shoot: npm run check-holes -- club [hole] (SEEDS=24). See clubPlay.
+if (mode === 'club') {
+  const seeds = Number(process.env.SEEDS ?? 24);
+  for (const h of holes) {
+    const d = Array.from({ length: seeds }, (_, i) => clubPlay(h, `${h.id}:${i}`) - h.par);
+    const share = (f: (x: number) => boolean) => `${Math.round((d.filter(f).length / seeds) * 100)}%`;
+    console.log(`CLUB ${h.id} par ${h.par} to-par ${(d.reduce((a, b) => a + b, 0) / seeds).toFixed(2)} birdies ${share((x) => x < 0)} doubles ${share((x) => x > 1)}`);
   }
 }
 // The CCC Rating and Slope (npm run check-holes -- rate, with QUICK=1 for speed): the robot plays every hole at member
