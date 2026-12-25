@@ -2904,7 +2904,7 @@ alter table northpole_playoff enable row level security;
 
 -- everyone with a score: their best, when they posted it, their playoff holes so far, how many are ahead of them for
 -- certain, how many they're still level with (level: same score, and the same on every hole both have finished), and
--- whether one of those has fewer holes in (so they wait). A no-show (never teed off, ten minutes after the first of the
+-- whether one of those has fewer holes in (so they wait). A no-show (never teed off, two minutes after the first of the
 -- tie did) is out: behind everyone who played, and nobody waits for them (Robbie, Dec 24)
 create or replace function northpole_field() returns table (k text, h text, id uuid, score numeric, at timestamptz, holes int[], ahead int, level int, waits boolean)
 language sql stable security definer set search_path = public, extensions as $$
@@ -2921,7 +2921,7 @@ language sql stable security definer set search_path = public, extensions as $$
     select b.k, b.h, pe.id, b.score, b.at, coalesce(o.holes, '{}') as holes, (select min(x.started_at) from northpole_playoff x where x.player_id = pe.id) as teed
     from best b join people pe on pe.k = b.k and pe.h = b.h left join off o on o.k = b.k and o.h = b.h
   ), g as (
-    select f.*, f.teed is null and exists (select 1 from f x where x.score = f.score and x.teed < now() - interval '10 minutes') as gone from f
+    select f.*, f.teed is null and exists (select 1 from f x where x.score = f.score and x.teed < now() - interval '2 minutes') as gone from f
   ), pairs as (
     select a.id, cardinality(a.holes) as mine, cardinality(b.holes) as theirs, a.score as s, b.score as t, a.gone or b.gone as off,
       case when a.gone and b.gone then (b.at, b.id) < (a.at, a.id) else a.gone end as behind,
