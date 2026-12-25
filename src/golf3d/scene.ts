@@ -23,7 +23,7 @@ import type { SkyUniforms } from './hd/sky';
 export const w3 = (x: number, y: number, h: number) => new THREE.Vector3(x, h, -y);
 
 // New Zealand's cliffs and the sand under its shallows
-const CREAM_CLIFF = new THREE.Color('#ead7a6');
+const CREAM_CLIFF = new THREE.Color('#bfa36c');
 const SURFACE: Record<Surface, string> = {
   green: '#66b25a',
   fairway: '#5aa64c',

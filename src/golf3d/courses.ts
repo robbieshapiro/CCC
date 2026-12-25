@@ -329,7 +329,7 @@ const COURSES: Course[] = ([
     tagline: 'Seven holes over the islands at midsummer: cliffs, turquoise water, dolphins and sheep, from the Bay of Islands to the Sky Tower.',
     holes: [steamer, keapoint, shotover, cellardoor, theledge, skippers, bungy],
     par: par([steamer, keapoint, shotover, cellardoor, theledge, skippers, bungy]),
-    playoff: { hole: bungy, from: { x: -32, y: 588 }, label: 'Over to the point' },
+    playoff: { hole: bungy, from: { x: -28, y: 592 }, label: 'Over to the point' },
   },
   {
     id: 'capepeninsula',
