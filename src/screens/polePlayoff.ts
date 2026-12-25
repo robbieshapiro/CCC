@@ -1,4 +1,4 @@
-// The North Pole's live playoff (Robbie, Dec 24, 2026): rounds close at 8 PM, and from 10 to midnight everyone tied for
+// The North Pole's live playoff (Robbie, Dec 24, 2026): rounds close at 10 PM, and from 10:05 to midnight everyone tied for
 // a prize plays it off, sudden death. The server says who's in, whose go it is and when it's over (northpole_playoff_* in
 // supabase/schema.sql). Three things here:
 //   poleLive   what the card on home shows while it's on

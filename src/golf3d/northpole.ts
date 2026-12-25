@@ -10,12 +10,12 @@ import type { Hole } from './types';
 
 export const POLE_FROM = '2026-12-24';
 export const POLE_OPENS = Date.parse('2026-12-24T00:00:00-05:00');
-// (Robbie, Dec 24: it was to run through Christmas Day) rounds close at 8 PM Eastern on Christmas Eve, with five minutes
+// (Robbie, Dec 24: it was to run through Christmas Day) rounds close at 10 PM Eastern on Christmas Eve, with five minutes
 // more for cards already out there; then a tie for a prize is played off, and it's settled at midnight
-export const POLE_CLOSES = Date.parse('2026-12-24T20:00:00-05:00');
-export const POLE_CARDS_IN = Date.parse('2026-12-24T20:05:00-05:00');
-// the live playoff tees off at 10 (Robbie, Dec 24; it was 8:05)
-export const POLE_OFF_AT = Date.parse('2026-12-24T22:00:00-05:00');
+export const POLE_CLOSES = Date.parse('2026-12-24T22:00:00-05:00');
+export const POLE_CARDS_IN = Date.parse('2026-12-24T22:05:00-05:00');
+// the live playoff tees off once the last cards are in (Robbie, Dec 24)
+export const POLE_OFF_AT = Date.parse('2026-12-24T22:05:00-05:00');
 export const POLE_SETTLES = Date.parse('2026-12-25T00:00:00-05:00');
 export const POLE_PRIZES = [12500, 7500, 5000];
 export const POLE_ROUNDS = 3; // each, and only three (northpole_start holds the same number)
