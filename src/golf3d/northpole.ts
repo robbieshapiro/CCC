@@ -20,9 +20,9 @@ export const POLE_SETTLES = Date.parse('2026-12-25T00:00:00-05:00');
 export const POLE_PRIZES = [12500, 7500, 5000];
 export const POLE_ROUNDS = 3; // each, and only three (northpole_start holds the same number)
 export const poleOpen = () => Date.now() >= POLE_OPENS && Date.now() < POLE_CLOSES;
-// home counts down to it the day before (the Committee can practice then), and the result stays up through the Sunday
+// home counts down to it the day before (the Committee can practice then), and it's gone the morning after (Robbie, Dec 25: it's over)
 export const poleSoon = (day: string) => day === '2026-12-23';
-export const poleShown = (day: string) => (poleSoon(day) || day >= POLE_FROM) && day <= '2026-12-27';
+export const poleShown = (day: string) => (poleSoon(day) || day >= POLE_FROM) && day <= POLE_FROM;
 
 export const NORTH_POLE: Hole[] = [runway, workshop, thepole].map((h) => ({ ...CLUB_SWING, flight: 'real' as const, ...h }));
 export const NORTH_POLE_PAR = NORTH_POLE.reduce((a, h) => a + h.par, 0);
