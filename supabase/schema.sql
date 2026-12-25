@@ -2812,8 +2812,8 @@ create or replace function northpole_start(p_token uuid) returns json
 language plpgsql security definer set search_path = public, extensions as $$
 declare me players := home_of(player_for(p_token)); r northpole_rounds; n int;
 begin
-  -- tee times stop at 8 PM on Christmas Eve (Robbie, Dec 24)
-  if now() < timestamp '2026-12-24 00:00' at time zone 'America/New_York' or now() >= timestamp '2026-12-24 20:00' at time zone 'America/New_York' then raise exception 'The North Pole is closed.'; end if;
+  -- tee times stop at 10 PM on Christmas Eve (Robbie, Dec 24)
+  if now() < timestamp '2026-12-24 00:00' at time zone 'America/New_York' or now() >= timestamp '2026-12-24 22:00' at time zone 'America/New_York' then raise exception 'The North Pole is closed.'; end if;
   perform pg_advisory_xact_lock(hashtext('northpole' || lower(me.name) || me.pin_hash));
   select count(*) into n from northpole_rounds where done and player_id in (select person_seats(me));
   select * into r from northpole_rounds where not done and player_id in (select person_seats(me)) order by id limit 1;
@@ -2843,7 +2843,7 @@ language plpgsql security definer set search_path = public, extensions as $$
 declare me players := home_of(player_for(p_token)); r northpole_rounds; t int := (select sum(x) from unnest(p_holes) x);
 begin
   -- five minutes past the last tee time, for a card already out there
-  if now() < timestamp '2026-12-24 00:00' at time zone 'America/New_York' or now() >= timestamp '2026-12-24 20:05' at time zone 'America/New_York' then raise exception 'The North Pole is closed.'; end if;
+  if now() < timestamp '2026-12-24 00:00' at time zone 'America/New_York' or now() >= timestamp '2026-12-24 22:05' at time zone 'America/New_York' then raise exception 'The North Pole is closed.'; end if;
   select * into r from northpole_rounds where id = p_id and player_id in (select person_seats(me)) for update;
   if not found then raise exception 'That round isn''t yours.'; end if;
   if r.done then return; end if;
@@ -2888,7 +2888,7 @@ begin
 end $$;
 grant execute on function northpole_board(uuid) to anon;
 
--- The North Pole's live playoff (Robbie, Dec 24): rounds close at 8 PM, and from 10 to midnight everyone tied for a
+-- The North Pole's live playoff (Robbie, Dec 24): rounds close at 10 PM, and from 10:05 to midnight everyone tied for a
 -- prize plays it off, hole by hole, until nobody's level (the par 5 every time: poleOffHole in src/golf3d/northpole.ts).
 -- One row a hole a person. flights: every shot as it flew, packed like a replay (src/replay.ts), so the club can watch.
 create table if not exists northpole_playoff (
@@ -2936,7 +2936,7 @@ revoke all on function northpole_field() from public, anon, authenticated;
 create or replace function northpole_settled() returns boolean
 language sql stable security definer set search_path = public, extensions as $$
   select now() >= timestamp '2026-12-25 00:00' at time zone 'America/New_York'
-    or (now() >= timestamp '2026-12-24 20:05' at time zone 'America/New_York'
+    or (now() >= timestamp '2026-12-24 22:05' at time zone 'America/New_York'
       and not exists (select 1 from northpole_field() f where f.level > 0 and f.ahead < 3))
 $$;
 revoke all on function northpole_settled() from public, anon, authenticated;
@@ -2972,7 +2972,7 @@ create or replace function northpole_playoff_start(p_token uuid) returns json
 language plpgsql security definer set search_path = public, extensions as $$
 declare me players := player_for(p_token); f record; r northpole_playoff;
 begin
-  if now() < timestamp '2026-12-24 22:00' at time zone 'America/New_York' then raise exception 'The playoff starts at 10 PM Eastern.'; end if;
+  if now() < timestamp '2026-12-24 22:05' at time zone 'America/New_York' then raise exception 'The playoff starts at 10:05 PM Eastern.'; end if;
   if now() >= timestamp '2026-12-25 00:00' at time zone 'America/New_York' then raise exception 'The playoff is over.'; end if;
   perform pg_advisory_xact_lock(hashtext('northpole' || lower(me.name) || me.pin_hash));
   select * into f from northpole_field() x where x.k = lower(me.name) and x.h = me.pin_hash;

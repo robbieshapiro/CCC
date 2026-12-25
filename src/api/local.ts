@@ -2186,7 +2186,7 @@ export const localApi: Api & { seedDemo(session: { token: string }): void; local
   async polePlayoffStart(session) {
     const db = load();
     const me = homeOf(db, playerByToken(db, session.token));
-    if (Date.now() < POLE_OFF_AT) throw new Error('The playoff starts at 10 PM Eastern.');
+    if (Date.now() < POLE_OFF_AT) throw new Error('The playoff starts at 10:05 PM Eastern.');
     if (Date.now() >= POLE_SETTLES) throw new Error('The playoff is over.');
     const on = (db.poleOff ?? []).find((o) => o.playerId === me.id && o.strokes === null);
     if (on) return { hole: on.hole, shots: on.shots };
