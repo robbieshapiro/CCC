@@ -58,9 +58,9 @@ export class ReginaldTray implements Visitor {
     this.menu = menuFor(hole, false);
     this.reg.holdClub(null);
     this.reg.showBag(false);
-    this.reg.setPose('clasp');
+    this.reg.setPose('tray');
     this.tray = tray(this.menu, hole);
-    // in front of the clasped hands, at about the waist
+    // resting on his hands, at about the waist
     this.tray.position.set(0, 2.62, 1.0);
     this.reg.group.add(this.tray);
     this.reg.group.visible = false;

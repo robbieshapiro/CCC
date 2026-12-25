@@ -3,11 +3,17 @@
 import * as THREE from 'three';
 import type { ClubId } from './clubs';
 import { kitByKey } from '../kits';
-import { disposeGeo, faceZ, gripHand, shared, HEAD_R, HEAD_Y, headGeo, headLayer, joint, lathe, mergeStatic, shapeOf, shoe } from './body';
+import { disposeGeo, gripHand, openHand, shared, HEAD_R, HEAD_Y, headLayer, lathe, mergeStatic, shoe } from './body';
+import { HEAD_AT, HIP_Y, LEG, SHAPE, bandGeo, bottomGeo, cloakGeo, coatSkirt, collarGeo, hoodGeo, skinGeo, skirtGeo, sockGeo, topField, topGeo, type Cut } from './person/figure';
+import { ball, frontOf, smax, smin, strip, surface } from './person/field';
+import { beardGeo, brow, ear, EYE, eyeBall, eyeMat, EYE_R, faceZ, hairCap, hairTail, headSkin, lashes, lid, moustacheGeo, wrapLens } from './person/head';
+import { brimmed, capBrim, capCrown, capFront, capRope, capTop, flatCap, hatBand, visorBand, wizardCone } from './person/hats';
+import { Rig } from './person/rig';
 
-export type Build = 'slim' | 'regular' | 'broad';
-export type HairStyle = 'short' | 'side' | 'curly' | 'long' | 'bun' | 'bald';
-export type FaceHair = 'none' | 'stubble' | 'moustache' | 'beard';
+export type Build = 'slim' | 'regular' | 'athletic' | 'curvy' | 'broad' | 'heavy';
+export type HairStyle = 'short' | 'buzz' | 'fade' | 'side' | 'slick' | 'waves' | 'curly' | 'afro' | 'bob' | 'long' | 'ponytail' | 'braid' | 'bun' | 'bald';
+export type FaceHair = 'none' | 'stubble' | 'moustache' | 'goatee' | 'beard';
+export type FaceShape = 'oval' | 'round' | 'square' | 'long';
 // the last four tops and hats come from the Pro Shop (src/shop.ts)
 export type Top = 'polo' | 'quarterzip' | 'vest' | 'cardigan' | 'cashmere' | 'blazer' | 'goldblazer' | 'tweed' | 'uniform' | 'hawaiian' | 'argyle' | 'tourpolo' | 'stripepolo' | 'mockneck' | 'retro' | 'rugby' | 'goldlame' | 'tourzip' | 'finalred' | 'hoodie' | 'crewneck' | 'maisonpolo' | 'atelierknit' | 'jerkin' | 'doublet';
 export type Bottoms = 'trousers' | 'shorts' | 'plusfours' | 'tartan' | 'skirt' | 'checks' | 'whites' | 'leather' | 'goldpants' | 'joggers' | 'slimtour' | 'maison' | 'flannel';
@@ -28,6 +34,8 @@ export type GolferSpec = {
   hair: HairStyle;
   hairColor: string;
   face: FaceHair;
+  jaw?: FaceShape; // the shape of the face (Dec 25); none saved is oval
+  eyes?: string; // none saved: brown, or lighter on fair skin with light hair
   top: Top;
   topColor: string;
   accent: string; // vest, collar trim or sweater colour
@@ -77,6 +85,7 @@ export type GolferSpec = {
 
 export const SKIN_TONES = ['#f6d7bf', '#eac09a', '#d29a6e', '#a8704a', '#7a4e33', '#563726'];
 export const HAIR_COLOURS = ['#1e1611', '#4a3022', '#7b5232', '#b78a52', '#e3c48a', '#9c9c98', '#e8e6e0', '#8c3b22'];
+export const EYE_COLOURS = ['#4a301e', '#7a5230', '#5d6e3f', '#4c7694', '#7f8f96', '#2a1c14'];
 export const CLOTH = ['#163b2c', '#f4f1e8', '#1f2d4a', '#7a1f2b', '#b8955a', '#6e8b74', '#d9c7a3', '#2b2b2b', '#8fb3d9', '#e9b9c2', '#c25b2a', '#4e5d3a'];
 
 // Prestige pieces unlock with titles: October's monthly one and every weekly one since count the same. The steps
@@ -321,20 +330,6 @@ const GOLD = () => m('#d4af37', 0.25, { metalness: 0.9 });
 // a diamond: bright, faceted, with a little glow so it sparkles even in shade
 const DIAMOND = () => m('#f4fbff', 0.02, { metalness: 0.4, emissive: '#bfe6ff', emissiveIntensity: 0.35, flatShading: true });
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
-// the torso's shape, hips to the base of the neck (from y -0.12 to 1.95 on the spine): [share of the way, radius]
-const TORSO_FROM = 0.02;
-const TORSO_TO = 1.95;
-const TORSO: [number, number][] = [[0, 0.455], [0.1, 0.45], [0.27, 0.43], [0.45, 0.47], [0.63, 0.52], [0.75, 0.55], [0.85, 0.53], [0.925, 0.45], [0.972, 0.32], [1, 0.2]];
-function torsoR(y: number) {
-  const t = (y - TORSO_FROM) / (TORSO_TO - TORSO_FROM);
-  for (let i = 1; i < TORSO.length; i++)
-    if (t <= TORSO[i][0]) {
-      const [t0, r0] = TORSO[i - 1];
-      const [t1, r1] = TORSO[i];
-      return r0 + ((r1 - r0) * (t - t0)) / (t1 - t0);
-    }
-  return TORSO[TORSO.length - 1][1];
-}
 const smoothT = (a: number, b: number, x: number) => {
   const t = Math.max(0, Math.min(1, (x - a) / (b - a)));
   return t * t * (3 - 2 * t);
@@ -362,10 +357,22 @@ function hairMat(color: string) {
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.repeat.set(3, 1);
-  const mt = new THREE.MeshStandardMaterial({ map: t, roughness: 0.92 });
+  t.repeat.set(6, 1);
+  const mt = new THREE.MeshStandardMaterial({ map: t, bumpMap: t, bumpScale: 0.8, roughness: 0.6, vertexColors: true, side: THREE.DoubleSide });
   mats.set(key, mt);
   return mt;
+}
+
+// the same material seen from both sides (a collar, a skirt's hem)
+const twoSided = new Map<string, THREE.Material>();
+function sided(of: THREE.Material) {
+  let hit = twoSided.get(of.uuid);
+  if (!hit) {
+    hit = of.clone();
+    hit.side = THREE.DoubleSide;
+    twoSided.set(of.uuid, hit);
+  }
+  return hit;
 }
 
 // a colour lighter (k > 0) or darker (k < 0)
@@ -373,10 +380,9 @@ function shade(hex: string, k: number) {
   const c = new THREE.Color(hex);
   return '#' + (k < 0 ? c.multiplyScalar(1 + k) : c.lerp(new THREE.Color('#ffffff'), k)).getHexString();
 }
-// lips: the skin, a little deeper and rosier
-const lipOf = (skin: string) => '#' + new THREE.Color(skin).lerp(new THREE.Color('#9b4a44'), 0.38).getHexString();
 // eyes: brown for most, blue or green for fair skin with light hair
 function eyeOf(s: GolferSpec) {
+  if (s.eyes) return s.eyes;
   const fair = new THREE.Color(s.skin).getHSL({ h: 0, s: 0, l: 0 }).l > 0.72;
   if (!fair) return '#4a301e';
   const light = new THREE.Color(s.hairColor).getHSL({ h: 0, s: 0, l: 0 }).l > 0.45;
@@ -388,6 +394,57 @@ const mesh = (g: THREE.BufferGeometry, mt: THREE.Material) => {
   o.castShadow = true;
   return o;
 };
+
+// cloth: a woven grain, a soft edge to the light, and the creases' own shade
+let weave: THREE.Texture | null = null;
+function weaveTex() {
+  if (weave) return weave;
+  const n = 32;
+  const px = new Uint8Array(n * n * 4);
+  for (let y = 0; y < n; y++)
+    for (let x = 0; x < n; x++) {
+      const over = (Math.floor(x / 4) + Math.floor(y / 4)) % 2;
+      const i = (y * n + x) * 4;
+      px[i] = 128 + (over ? 34 * Math.sin((x / 4) * Math.PI * 2) : 0);
+      px[i + 1] = 128 + (over ? 0 : 34 * Math.sin((y / 4) * Math.PI * 2));
+      px[i + 2] = 245;
+      px[i + 3] = 255;
+    }
+  weave = new THREE.DataTexture(px, n, n);
+  weave.wrapS = weave.wrapT = THREE.RepeatWrapping;
+  weave.magFilter = THREE.LinearFilter;
+  weave.minFilter = THREE.LinearMipmapLinearFilter;
+  weave.generateMipmaps = true;
+  weave.repeat.set(46, 46);
+  weave.needsUpdate = true;
+  return weave;
+}
+const cloths = new Map<string, THREE.MeshStandardMaterial>();
+function clothOf(of: THREE.Material, plain = false): THREE.MeshStandardMaterial {
+  let hit = cloths.get(of.uuid + plain);
+  if (hit) return hit;
+  const a = of as THREE.MeshStandardMaterial;
+  const hard = a.metalness > 0.2 || a.roughness < 0.4;
+  const look = { color: a.color, map: a.map, roughness: a.roughness, metalness: a.metalness, emissive: a.emissive, emissiveIntensity: a.emissiveIntensity, transparent: a.transparent, opacity: a.opacity, vertexColors: true };
+  hit = plain
+    ? new THREE.MeshStandardMaterial(look)
+    : new THREE.MeshPhysicalMaterial({
+        ...look,
+        normalMap: hard ? null : weaveTex(), normalScale: new THREE.Vector2(0.22, 0.22),
+        sheen: hard ? 0 : 0.5, sheenRoughness: 0.55, sheenColor: a.color.clone().lerp(new THREE.Color('#ffffff'), 0.35),
+      });
+  cloths.set(of.uuid + plain, hit);
+  return hit;
+}
+// skin: soft, with a little warmth where the light grazes it
+const skins = new Map<string, THREE.MeshPhysicalMaterial>();
+function skinMat(color: string) {
+  let hit = skins.get(color);
+  if (hit) return hit;
+  hit = new THREE.MeshPhysicalMaterial({ color, roughness: 0.52, vertexColors: true, sheen: 0.35, sheenRoughness: 0.45, sheenColor: new THREE.Color(color).lerp(new THREE.Color('#ff7a5a'), 0.45) });
+  skins.set(color, hit);
+  return hit;
+}
 
 // a capsule from a to b
 function limb(a: THREE.Vector3, b: THREE.Vector3, r: number, mt: THREE.Material, r2 = r) {
@@ -510,6 +567,37 @@ function buildBag(color: string, crest: boolean, style?: GolferSpec['bagStyle'],
   body.position.y = 1.5;
   g.add(body);
   g.add(mesh(new THREE.TorusGeometry(r, 0.05, 6, 16), style === 'croc' || style === 'leather' || style === 'maison' || style === 'trunk' ? GOLD() : m('#f4f1e8', 0.5)).translateY(2.9).rotateX(Math.PI / 2));
+  // piping at the foot, pockets with their zips, and the strap
+  g.add(mesh(new THREE.TorusGeometry(r - 0.035, 0.035, 8, 24), m('#1b1b1b', 0.6)).translateY(0.13).rotateX(Math.PI / 2));
+  if (!slim && style !== 'trunk') {
+    const pocketM = style ? bodyM : m(shade(color, -0.12), 0.65);
+    const front = style === 'tourstaff' ? [] : [[0, 0.75, 0.2, 0.34]];
+    for (const [a, y, wd, ht] of [...front, [1.35, 0.95, 0.2, 0.52], [-1.35, 0.95, 0.2, 0.52], [1.35, 2.1, 0.16, 0.24]]) {
+      const p = mesh(shared(`pocket|${wd}|${ht}`, () => surface((x, py, z) => smax(Math.max(Math.abs(x) - wd, Math.abs(py) - ht), Math.abs(z) - 0.085, 0.09), [-wd - 0.1, -ht - 0.1, -0.2, wd + 0.1, ht + 0.1, 0.2], 0.05)), pocketM);
+      p.position.set(Math.sin(a) * (r - 0.02), y, Math.cos(a) * (r - 0.02));
+      p.rotation.y = a;
+      g.add(p);
+      const zip = mesh(new THREE.TorusGeometry(wd * 0.82, 0.008, 5, 16, Math.PI), m('#c9ccd1', 0.35, { metalness: 0.7 }));
+      zip.scale.y = 0.35;
+      zip.position.set(Math.sin(a) * (r + 0.068), y + ht * 0.45, Math.cos(a) * (r + 0.068));
+      zip.rotation.y = a;
+      g.add(zip);
+    }
+  }
+  const strapM = m(style === 'leather' || style === 'croc' || slim ? '#4a2a16' : '#22252a', 0.75);
+  const strap = mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[-r * 0.7, 2.65, r * 0.75], [-r * 0.95, 2.3, r * 1.25], [-r * 1.05, 1.7, r * 1.3], [-r * 0.7, 1.15, r * 0.72]].map(([x, y, z]) => V(x, y, z))), 24, 0.035, 6), strapM);
+  g.add(strap);
+  // the irons, standing in their slots
+  const steel = m('#b9bec4', 0.25, { metalness: 0.9 });
+  for (let i = 0; i < (slim ? 3 : 6); i++) {
+    const a = i * 1.05 + 0.4;
+    const [x, z] = [Math.cos(a) * r * 0.62, Math.sin(a) * r * 0.62];
+    g.add(mesh(new THREE.CylinderGeometry(0.013, 0.013, 0.34, 6), steel).translateX(x).translateY(3.02).translateZ(z));
+    const head = mesh(shared('bagiron', () => surface((px, py, pz) => smax(ball(px, py, pz, 0, 0, 0, 0.12, 0.075, 0.05), pz - 0.012, 0.02), [-0.16, -0.12, -0.1, 0.16, 0.12, 0.1], 0.03)), steel);
+    head.position.set(x + Math.cos(a + 0.6) * 0.06, 3.22 + (i % 3) * 0.04, z + Math.sin(a + 0.6) * 0.06);
+    head.rotation.set(0, -a - 0.6, 0.35);
+    g.add(head);
+  }
   // the tour staff bag: white bands top and bottom, and a white name panel down the front
   if (style === 'tourstaff') {
     for (const y of [0.35, 2.55]) g.add(mesh(new THREE.CylinderGeometry(r + 0.012, r + 0.012, 0.22, 16), m('#f7f7f4', 0.5)).translateY(y));
@@ -555,8 +643,13 @@ function buildBag(color: string, crest: boolean, style?: GolferSpec['bagStyle'],
       g.add(hd);
       for (const e of [-1, 1]) g.add(mesh(new THREE.ConeGeometry(0.06, 0.1, 6), m('#e07a1f', 0.8)).translateX(at.x + e * 0.11).translateY(at.y + 0.3).translateZ(at.z));
     } else {
-      const c = mesh(new THREE.SphereGeometry(0.16, 8, 6), m(['#7a1f2b', '#f4f1e8', '#1f2d4a', '#b8955a'][i], 0.7));
-      c.position.copy(at);
+      // a leather headcover: a full head on a ribbed sock, tipped its own way
+      const c = new THREE.Group();
+      const hue = ['#7a1f2b', '#f4f1e8', '#1f2d4a', '#b8955a'][i];
+      c.add(mesh(shared('cover', () => surface((x, y, z) => smin(ball(x, y, z, 0.03, 0.2, 0, 0.17, 0.125, 0.145), Math.max(Math.hypot(x, z) - 0.075 - 0.008 * Math.sin(y * 70), Math.abs(y + 0.02) - 0.17), 0.08), [-0.22, -0.24, -0.2, 0.26, 0.38, 0.2], 0.036)), m(hue, 0.55)));
+      c.add(mesh(new THREE.TorusGeometry(0.088, 0.014, 6, 16), m(i % 2 ? '#7a1f2b' : '#f4f1e8', 0.6)).translateY(0.05).rotateX(Math.PI / 2));
+      c.position.copy(at).add(new THREE.Vector3(0, -0.02 + (i % 2) * 0.09, 0));
+      c.rotation.set(0.1 * Math.sin(i * 2), i * 1.9, 0.14 * Math.cos(i * 3));
       g.add(c);
     }
   }
@@ -618,7 +711,7 @@ function caddie(owner: GolferSpec) {
 
 // ---------- the golfer ----------
 
-export type PoseName = 'idle' | 'address' | 'cheer' | 'groan' | 'wave' | 'clasp';
+export type PoseName = 'tray' | 'idle' | 'address' | 'cheer' | 'groan' | 'wave' | 'clasp';
 // what you do when the ball drops: an ace or an eagle (and better) is a backflip, a birdie a fist pump, a par a nod and
 // a wave to the crowd, a bogey a kick at the turf, and anything worse the club goes into the ground
 export type Reaction = 'ace' | 'flip' | 'pump' | 'nod' | 'kick' | 'mad';
@@ -627,6 +720,9 @@ export const reactionFor = (strokes: number, par: number): Reaction =>
   strokes === 1 ? 'ace' : strokes <= par - 2 ? 'flip' : strokes === par - 1 ? 'pump' : strokes === par ? 'nod' : strokes === par + 1 ? 'kick' : 'mad';
 const smooth = (x: number) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
 // 0 outside [a, b], rising to 1 and back over it
+// where the wrist is from the middle of a hand on the club (x is out to that hand's side)
+const WRIST = { x: 0.07, y: 0.1, z: -0.05 };
+const GRIP = -2.05; // the hands' place below the chest
 const bump = (t: number, a: number, b: number) => (t <= a || t >= b ? 0 : Math.sin(((t - a) / (b - a)) * Math.PI));
 
 export class Golfer {
@@ -638,23 +734,31 @@ export class Golfer {
   private plane = new THREE.Group(); // rotates in the swing plane
   private club: THREE.Group | null = null;
   private clubId: ClubId | null = null;
-  private legs: THREE.Group[] = [];
+  private grip = new THREE.Group(); // where the hands are on the club; it hinges here
+  private rig: Rig;
+  private hands: { at: THREE.Group; fist: THREE.Object3D; open: THREE.Object3D; side: number; free: number; wrist: THREE.Vector3; to: THREE.Vector3; flat: boolean }[] = [];
+  private feet: THREE.Group[] = [];
   private broom: THREE.Group | null = null;
   private hover = 0; // 0 standing, 1 sat on the broom in the air
-  private arms: { upper: THREE.Group; lower: THREE.Group; side: number }[] = [];
   private t = 0;
-  private state: { pose: PoseName; hold?: number; react?: { kind: Reaction; t: number }; swing?: { t: number; back: number; dur: number; impact: () => void; done: () => void; hit: boolean } } = { pose: 'idle' };
-  private cur = { tilt: 0, phi: 0, twist: 0, bend: 0, knee: 0, headTilt: 0 };
+  private state: { pose: PoseName; hold?: number; held?: { t: number; phi: number }; react?: { kind: Reaction; t: number }; swing?: { t: number; back: number; dur: number; impact: () => void; done: () => void; hit: boolean } } = { pose: 'idle' };
+  private cur = { tilt: 0, phi: 0, twist: 0, bend: 0, knee: 0, headTilt: 0, stance: 0.3, sway: 0 };
 
-  constructor(readonly spec: GolferSpec) {
+  // detail: the same golfer from fewer points, for a small picture of a face, or for someone in the crowd
+  constructor(readonly spec: GolferSpec, detail: 'full' | 'face' | 'crowd' = 'full') {
+    const coarse = detail !== 'full';
+    const far = detail === 'crowd';
+    const cloth = (of: THREE.Material) => clothOf(of, coarse);
     const kit = spec.top === 'quarterzip' ? kitByKey(spec.kit) : undefined;
     if (kit) spec = { ...spec, topColor: kit.primary };
     // the Ice King's hair and beard go white with frost
     if (spec.iceking) spec = { ...spec, hairColor: '#dcedf5' };
     const s = spec;
-    const w = s.build === 'slim' ? 0.88 : s.build === 'broad' ? 1.16 : 1;
+    const w = SHAPE[s.build] ? SHAPE[s.build].chest : 1;
+    const build: Build = SHAPE[s.build] ? s.build : 'regular';
+    const jaw: FaceShape = s.jaw ?? 'oval';
     // the Ice King's skin goes pale as frost
-    const skin = s.iceking ? m('#b7d6e3', 0.4, { emissive: '#4fa6d4', emissiveIntensity: 0.12 }) : m(s.skin, 0.6);
+    const skin = s.iceking ? skinMat('#b7d6e3') : skinMat(s.skin);
     const shirtMat =
       s.top === 'stripepolo'
         ? patternTex('stripes', s.topColor, '#f4f1e8')
@@ -738,232 +842,179 @@ export class Golfer {
                 ? m('#1c1c1c', 0.5)
               : m(s.shoes === 'white' ? '#f4f2ec' : s.shoes === 'saddle' ? '#7b4a2a' : '#1c1c1c', 0.4);
     this.group.add(this.hips);
-    this.hips.position.y = 3.05;
-    const tw = Math.sqrt(w); // limbs thicken less than the torso widens
-    const lipM = m(lipOf(s.skin), 0.55);
+    this.hips.position.y = HIP_Y;
+    this.hips.add(this.spine);
+    this.spine.add(this.head);
+    this.head.position.y = HEAD_AT;
+    this.head.scale.set(1, 1.06, 1.04);
+    this.rig = new Rig(build, this.hips, this.spine, this.head);
+    // one piece of skin or cloth, over the skeleton
+    const wear = (g: THREE.BufferGeometry, mt: THREE.Material) => {
+      const o = new THREE.SkinnedMesh(g, mt);
+      o.name = 'worn'; // (left alone by mergeStatic)
+      o.bind(this.rig.skeleton, new THREE.Matrix4().makeTranslation(0, HIP_Y, 0));
+      o.frustumCulled = false;
+      this.group.add(o);
+      return o;
+    };
     const sockM = m('#f4f2ec', 0.9);
-
-    // the pelvis, in the bottoms (a skirt goes over it)
-    const pelvis = mesh(lathe(V(0, -0.36, 0), V(0, 0.2, 0), [[0, 0.32], [0.25, 0.44], [0.6, 0.47], [1, 0.45]], 18), bottomMat);
-    pelvis.scale.set(w * 1.02, 1, 0.66 * w);
-    this.hips.add(pelvis);
-
-    // legs: hip joint -> knee -> ankle, shaped: a thigh, a knee, a calf, a tapered ankle
+    const shins = s.bottoms === 'shorts' || s.bottoms === 'skirt';
+    wear(skinGeo(build, shins, coarse), skin);
+    const ankleY = -LEG.thigh - LEG.shin;
+    if (s.bottoms === 'skirt') this.hips.add(mesh(skirtGeo(build), sided(cloth(bottomMat))));
+    // (a skort has its shorts underneath)
+    wear(bottomGeo(build, s.bottoms, coarse), cloth(bottomMat));
+    if (shins) wear(sockGeo(build, ankleY + 0.36, coarse), cloth(sockM));
+    if (s.bottoms === 'plusfours' || s.bottoms === 'tartan') wear(sockGeo(build, -1.78, coarse), cloth(patternTex('argyle', '#1f2d4a', '#7a1f2b')));
+    // the shoes, planted on their own: the legs reach for them
     for (const side of [-1, 1]) {
-      const hip = new THREE.Group();
-      hip.position.set(0.24 * side * w, 0, 0);
-      this.hips.add(hip);
-      const top = V(0, 0.1, 0);
-      const ankle = V(0, -2.78, 0);
-      // a bare leg: thigh, knee, calf, ankle
-      const LEG: [number, number][] = [[0, 0.24 * tw], [0.18, 0.225 * tw], [0.45, 0.16 * tw], [0.5, 0.155 * tw], [0.62, 0.175 * tw], [0.8, 0.135 * tw], [1, 0.09]];
-      if (s.bottoms === 'shorts') {
-        const hem = V(0, -0.98, 0.015);
-        hip.add(mesh(lathe(top, hem, [[0, 0.27 * tw], [0.8, 0.255 * tw], [1, 0.25 * tw]], 16), bottomMat));
-        hip.add(mesh(lathe(top, ankle, LEG, 14), skin));
-        hip.add(mesh(lathe(V(0, -2.42, 0), ankle.clone().add(V(0, -0.05, 0)), [[0, 0.14], [1, 0.128]], 12), sockM));
-      } else if (s.bottoms === 'plusfours' || s.bottoms === 'tartan') {
-        const cuff = V(0, -1.8, 0.04);
-        hip.add(mesh(lathe(top, cuff, [[0, 0.27 * tw], [0.55, 0.32 * tw], [0.9, 0.27 * tw], [1, 0.17 * tw]], 16), bottomMat));
-        hip.add(mesh(lathe(cuff, ankle, [[0, 0.17], [0.3, 0.165], [1, 0.11]], 12), patternTex('argyle', '#1f2d4a', '#7a1f2b')));
-      } else if (s.bottoms === 'skirt') {
-        hip.add(mesh(lathe(top, ankle, LEG, 14), skin));
-        hip.add(mesh(lathe(V(0, -2.5, 0), ankle.clone().add(V(0, -0.05, 0)), [[0, 0.135], [1, 0.125]], 12), sockM));
-      } else if (s.bottoms === 'joggers') {
-        // tour joggers: tapered all the way down to a ribbed cuff at the ankle
-        const cuffAt = V(0, -2.62, 0.01);
-        hip.add(mesh(lathe(top, cuffAt, [[0, 0.29 * tw], [0.2, 0.26 * tw], [0.5, 0.2 * tw], [1, 0.14 * tw]], 16), bottomMat));
-        hip.add(mesh(lathe(cuffAt, V(0, -2.8, 0.01), [[0, 0.145 * tw], [1, 0.14 * tw]], 14), m(shade(s.bottomsColor, -0.12), 0.95)));
-      } else if (s.bottoms === 'slimtour') {
-        // tailored tour trousers: slim through the leg, a sharp crease, cropped just over the shoe
-        hip.add(mesh(lathe(top, ankle.clone().add(V(0, -0.02, 0.01)), [[0, 0.28 * tw], [0.2, 0.25 * tw], [0.48, 0.195 * tw], [0.9, 0.17 * tw], [1, 0.17 * tw]], 16), bottomMat));
-        hip.add(mesh(new THREE.BoxGeometry(0.012, 2.5, 0.012), m(shade(s.bottomsColor, 0.12), 0.6)).translateY(-1.35).translateZ(0.2 * tw));
-      } else {
-        // trousers: a straight leg, a little fuller at the thigh, breaking over the shoe
-        hip.add(mesh(lathe(top, ankle.clone().add(V(0, -0.06, 0.01)), [[0, 0.29 * tw], [0.2, 0.27 * tw], [0.48, 0.215 * tw], [0.9, 0.2 * tw], [1, 0.205 * tw]], 16), bottomMat));
-      }
-      if (s.bottoms === 'skirt' && side < 0) {
-        const sk = mesh(lathe(V(0, -1.15, 0), V(0, 0.22, 0), [[0, 0.66], [0.5, 0.56], [1, 0.46]], 22), bottomMat);
-        sk.scale.set(w, 1, 0.8 * w);
-        sk.position.x = -0.24 * side * w;
-        hip.add(sk);
-      }
+      const foot = new THREE.Group();
       const sole = s.shoeStyle === 'sneaker' ? m('#2fa36b', 0.5) : s.shoeStyle === 'gold' || s.shoeStyle === 'tourspike' ? m('#141414', 0.4) : s.shoeStyle === 'hightop' ? m('#f4f2ec', 0.5) : m(s.shoes === 'black' || s.shoeStyle === 'croc' ? '#2a2a2a' : '#f7f6f2', 0.5);
       const trim = s.shoeStyle === 'maison' || s.shoeStyle === 'atelier' ? GOLD() : s.shoeStyle === 'spectator' || s.shoeStyle === 'tourspike' ? m('#141414', 0.35) : s.shoeStyle === 'hightop' ? m('#f4f2ec', 0.5) : !s.shoeStyle && s.shoes === 'saddle' ? m('#3a2416', 0.4) : undefined;
-      const sh = shoe(shoeMat, sole, trim);
-      sh.position.set(0, -2.93, 0.02);
-      sh.rotation.y = 0.08 * side;
-      hip.add(sh);
-      // the tour spike's lacing dial on the heel; the high-top's collar up the ankle
-      if (s.shoeStyle === 'tourspike') hip.add(mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.03, 12), m('#2b6cd4', 0.35)).translateY(-2.78).translateZ(-0.13).rotateX(Math.PI / 2));
-      // the Maison loafer's gold bit across the top of the foot
-      if (s.shoeStyle === 'maison') hip.add(mesh(new THREE.BoxGeometry(0.16, 0.025, 0.03), GOLD()).translateY(-2.86).translateZ(0.2));
-      // the trousers' side stripe: gold down the outside of the Maison trousers
-      if (s.bottoms === 'maison') hip.add(mesh(new THREE.BoxGeometry(0.02, 2.6, 0.03), GOLD()).translateX(side * 0.27 * tw).translateY(-1.3));
-      if (s.shoeStyle === 'hightop') hip.add(mesh(lathe(V(0, -2.9, 0.0), V(0, -2.6, 0.0), [[0, 0.16], [1, 0.15]], 14), shoeMat));
-      this.legs.push(hip);
+      const sh = shoe(shoeMat, sole, trim, s.shoeStyle !== 'maison' && s.shoeStyle !== 'croc', far);
+      sh.position.set(0, -0.145, 0.02);
+      foot.add(sh);
+      // the tour spike's lacing dial on the heel; the high-top's collar up the ankle; the Maison loafer's gold bit
+      if (s.shoeStyle === 'tourspike') foot.add(mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.03, 12), m('#2b6cd4', 0.35)).translateY(0.01).translateZ(-0.2).rotateX(Math.PI / 2));
+      if (s.shoeStyle === 'maison') foot.add(mesh(new THREE.BoxGeometry(0.16, 0.025, 0.03), GOLD()).translateY(-0.045).translateZ(0.2));
+      if (s.shoeStyle === 'hightop') foot.add(mesh(lathe(V(0, -0.12, 0), V(0, 0.16, 0), [[0, 0.17], [1, 0.155]], 16), shoeMat));
+      foot.userData.side = side;
+      this.group.add(foot);
+      this.feet.push(foot);
     }
-
-    // torso: hips, waist, chest and shoulders in one shaped piece, flatter front to back
-    this.hips.add(this.spine);
-    const torso = mesh(lathe(V(0, TORSO_FROM, 0), V(0, TORSO_TO, 0), TORSO, 22), topMat);
-    torso.scale.set(w * 1.05, 1, 0.66 * w);
-    this.spine.add(torso);
-    // where the front of the chest is at a height, for things worn on it
-    const frontZ = (y: number) => torsoR(y) * 0.66 * w + 0.012;
-    // belt
-    if (!outer && (s.top === 'polo' || s.top === 'quarterzip' || s.top === 'vest' || s.top === 'uniform' || s.top === 'hawaiian' || s.top === 'tourpolo' || s.top === 'argyle' || s.top === 'stripepolo' || s.top === 'retro' || s.top === 'goldlame' || s.top === 'tourzip' || s.top === 'finalred'))
-      {
-      const belt = mesh(new THREE.CylinderGeometry(1, 1, 0.13, 22), m(s.bottoms === 'slimtour' ? '#f4f2ec' : '#2a1d14', 0.5));
-      belt.scale.set(torsoR(0.1) * 1.05 * w + 0.02, 1, torsoR(0.1) * 0.66 * w + 0.02);
-      belt.position.y = 0.1;
-      this.spine.add(belt);
-      const buckle = mesh(new THREE.BoxGeometry(0.12, 0.09, 0.03), m('#c9a24a', 0.3, { metalness: 0.8 }));
-      buckle.position.set(0, 0.1, torsoR(0.1) * 0.66 * w + 0.025);
-      this.spine.add(buckle);
-    }
-    if (s.top === 'vest') {
-      // a sweater vest over the shirt: the torso's own shape, a touch bigger, waist to chest
-      const v = mesh(lathe(V(0, 0.18, 0), V(0, 1.78, 0), TORSO.slice(1, 8).map(([t, r]) => [(t * (TORSO_TO - TORSO_FROM) + TORSO_FROM - 0.18) / 1.6, r + 0.03] as [number, number]).filter(([t]) => t >= 0 && t <= 1), 22), m(s.accent, 0.95));
-      v.scale.set(w * 1.05, 1, 0.66 * w);
-      this.spine.add(v);
-    }
-    if (!outer && (s.top === 'mockneck' || s.top === 'rugby' || s.top === 'finalred' || s.top === 'atelierknit')) {
-      // a mock neck rolls up the neck; a rugby shirt has a white collar and placket
-      if (s.top === 'mockneck' || s.top === 'finalred' || s.top === 'atelierknit') this.spine.add(mesh(lathe(V(0, 1.82, 0.01), V(0, 2.12, 0.0), [[0, 0.24], [1, 0.2]], 18, 0.92), topMat));
-      else {
-        const rc = mesh(new THREE.TorusGeometry(0.22, 0.06, 8, 20), m('#f7f6f0', 0.6));
-        rc.rotation.x = Math.PI / 2 - 0.3;
-        rc.scale.set(w, 1, 0.9);
-        rc.position.set(0, 1.9, 0.03);
-        this.spine.add(rc);
-        this.spine.add(mesh(new THREE.BoxGeometry(0.12, 0.34, 0.03), m('#f7f6f0', 0.6)).translateY(1.68).translateZ(frontZ(1.68)));
+    if (s.bottoms === 'maison')
+      // gold down the outside of the Maison trousers
+      for (const side of [-1, 1]) {
+        const i = side < 0 ? 9 : 11;
+        for (const [bone, len, r0, r1] of [[i, LEG.thigh, 0.236, 0.186], [i + 1, LEG.shin, 0.184, 0.178]] as const) this.rig.bones[bone].add(mesh(new THREE.BoxGeometry(0.02, len, 0.04), GOLD()).translateX((side * (r0 + r1)) / 2).translateY(-len / 2).rotateZ(-side * Math.atan((r0 - r1) / len)));
       }
+
+    // the top: how loose, what sleeves, tucked in or not
+    const jacket = s.top === 'cardigan' || s.top === 'blazer' || s.top === 'goldblazer' || s.top === 'tweed' || s.outer === 'velvet' || s.outer === 'overcoat' || s.outer === 'hofblazer' || s.outer === 'founders' || s.outer === 'robe';
+    const knit = s.top === 'hoodie' || s.top === 'crewneck' || s.top === 'jerkin' || s.top === 'doublet' || s.top === 'mockneck' || s.top === 'atelierknit' || s.top === 'rugby';
+    const puffed = s.outer === 'puffer' || s.outer === 'wolfparka' || s.outer === 'snowparka';
+    const cut: Cut = outer
+      ? { ease: puffed ? 0.11 : s.iceking ? 0.06 : 0.085, sleeve: 'long', tucked: false, puff: puffed ? 0.045 : 0, hem: jacket ? -0.5 : -0.16, crease: puffed || s.iceking ? 0.3 : 1 }
+      : { ease: jacket ? 0.075 : knit ? 0.07 : 0.045, sleeve: shortSleeve ? 'short' : 'long', tucked: !jacket && !knit, neck: s.top === 'mockneck' || s.top === 'finalred' || s.top === 'atelierknit' ? 'high' : 'open', hem: jacket ? -0.46 : knit ? -0.14 : undefined };
+    wear(topGeo(build, cut, coarse), cloth(topMat));
+    // the outside of whatever's on the chest: things worn there are laid on it
+    let chestCut = cut;
+    const over = (extra: Partial<Cut>, mt: THREE.Material) => {
+      chestCut = { ...chestCut, sleeve: 'none', ...extra };
+      wear(topGeo(build, chestCut, coarse), cloth(mt));
+    };
+    const lay = (pts: [number, number, number][], mt: THREE.Material, lift = 0.012, cols = 4) => {
+      const o = mesh(strip(topField(build, chestCut), pts, lift, cols), mt);
+      this.spine.add(o);
+      return o;
+    };
+    const frontZ = (y: number, x = 0) => frontOf(topField(build, chestCut), x, y) + 0.004;
+    const band = (from: number, to: number, out: number, mt: THREE.Material) => wear(bandGeo(build, chestCut, from, to, out, coarse), cloth(mt));
+    // belt
+    if (cut.tucked) {
+      band(0.05, 0.17, 0.022, m(s.bottoms === 'slimtour' ? '#f4f2ec' : '#2a1d14', 0.45));
+      const buckle = mesh(new THREE.BoxGeometry(0.12, 0.095, 0.03), m('#c9a24a', 0.3, { metalness: 0.8 }));
+      buckle.position.set(0, 0.11, frontOf(topField(build, { ...chestCut, sleeve: 'none', hem: -1 }), 0, 0.11) + 0.025);
+      this.hips.add(buckle);
+    }
+    // a sweater vest over the shirt
+    if (s.top === 'vest' && !outer) over({ ease: 0.105, tucked: false, hem: 0.03 }, m(s.accent, 0.95));
+    // a folded collar, and the buttons under it
+    const foldCollar = (mt: THREE.Material, long = 1) => {
+      const g = mesh(collarGeo(build, chestCut, long), sided(mt));
+      this.spine.add(g);
+    };
+    const buttons = (ys: number[], mt: THREE.Material) => {
+      for (const y of ys) this.spine.add(mesh(shared('button', () => new THREE.CylinderGeometry(0.017, 0.017, 0.012, 10).rotateX(Math.PI / 2)), mt).translateY(y).translateZ(frontZ(y) + 0.014));
+    };
+    if (!outer && s.top === 'rugby') {
+      foldCollar(m('#f7f6f0', 0.7));
+      lay([[0, 1.3, 0.055], [0, 1.74, 0.055]], m('#f7f6f0', 0.7));
+      buttons([1.42, 1.56, 1.7], m('#cfcac0', 0.4));
     }
     if (!outer && (s.top === 'maisonpolo' || s.top === 'polo' || s.top === 'vest' || s.top === 'uniform' || s.top === 'hawaiian' || s.top === 'tourpolo' || s.top === 'argyle' || s.top === 'stripepolo' || s.top === 'retro' || s.top === 'goldlame')) {
-      const collar = mesh(new THREE.TorusGeometry(s.top === 'retro' ? 0.24 : 0.21, s.top === 'retro' ? 0.075 : 0.055, 8, 20), s.top === 'hawaiian' || s.top === 'goldlame' ? topMat : s.top === 'maisonpolo' ? m('#c9a24a', 0.3, { metalness: 0.6 }) : m(s.top === 'vest' || s.top === 'argyle' || s.top === 'stripepolo' ? '#f4f1e8' : s.top === 'tourpolo' ? '#141414' : s.top === 'retro' ? s.topColor : s.accent, 0.7));
-      collar.rotation.x = Math.PI / 2 - 0.3;
-      collar.scale.set(w, 1, 0.9);
-      collar.position.set(0, 1.9, 0.03);
-      this.spine.add(collar);
+      const cm = s.top === 'hawaiian' || s.top === 'goldlame' ? topMat : s.top === 'maisonpolo' ? m('#c9a24a', 0.3, { metalness: 0.6 }) : m(s.top === 'vest' || s.top === 'argyle' || s.top === 'stripepolo' ? '#f4f1e8' : s.top === 'tourpolo' ? '#141414' : s.top === 'retro' ? s.topColor : s.accent, 0.75);
+      foldCollar(cm, s.top === 'retro' ? 1.8 : 1);
+      if (s.top !== 'argyle' && s.top !== 'vest') {
+        lay([[0, 1.36, 0.042], [0, 1.74, 0.042]], s.top === 'maisonpolo' ? cm : topMat, 0.01);
+        buttons([1.44, 1.58, 1.71], m('#f1ede2', 0.35));
+      }
     }
-    if (s.top === 'quarterzip' || s.top === 'cashmere' || s.top === 'tourzip') {
-      this.spine.add(mesh(new THREE.CylinderGeometry(0.27, 0.3, 0.3, 14), kit ? m(kit.secondary, 0.8) : topMat).translateY(1.8));
-      this.spine.add(mesh(new THREE.BoxGeometry(0.04, 0.5, 0.02), s.top === 'tourzip' ? m(s.accent, 0.4) : m('#b8955a', 0.3, { metalness: 0.7 })).translateY(1.55).translateZ(0.4));
+    if (!outer && (s.top === 'quarterzip' || s.top === 'cashmere' || s.top === 'tourzip')) {
+      // a stand-up collar, a short zip, and a little pull on it
+      this.spine.add(mesh(lathe(V(0, 1.66, 0.02), V(0, 1.98, -0.02), [[0, 0.2], [0.35, 0.25], [0.65, 0.23], [0.97, 0.222], [1, 0.212]], 32, 0.94), kit ? m(kit.secondary, 0.8) : topMat));
+      const zm = s.top === 'tourzip' ? m(s.accent, 0.4) : m('#b8955a', 0.3, { metalness: 0.7 });
+      lay([[0, 1.3, 0.014], [0, 1.76, 0.014]], zm, 0.01, 2);
+      this.spine.add(mesh(new THREE.BoxGeometry(0.03, 0.075, 0.014), zm).translateY(1.68).translateZ(frontZ(1.68) + 0.022));
     }
     // the tour zip: a contrast band across the chest, in the accent colour
-    if (s.top === 'tourzip' && !outer) {
-      const band = mesh(lathe(V(0, 1.36, 0), V(0, 1.46, 0), [[0, torsoR(1.36) + 0.012], [1, torsoR(1.46) + 0.012]], 22), m(s.accent, 0.6));
-      band.scale.set(w * 1.05, 1, 0.66 * w);
-      this.spine.add(band);
-    }
+    if (s.top === 'tourzip' && !outer) band(1.2, 1.31, 0.008, m(s.accent, 0.6));
     // the hoodie: the hood lying at the back of the neck, a front pocket and the drawstrings
     if (s.top === 'hoodie' && !outer) {
-      const hood = mesh(new THREE.TorusGeometry(0.26, 0.11, 8, 18, Math.PI * 1.3), topMat);
-      hood.rotation.set(Math.PI / 2, 0, Math.PI * 0.85);
-      hood.position.set(0, 1.95, -0.07);
-      this.spine.add(hood);
-      this.spine.add(mesh(new THREE.BoxGeometry(0.62 * w, 0.3, 0.04), topMat).translateY(0.62).translateZ(frontZ(0.62) + 0.01));
+      this.spine.add(mesh(hoodGeo(), cloth(topMat)));
+      lay([[0, 0.42, 0.33 * w], [0, 0.6, 0.31 * w], [0, 0.78, 0.2 * w]], topMat, 0.03, 8);
       for (const x of [-0.08, 0.08]) this.spine.add(mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.32, 5), m('#f4f2ec', 0.6)).translateX(x).translateY(1.7).translateZ(frontZ(1.7) + 0.02));
     }
     // the crewneck: a ribbed round collar and the club's letters across the chest
     if (s.top === 'crewneck' && !outer) {
-      const rib = mesh(new THREE.TorusGeometry(0.22, 0.045, 8, 20), m(shade(s.topColor, -0.1), 0.95));
-      rib.rotation.x = Math.PI / 2 - 0.3;
-      rib.scale.set(w, 1, 0.9);
-      rib.position.set(0, 1.9, 0.03);
+      const rib = mesh(new THREE.TorusGeometry(0.212, 0.034, 10, 32), m(shade(s.topColor, -0.1), 0.95));
+      rib.rotation.x = Math.PI / 2 + 0.16;
+      rib.position.set(0, 1.85, 0.0);
       this.spine.add(rib);
-      const word = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.2), patchTex('CCC', s.topColor, s.accent));
-      word.position.set(0, 1.42, frontZ(1.42) + 0.012);
-      this.spine.add(word);
+      lay([[0, 1.25, 0.3], [0, 1.45, 0.3]], patchTex('CCC', s.topColor, s.accent), 0.006, 8);
     }
     // the kit's letters, on the left of the chest
     if (kit && !outer) {
-      const patch = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.25), monoTex(kit.mono, kit.secondary));
-      patch.position.set(0.2 * w, 1.5, frontZ(1.5) - 0.01);
-      patch.rotation.y = 0.3;
-      this.spine.add(patch);
+      lay([[0.2 * w, 1.26, 0.17], [0.2 * w, 1.46, 0.17]], monoTex(kit.mono, kit.secondary), 0.008, 6);
     }
     // the tour polo: sponsor patches on the chest and both sleeves (made-up names)
     if (s.top === 'tourpolo' && !outer) {
-      const chest = new THREE.Mesh(new THREE.PlaneGeometry(0.4, 0.15), patchTex('CLAUDE', '#163b2c', '#e6cf9f'));
-      chest.position.set(0.2 * w, 1.5, frontZ(1.5) - 0.01);
-      chest.rotation.y = 0.3;
-      this.spine.add(chest);
-      const left = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.13), patchTex('BIRDIE', '#e2543d', '#ffffff'));
-      left.position.set(-0.2 * w, 1.52, frontZ(1.52) - 0.01);
-      left.rotation.y = -0.3;
-      this.spine.add(left);
-      const belly = new THREE.Mesh(new THREE.PlaneGeometry(0.46, 0.13), patchTex('CCC TOUR', '#141414', '#d4af37'));
-      belly.position.set(0, 1.18, frontZ(1.18) + 0.01);
-      this.spine.add(belly);
+      lay([[0.22 * w, 1.33, 0.14], [0.22 * w, 1.44, 0.14]], patchTex('CLAUDE', '#163b2c', '#e6cf9f'), 0.007, 6);
+      lay([[-0.22 * w, 1.33, 0.13], [-0.22 * w, 1.43, 0.13]], patchTex('BIRDIE', '#e2543d', '#ffffff'), 0.007, 6);
+      lay([[0, 0.94, 0.21], [0, 1.06, 0.21]], patchTex('CCC TOUR', '#141414', '#d4af37'), 0.007, 6);
     }
     // the jackets and layers from the Pro Shop
     if (s.outer) {
       const om = OUTER[s.outer];
       const zip = m('#c9ccd1', 0.3, { metalness: 0.8 });
       if (s.outer === 'gilet' || s.outer === 'quiltvest') {
-        // a gilet: the torso's shape a touch bigger, sleeveless, zipped
-        const g = mesh(lathe(V(0, 0.06, 0), V(0, 1.86, 0), TORSO.slice(0, 8).map(([t, r]) => [t / TORSO[7][0], r + 0.045] as [number, number]), 22), om);
-        g.scale.set(w * 1.05, 1, 0.66 * w);
-        this.spine.add(g);
+        // a gilet: sleeveless, padded, zipped
+        over({ ease: chestCut.ease + 0.055, tucked: false, puff: 0.03, hem: -0.08, crease: 0.4 }, om);
       }
-      if (s.outer === 'puffer') torso.scale.multiplyScalar(1.07);
       if (s.outer === 'windbreaker' || s.outer === 'rainjacket' || s.outer === 'puffer' || s.outer === 'gilet' || s.outer === 'quiltvest') {
         // a stand-up collar and a zip down the front
-        this.spine.add(mesh(lathe(V(0, 1.8, 0.02), V(0, 2.05, 0.01), [[0, 0.27], [1, 0.25]], 18, 0.92), om));
-        this.spine.add(mesh(new THREE.BoxGeometry(0.035, 1.6, 0.02), zip).translateY(1.1).translateZ(frontZ(1.1) + 0.03));
+        this.spine.add(mesh(lathe(V(0, 1.72, 0.0), V(0, 2.03, -0.01), [[0, 0.3], [0.5, 0.25], [1, 0.24]], 28, 0.94), om));
+        lay([[0, 0.02, 0.016], [0, 1.78, 0.016]], zip, 0.01, 2);
       }
       if (s.outer === 'rainjacket') {
         // the hood, rolled at the back of the neck
-        const hood = mesh(new THREE.TorusGeometry(0.24, 0.1, 8, 18, Math.PI * 1.3), om);
-        hood.rotation.set(Math.PI / 2, 0, Math.PI * 0.85);
-        hood.position.set(0, 1.98, -0.05);
-        this.spine.add(hood);
+        this.spine.add(mesh(hoodGeo(), cloth(om)));
       }
       if (s.outer === 'windbreaker' || s.outer === 'rainjacket') {
         // the elastic hem at the waist
-        const hem = mesh(lathe(V(0, 0.02, 0), V(0, 0.16, 0), [[0, torsoR(0.05) + 0.03], [1, torsoR(0.12) + 0.03]], 20), m('#f4f1e8', 0.6));
-        hem.scale.set(w * 1.05, 1, 0.66 * w);
-        this.spine.add(hem);
+        band(-0.17, -0.05, 0.028, m('#f4f1e8', 0.6));
       }
       if (s.outer === 'robe') {
         // the school robe: down to the ankle, wide, a hood lying at the back of the neck
-        const tail = mesh(lathe(V(0, -2.55, 0), V(0, 0.25, 0), [[0, 0.78], [0.5, 0.62], [1, 0.5]], 22), om);
-        tail.scale.set(w * 1.06, 1, 0.78 * w);
-        this.hips.add(tail);
-        const hood = mesh(new THREE.TorusGeometry(0.27, 0.12, 8, 18, Math.PI * 1.3), om);
-        hood.rotation.set(Math.PI / 2, 0, Math.PI * 0.85);
-        hood.position.set(0, 1.97, -0.08);
-        this.spine.add(hood);
+        this.hips.add(mesh(coatSkirt(build, cut, -0.36, -2.62, 0.3, 0.035), sided(om)));
+        this.spine.add(mesh(hoodGeo(), cloth(om)));
       }
       if (s.outer === 'wolfparka' || s.outer === 'snowparka') {
         // a parka for the north: puffed, a fur ruff round the neck and a fur-trimmed hood down the back, a short skirt
-        torso.scale.multiplyScalar(1.08);
         const fur = m(s.outer === 'snowparka' ? '#d8cfc2' : '#9a9188', 1);
         const ruff = mesh(new THREE.TorusGeometry(0.31, 0.12, 8, 20), fur);
         ruff.rotation.x = Math.PI / 2 - 0.15;
         ruff.scale.set(w, 1, 0.95);
         ruff.position.set(0, 1.9, 0);
         this.spine.add(ruff);
-        const hood = mesh(new THREE.TorusGeometry(0.28, 0.13, 8, 18, Math.PI * 1.3), om);
-        hood.rotation.set(Math.PI / 2, 0, Math.PI * 0.85);
-        hood.position.set(0, 1.98, -0.1);
-        this.spine.add(hood);
-        this.spine.add(mesh(new THREE.BoxGeometry(0.035, 1.5, 0.02), zip).translateY(1.15).translateZ(frontZ(1.15) + 0.04));
-        const skirt = mesh(lathe(V(0, -0.75, 0), V(0, 0.25, 0), [[0, 0.56], [1, 0.5]], 22), om);
-        skirt.scale.set(w * 1.06, 1, 0.76 * w);
-        this.hips.add(skirt);
+        this.spine.add(mesh(hoodGeo(), cloth(om)));
+        lay([[0, 0.0, 0.018], [0, 1.74, 0.018]], zip, 0.012, 2);
+        this.hips.add(mesh(coatSkirt(build, cut, -0.1, -0.78, 0.09, 0.012), sided(om)));
       }
       if (s.outer === 'furcloak' || s.outer === 'crimsoncloak') {
         // a cloak from the shoulders to the back of the knee; the north's with a thick black fur mantle, the capital's
         // crimson with a gold clasp at each shoulder
-        const cloth = s.outer === 'furcloak' ? m('#1c1917', 0.95) : m('#8e1b1b', 0.65);
-        const cape = mesh(new THREE.CylinderGeometry(0.5 * w, 0.78 * w, 2.9, 18, 1, true, Math.PI * 0.62, Math.PI * 0.76), cloth);
-        (cape.material as THREE.MeshStandardMaterial).side = THREE.DoubleSide;
-        cape.scale.set(1, 1, 0.75);
-        cape.position.set(0, 0.55, -0.04);
-        this.spine.add(cape);
+        this.spine.add(mesh(cloakGeo(build, -1.25), sided(s.outer === 'furcloak' ? m('#1c1917', 0.95) : m('#8e1b1b', 0.65))));
         if (s.outer === 'furcloak') {
           const mantle = mesh(new THREE.TorusGeometry(0.36 * w, 0.16, 8, 22), m('#2a2622', 1));
           mantle.rotation.x = Math.PI / 2 - 0.1;
@@ -980,31 +1031,29 @@ export class Golfer {
       }
       if (s.outer === 'overcoat') {
         // the coat's skirt, down past the knee
-        const tail = mesh(lathe(V(0, -1.55, 0), V(0, 0.25, 0), [[0, 0.62], [0.6, 0.55], [1, 0.5]], 22), om);
-        tail.scale.set(w * 1.04, 1, 0.74 * w);
-        this.hips.add(tail);
+        this.hips.add(mesh(coatSkirt(build, cut, -0.36, -1.7, 0.13), sided(om)));
       }
     }
-    if (s.top === 'retro' && !outer) {
-      // the 70s band across the chest, in the shirt colour
-      const band = mesh(lathe(V(0, 1.22, 0), V(0, 1.45, 0), [[0, torsoR(1.22) + 0.012], [1, torsoR(1.45) + 0.012]], 22), m(s.topColor, 0.7));
-      band.scale.set(w * 1.05, 1, 0.66 * w);
-      this.spine.add(band);
-    }
-    if (s.top === 'cardigan' || s.top === 'blazer' || s.top === 'goldblazer' || s.top === 'tweed' || s.outer === 'velvet' || s.outer === 'overcoat' || s.outer === 'hofblazer' || s.outer === 'founders' || s.outer === 'robe') {
-      // shirt and tie showing at the open front, and lapels
-      this.spine.add(mesh(new THREE.BoxGeometry(0.34, 0.75, 0.05), m('#f6f3ea', 0.6)).translateY(1.45).translateZ(frontZ(1.45)));
-      if (s.top !== 'cardigan' && s.outer !== 'founders' && !s.bowtie) this.spine.add(mesh(new THREE.BoxGeometry(0.1, 0.6, 0.03), m(s.top === 'goldblazer' ? '#b8955a' : '#7a1f2b', 0.5)).translateY(1.4).translateZ(frontZ(1.4) + 0.02));
+    // the 70s band across the chest, in the shirt colour
+    if (s.top === 'retro' && !outer) band(1.08, 1.3, 0.008, m(s.topColor, 0.7));
+    if (jacket) {
+      // shirt and tie showing at the open front, the shirt's collar, and lapels rolled back from it
+      const low = s.top === 'cardigan' ? 0.95 : 0.82;
+      const tie = s.top !== 'cardigan' && s.outer !== 'founders' && !s.bowtie;
+      lay([[0, low, 0.012], [0, 1.3, 0.12], [0, 1.7, 0.18], [0, 1.83, 0.18]], m('#f6f3ea', 0.7), 0.018, 12);
+      if (tie) lay([[0, low + 0.06, 0.02], [0, 1.05, 0.062], [0, 1.62, 0.036], [0, 1.72, 0.052], [0, 1.8, 0.04]], m(s.top === 'goldblazer' ? '#b8955a' : '#7a1f2b', 0.45), 0.03);
+      foldCollar(m('#f6f3ea', 0.7));
       const trim = (s.top === 'goldblazer' && !outer) || s.outer === 'hofblazer' ? m('#c9a24a', 0.3, { metalness: 0.6 }) : s.outer === 'robe' ? m(HOUSE[s.scarf ?? 'scarlet'][0], 0.6) : s.outer === 'velvet' ? m('#141414', 0.2) : topMat;
       for (const side of [-1, 1]) {
-        const lap = mesh(new THREE.BoxGeometry(0.14, 0.7, 0.04), trim);
-        lap.position.set(0.17 * side, 1.45, frontZ(1.45) + 0.02);
-        lap.rotation.z = 0.25 * side;
-        this.spine.add(lap);
+        if (s.top === 'cardigan' && !outer) lay([[0.02 * side, low - 0.02, 0.035], [0.15 * side, 1.35, 0.035], [0.22 * side, 1.76, 0.03]], topMat, 0.036, 3);
+        else lay([[0.03 * side, low - 0.02, 0.02], [0.17 * side, 1.25, 0.075], [0.235 * side, 1.5, 0.095], [0.225 * side, 1.56, 0.05], [0.2 * side, 1.78, 0.05]], trim, 0.026, 4);
       }
+      if (s.outer !== 'hofblazer' && s.outer !== 'founders') for (const y of [low - 0.1, low - 0.36]) this.spine.add(mesh(shared('coatbutton', () => new THREE.CylinderGeometry(0.03, 0.03, 0.016, 14).rotateX(Math.PI / 2)), s.top === 'goldblazer' || s.top === 'blazer' ? GOLD() : m('#2a1d14', 0.4)).translateY(y).translateZ(frontZ(y) + 0.012));
+      if (s.top === 'blazer' || s.top === 'goldblazer') lay([[0.3, 1.02, 0.08], [0.3, 1.05, 0.08]], topMat, 0.016);
       if (s.top === 'blazer' || s.top === 'goldblazer' || s.outer === 'hofblazer' || s.outer === 'founders') {
         const badge = mesh(new THREE.CircleGeometry(s.outer === 'hofblazer' || s.outer === 'founders' ? 0.11 : 0.08, 12), m('#d4af37', 0.25, { metalness: 0.8 }));
-        badge.position.set(-0.3, 1.35, frontZ(1.35) + 0.03);
+        badge.position.set(0.31, 1.2, frontZ(1.2, 0.31) + 0.014);
+        badge.rotation.y = 0.3;
         this.spine.add(badge);
       }
       if (s.outer === 'hofblazer' || s.outer === 'founders') {
@@ -1016,16 +1065,14 @@ export class Golfer {
     // crimson doublet, quilted, with a gold collar and gold buttons
     if (s.top === 'jerkin' && !outer) {
       const lace = m('#2a1a10', 0.8);
-      for (let k = 0; k < 4; k++) this.spine.add(mesh(new THREE.BoxGeometry(0.16, 0.025, 0.02), lace).translateY(1.25 + k * 0.14).translateZ(frontZ(1.25 + k * 0.14) + 0.01));
-      const belt = mesh(lathe(V(0, 0.08, 0), V(0, 0.2, 0), [[0, torsoR(0.1) + 0.02], [1, torsoR(0.18) + 0.02]], 20), m('#2a1a10', 0.5));
-      belt.scale.set(w * 1.05, 1, 0.66 * w);
-      this.spine.add(belt);
+      for (let k = 0; k < 4; k++) this.spine.add(mesh(new THREE.BoxGeometry(0.16, 0.025, 0.02), lace).translateY(1.2 + k * 0.14).translateZ(frontZ(1.2 + k * 0.14) + 0.01));
+      band(0.1, 0.23, 0.018, m('#2a1a10', 0.5));
       this.spine.add(mesh(new THREE.BoxGeometry(0.14, 0.1, 0.03), m('#9a8a6a', 0.35, { metalness: 0.7 })).translateY(0.14).translateZ(frontZ(0.14) + 0.03));
     }
     if (s.top === 'doublet' && !outer) {
       const collar = mesh(lathe(V(0, 1.82, 0.02), V(0, 2.0, 0.01), [[0, 0.27], [1, 0.25]], 18, 0.92), GOLD());
       this.spine.add(collar);
-      for (const y of [1.6, 1.4, 1.2, 1.0, 0.8]) this.spine.add(mesh(new THREE.SphereGeometry(0.03, 8, 6), GOLD()).translateY(y).translateZ(frontZ(y) + 0.02));
+      for (const y of [1.6, 1.4, 1.2, 1.0, 0.8, 0.6]) this.spine.add(mesh(new THREE.SphereGeometry(0.03, 8, 6), GOLD()).translateY(y).translateZ(frontZ(y) + 0.02));
     }
     // the Ice King (Dec 2): spiked ice pauldrons, an ice cloak behind, a frost glow round the chest
     if (s.iceking) {
@@ -1043,10 +1090,7 @@ export class Golfer {
         }
       }
       const frost = m('#dff3fb', 0.3, { transparent: true, opacity: 0.75, emissive: '#6fc4ee', emissiveIntensity: 0.2, side: THREE.DoubleSide });
-      const cloak = mesh(new THREE.CylinderGeometry(0.5 * w, 0.85 * w, 3.1, 18, 1, true, Math.PI * 0.62, Math.PI * 0.76), frost);
-      cloak.scale.set(1, 1, 0.75);
-      cloak.position.set(0, 0.45, -0.05);
-      this.spine.add(cloak);
+      this.spine.add(mesh(cloakGeo(build, -1.4), frost));
       // a cold light on the chest
       this.spine.add(mesh(new THREE.OctahedronGeometry(0.1, 0), m('#e9fbff', 0.05, { emissive: '#7fd6ff', emissiveIntensity: 1.2 })).translateY(1.45).translateZ(frontZ(1.45) + 0.05));
     }
@@ -1054,17 +1098,13 @@ export class Golfer {
     if (s.scarf) {
       const [c1, c2] = HOUSE[s.scarf];
       const knit = patternTex('stripes', c1, c2);
-      const wrap = mesh(new THREE.TorusGeometry(0.27, 0.09, 8, 20), knit);
-      wrap.rotation.x = Math.PI / 2 - 0.2;
-      wrap.scale.set(w, 1, 0.92);
-      wrap.position.set(0, 1.88, 0.02);
+      const wrap = mesh(new THREE.TorusGeometry(0.235, 0.085, 12, 32), knit);
+      wrap.rotation.x = Math.PI / 2 + 0.12;
+      wrap.scale.set(1.04, 1, 1.2);
+      wrap.position.set(0, 1.87, 0.0);
       this.spine.add(wrap);
-      for (const [x, len, tilt] of [[-0.1, 0.9, 0.05], [0.12, 0.7, -0.08]] as [number, number, number][]) {
-        const end = mesh(new THREE.BoxGeometry(0.17, len, 0.05), knit);
-        end.position.set(x, 1.82 - len / 2, frontZ(1.82 - len / 2) + 0.06);
-        end.rotation.z = tilt;
-        this.spine.add(end);
-      }
+      lay([[-0.06, 1.0, 0.085], [-0.09, 1.45, 0.08], [-0.05, 1.8, 0.07]], knit, 0.05, 5);
+      lay([[0.13, 1.18, 0.085], [0.1, 1.5, 0.08], [0.04, 1.8, 0.07]], knit, 0.075, 5);
     }
     // a gold chain round the neck, with a little club-head pendant
     if (s.chain) {
@@ -1078,120 +1118,77 @@ export class Golfer {
     }
     if (s.bowtie) this.spine.add(mesh(new THREE.BoxGeometry(0.26, 0.09, 0.05), m('#163b2c', 0.5)).translateY(1.84).translateZ(frontZ(1.84) + 0.03));
 
-    // head: a sculpted skull and face on a neck
-    this.spine.add(this.head);
-    this.head.position.y = 1.95;
-    this.head.add(mesh(lathe(V(0, -0.25, -0.02), V(0, 0.3, -0.03), [[0, 0.21], [0.4, 0.175], [1, 0.17]], 14, 0.92), skin));
-    this.head.add(mesh(headGeo(), skin));
-    const eyeY = HEAD_Y + 0.07 * HEAD_R;
-    const eyeX = 0.3 * HEAD_R;
-    const brow = s.hair === 'bald' ? '#9a8a78' : s.hairColor === '#e8e6e0' || s.hairColor === '#9c9c98' ? '#8f8f8a' : s.hairColor;
+    // the head: a sculpted face, eyes under their lids, brows and ears
+    const shadow = s.face === 'stubble' ? 'stubble' : s.face === 'beard' || s.face === 'goatee' ? 'beard' : 'none';
+    this.head.add(mesh(headSkin(jaw, shadow, far), skin));
+    const browC = s.hair === 'bald' && s.face === 'none' ? '#6b5a4a' : s.hairColor === '#e8e6e0' || s.hairColor === '#9c9c98' ? '#8f8f8a' : s.hairColor;
+    const eyeY = HEAD_Y + EYE.y * HEAD_R;
     for (const side of [-1, 1]) {
-      const ex = eyeX * side;
-      const ez = faceZ(ex, eyeY);
       const eye = new THREE.Group();
-      eye.position.set(ex, eyeY, ez - 0.024);
-      eye.add(mesh(shared('eyeball', () => new THREE.SphereGeometry(0.052, 12, 8)), m('#f7f3ec', 0.35)));
-      const iris = mesh(new THREE.CircleGeometry(0.03, 18), m(eyeOf(s), 0.3));
-      iris.position.z = 0.0515;
-      eye.add(iris);
-      const pupil = mesh(new THREE.CircleGeometry(0.014, 14), m('#0c0a09', 0.2));
-      pupil.position.z = 0.052;
-      eye.add(pupil);
-      const glint = mesh(new THREE.CircleGeometry(0.0055, 8), new THREE.MeshBasicMaterial({ color: '#ffffff' }));
-      glint.position.set(0.009, 0.01, 0.0525);
-      eye.add(glint);
-      // the lids: the upper one over the top of the eye, a softer lower one
-      const lid = mesh(shared('lid', () => new THREE.SphereGeometry(0.057, 12, 5, 0, Math.PI * 2, 0, 0.95)), skin);
-      lid.rotation.x = 0.12;
-      eye.add(lid);
-      const low = mesh(shared('lowlid', () => new THREE.SphereGeometry(0.055, 12, 4, 0, Math.PI * 2, 2.55, 0.6)), skin);
-      low.rotation.x = -0.25;
-      eye.add(low);
-      this.head.add(eye);
-      // the brow, a soft arch
-      const by = eyeY + 0.07;
-      const bz = faceZ(ex, by) + 0.008;
-      const arch = new THREE.CatmullRomCurve3([V(ex - 0.065 * side, by - 0.008, bz - 0.012), V(ex - 0.005 * side, by + 0.012, bz + 0.004), V(ex + 0.06 * side, by - 0.004, bz - 0.022)]);
-      this.head.add(mesh(new THREE.TubeGeometry(arch, 8, 0.0135, 6, false), m(brow, 0.9)));
-      // the ears: a shell with a darker hollow
-      const ear = mesh(new THREE.SphereGeometry(1, 14, 10), skin);
-      ear.scale.set(0.032, 0.088, 0.062);
-      ear.position.set(0.348 * side, HEAD_Y + 0.01, -0.03);
-      ear.rotation.y = -0.35 * side;
-      this.head.add(ear);
-      const hollow = mesh(new THREE.SphereGeometry(1, 10, 8), m(shade(s.skin, -0.18), 0.7));
-      hollow.scale.set(0.012, 0.05, 0.034);
-      hollow.position.set(0.37 * side, HEAD_Y, -0.025);
-      hollow.rotation.y = -0.35 * side;
-      this.head.add(hollow);
+      const ex = EYE.x * HEAD_R * side;
+      eye.position.set(ex, eyeY, faceZ(ex, eyeY) - EYE_R * 0.66);
+      eye.rotation.y = 0.12 * side;
+      const ball = mesh(eyeBall(), eyeMat(eyeOf(s)));
+      ball.rotation.y = -0.1 * side;
+      eye.add(ball, mesh(lid(true), skin), mesh(lid(false), skin), mesh(lashes(), m('#1a1210', 0.9)));
+      this.head.add(eye, mesh(brow(side), m(shade(browC, -0.25), 0.95)));
+      const e = mesh(ear(side), skin);
+      e.position.set(0.345 * side, HEAD_Y - 0.01, -0.035);
+      e.rotation.y = 0.25 * side;
+      this.head.add(e);
     }
-    // the nose: a bridge, a rounded tip and the wings either side
-    const ny = HEAD_Y - 0.11 * HEAD_R;
-    const nz = faceZ(0, ny);
-    this.head.add(mesh(lathe(V(0, eyeY + 0.01, faceZ(0, eyeY) - 0.01), V(0, ny + 0.015, nz + 0.045), [[0, 0.026], [0.6, 0.03], [1, 0.034]], 10, 0.8), skin));
-    this.head.add(mesh(joint(V(0, ny + 0.005, nz + 0.042), 0.033), skin));
-    for (const side of [-1, 1]) this.head.add(mesh(joint(V(0.03 * side, ny - 0.006, nz + 0.018), 0.022), skin));
-    // the mouth: upper and lower lips, a slight smile at the corners
-    const my = HEAD_Y - 0.46 * HEAD_R;
-    const mz = faceZ(0, my) + (s.face === 'beard' ? 0.03 : 0.002);
-    const lip = (y: number, r: number, curve: number) =>
-      mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(-0.055, y + curve, mz - 0.018), V(0, y, mz + 0.004), V(0.055, y + curve, mz - 0.018)]), 10, r, 8, false), lipM);
-    this.head.add(lip(my + 0.012, 0.014, 0.006));
-    this.head.add(lip(my - 0.012, 0.017, 0.01));
-    this.head.add(mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(-0.058, my + 0.008, mz - 0.016), V(0, my, mz + 0.006), V(0.058, my + 0.008, mz - 0.016)]), 10, 0.005, 5, false), m(shade(lipOf(s.skin), -0.35), 0.6)));
-    this.addHair(s);
-    this.addFaceHair(s);
+    this.addHair(s, far);
+    this.addFaceHair(s, jaw);
     this.addHat(s);
     if (s.aviators) {
       const lens = m('#1d2a33', 0.05, { metalness: 0.6 });
       for (const side of [-1, 1]) {
-        const l = mesh(new THREE.SphereGeometry(0.1, 12, 8), lens);
-        l.scale.set(1.1, 0.85, 0.35);
-        l.position.set(0.14 * side, 0.54, 0.42);
+        const l = mesh(new THREE.SphereGeometry(0.1, 18, 12), lens);
+        l.scale.set(1.06, 0.9, 0.22);
+        l.position.set(0.14 * side, HEAD_Y - 0.005, 0.428);
+        l.rotation.y = 0.24 * side;
         this.head.add(l);
+        this.head.add(mesh(new THREE.BoxGeometry(0.011, 0.014, 0.42), GOLD()).translateX(0.31 * side).translateY(HEAD_Y + 0.05).translateZ(0.21).rotateY(-0.28 * side));
       }
-      this.head.add(mesh(new THREE.BoxGeometry(0.42, 0.02, 0.02), GOLD()).translateY(0.6).translateZ(0.44));
+      this.head.add(mesh(new THREE.BoxGeometry(0.3, 0.014, 0.014), GOLD()).translateY(HEAD_Y + 0.062).translateZ(0.436));
     }
     // glasses from the Pro Shop, across the eyes
     if (s.eyewear) {
       const ey = HEAD_Y + 0.07 * HEAD_R;
-      const ez = faceZ(0, ey) + 0.035;
+      const lensOf = (c: string, metalness: number, opacity: number) => m(c, 0.05, { metalness, side: THREE.DoubleSide, transparent: true, opacity });
       if (s.eyewear === 'halfrim') {
         // tour half-rims: a white brow bar over a pair of rose lenses
-        const lens = mesh(new THREE.CylinderGeometry(0.4, 0.4, 0.1, 24, 1, true, -Math.PI * 0.25, Math.PI * 0.5), m('#d86a7a', 0.05, { metalness: 0.6, side: THREE.DoubleSide, transparent: true, opacity: 0.8 }));
-        lens.position.set(0, ey - 0.01, ez - 0.4);
-        this.head.add(lens);
-        const brow = mesh(new THREE.CylinderGeometry(0.405, 0.405, 0.035, 24, 1, true, -Math.PI * 0.26, Math.PI * 0.52), m('#f7f7f4', 0.4, { side: THREE.DoubleSide }));
-        brow.position.set(0, ey + 0.055, ez - 0.4);
-        this.head.add(brow);
+        this.head.add(mesh(wrapLens(ey - 0.065, ey + 0.045, 0.03), lensOf('#d86a7a', 0.6, 0.8)), mesh(wrapLens(ey + 0.035, ey + 0.068, 0.03, 0.014), m('#f7f7f4', 0.4)));
       } else if (s.eyewear === 'sport' || s.eyewear === 'shield') {
         // one curved lens wrapping round the face
-        const lens = mesh(new THREE.CylinderGeometry(0.4, 0.4, s.eyewear === 'shield' ? 0.17 : 0.11, 24, 1, true, -Math.PI * 0.27, Math.PI * 0.54), m(s.eyewear === 'shield' ? '#b8741f' : '#e2602a', 0.05, { metalness: 0.9, side: THREE.DoubleSide, transparent: true, opacity: 0.85 }));
-        lens.position.set(0, ey + (s.eyewear === 'shield' ? 0.02 : 0), ez - 0.4);
-        this.head.add(lens);
-        const bar = mesh(new THREE.CylinderGeometry(0.405, 0.405, 0.025, 24, 1, true, -Math.PI * 0.27, Math.PI * 0.54), s.eyewear === 'shield' ? GOLD() : m('#141414', 0.4, { side: THREE.DoubleSide }));
-        bar.position.set(0, ey + (s.eyewear === 'shield' ? 0.105 : 0.06), ez - 0.4);
-        this.head.add(bar);
+        const tall = s.eyewear === 'shield';
+        this.head.add(
+          mesh(wrapLens(ey - (tall ? 0.085 : 0.065), ey + (tall ? 0.085 : 0.05), 0.03), lensOf(tall ? '#b8741f' : '#e2602a', 0.9, 0.88)),
+          mesh(wrapLens(ey + (tall ? 0.075 : 0.042), ey + (tall ? 0.1 : 0.066), 0.03, 0.013), tall ? GOLD() : m('#141414', 0.4)),
+        );
       } else {
         // round frames: tortoiseshell, or gold set with diamonds
         const frame = s.eyewear === 'diamond' || s.eyewear === 'wire' ? GOLD() : m('#6b4a2a', 0.35);
         for (const side of [-1, 1]) {
-          const ring = mesh(new THREE.TorusGeometry(s.eyewear === 'wire' ? 0.066 : 0.058, s.eyewear === 'wire' ? 0.006 : 0.011, 6, 20), frame);
-          ring.position.set(0.126 * side, ey, faceZ(0.126 * side, ey) + 0.03);
+          const ring = mesh(new THREE.TorusGeometry(s.eyewear === 'wire' ? 0.084 : 0.078, s.eyewear === 'wire' ? 0.006 : 0.011, 8, 28), frame);
+          ring.position.set(0.138 * side, ey - 0.012, 0.425);
+          ring.rotation.y = 0.16 * side;
           this.head.add(ring);
-          const glass = mesh(new THREE.CircleGeometry(0.056, 18), new THREE.MeshStandardMaterial({ color: '#cfe0e8', transparent: true, opacity: 0.25, roughness: 0.05 }));
+          const glass = mesh(new THREE.CircleGeometry(0.076, 22), new THREE.MeshStandardMaterial({ color: '#cfe0e8', transparent: true, opacity: 0.25, roughness: 0.05 }));
           glass.position.copy(ring.position);
+          glass.rotation.copy(ring.rotation);
+          // the arm, back to the ear
+          this.head.add(mesh(new THREE.BoxGeometry(0.011, 0.014, 0.42), frame).translateX(0.292 * side).translateY(ey).translateZ(0.2).rotateY(-0.33 * side));
           this.head.add(glass);
           if (s.eyewear === 'diamond')
             for (let k = 0; k < 8; k++) {
               const a = (k / 8) * Math.PI * 2;
               const d = mesh(shared('gem', () => new THREE.IcosahedronGeometry(0.012, 0)), DIAMOND());
-              d.position.copy(ring.position).add(V(Math.cos(a) * 0.058, Math.sin(a) * 0.058, 0.008));
+              d.position.copy(ring.position).add(V(Math.cos(a) * 0.078, Math.sin(a) * 0.078, 0.008));
               this.head.add(d);
             }
         }
-        this.head.add(mesh(new THREE.BoxGeometry(0.07, 0.012, 0.012), frame).translateY(ey).translateZ(faceZ(0, ey) + 0.035));
+        this.head.add(mesh(new THREE.BoxGeometry(0.13, 0.012, 0.012), frame).translateY(ey + 0.012).translateZ(0.438));
       }
     }
     if (s.earring) {
@@ -1200,75 +1197,51 @@ export class Golfer {
       this.head.add(stud);
     }
     if (s.monocle) {
-      const mono = mesh(new THREE.TorusGeometry(0.08, 0.012, 6, 16), m('#b8955a', 0.3, { metalness: 0.8 }));
-      mono.position.set(-0.14, 0.55, 0.42);
+      const mono = mesh(new THREE.TorusGeometry(0.084, 0.012, 8, 26), m('#b8955a', 0.3, { metalness: 0.8 }));
+      mono.position.set(-0.138, HEAD_Y + 0.01, 0.428);
+      mono.rotation.y = -0.16;
       this.head.add(mono);
     }
 
-    // arms and club live in the swing rig, pivoting at the chest
+    // the club swings from the chest; the hands go with it, and the arms follow the hands (see pose)
     this.spine.add(this.swing);
     this.swing.position.set(0, 1.45, 0.05);
     this.swing.add(this.plane);
-    // the hands on the grip: the lead hand (the target side, +x) above the trail hand
-    const grip = V(0, -2.05, 0.3);
+    this.plane.add(this.grip);
+    this.grip.position.set(0, GRIP, 0.3);
     for (const side of [-1, 1]) {
       const lead = side > 0;
-      const hand = grip.clone().add(V(0, lead ? -0.02 : -0.26, 0));
-      const shoulder = V(0.6 * side * w, 0.12, 0);
-      const wrist = hand.clone().add(V(0.05 * side, 0.08, -0.03));
-      const elbow = shoulder.clone().lerp(wrist, 0.5).add(V(0.1 * side, 0, 0.07));
-      // each arm on its own: the upper arm pivots at the shoulder and carries the forearm, which pivots at the elbow
-      // (still for the swing, so it plays as one rig; free for the reactions after a hole)
-      const upper = new THREE.Group();
-      upper.position.copy(shoulder);
-      this.plane.add(upper);
-      const lower = new THREE.Group();
-      lower.position.copy(elbow).sub(shoulder);
-      upper.add(lower);
-      this.arms.push({ upper, lower, side });
-      const toU = (o: THREE.Object3D) => (o.position.sub(shoulder), upper.add(o));
-      const toL = (o: THREE.Object3D) => (o.position.sub(elbow), lower.add(o));
-      toU(mesh(joint(shoulder, 0.19 * w, 0.85), topMat));
-      // the arm under the sleeve: an upper arm with some shape to it, a forearm narrowing to the wrist
-      toU(mesh(lathe(shoulder, elbow, [[0, 0.16 * tw], [0.35, 0.165 * tw], [0.8, 0.13 * tw], [1, 0.12 * tw]], 14, 0.9), skin));
-      toL(mesh(joint(elbow, 0.126 * tw), skin));
-      toL(mesh(lathe(elbow, wrist, [[0, 0.118 * tw], [0.3, 0.125 * tw], [0.8, 0.088], [1, 0.072]], 14, 0.82), skin));
-      if (shortSleeve) {
-        const hem = shoulder.clone().lerp(elbow, 0.58);
-        toU(mesh(lathe(shoulder, hem, [[0, 0.205 * tw], [0.85, 0.185 * tw], [1, 0.18 * tw]], 16, 0.92), topMat));
-      } else {
-        const cuff = elbow.clone().lerp(wrist, 0.86);
-        toU(mesh(lathe(shoulder, elbow, [[0, 0.205 * tw], [1, 0.165 * tw]], 16, 0.92), topMat));
-        toL(mesh(joint(elbow, 0.175 * tw, 0.92), topMat));
-        toL(mesh(lathe(elbow, cuff, [[0, 0.165 * tw], [0.85, 0.125], [1, 0.13]], 16, 0.88), topMat));
-      }
-      // the hand itself, fingers wrapped round the grip (the glove on the lead hand)
       const gloveM = s.gloveStyle === 'gold' ? GOLD() : s.gloveStyle === 'black' ? m('#1a1a1a', 0.5) : s.gloveStyle === 'tour' ? m('#ffffff', 0.45) : m('#f6f4ee', 0.65);
       const gloved = (s.glove && lead) || s.gloveStyle === 'pair';
-      const h = mesh(gripHand(side), gloved ? gloveM : skin);
-      h.position.copy(hand);
-      toL(h);
-      // the tour glove's navy wrist tab
-      if (gloved && s.gloveStyle === 'tour') {
-        const tab = mesh(new THREE.TorusGeometry(0.075, 0.02, 6, 14), m('#1f2d4a', 0.5));
-        tab.position.copy(wrist.clone().lerp(hand, 0.25));
-        tab.quaternion.setFromUnitVectors(V(0, 0, 1), elbow.clone().sub(wrist).normalize());
-        toL(tab);
-      }
+      const at = new THREE.Group();
+      const fist = mesh(gripHand(side, far), gloved ? gloveM : skin);
+      const open = mesh(shared(`open|${side}|${far}`, () => openHand(side, far)), gloved ? gloveM : skin);
+      fist.name = open.name = 'hand';
+      open.visible = false;
+      at.add(fist, open);
+      this.spine.add(at);
+      this.hands.push({ at, fist, open, side, free: 0, wrist: V(0, 0, 0), to: V(0, 0, 0), flat: false });
+      // what's worn at the wrist rides on the forearm
+      const fore = this.rig.fore(side);
+      const axis = this.rig.onFore(side, 1).normalize();
+      const at2 = (share: number, o: THREE.Object3D) => {
+        o.position.copy(this.rig.onFore(side, share));
+        fore.add(o);
+        return o;
+      };
+      const round = (o: THREE.Object3D) => (o.quaternion.setFromUnitVectors(V(0, 0, 1), axis), o);
+      // the glove's cuff: the tour glove's is navy
+      if (gloved) at2(0.985, round(mesh(new THREE.TorusGeometry(0.066, 0.017, 6, 16), s.gloveStyle === 'tour' ? m('#1f2d4a', 0.5) : gloveM)));
       // the gold watch, on the lead wrist, its face turned out where it catches the light
       if (s.watch && lead) {
-        const at = wrist.clone().lerp(elbow, 0.12);
-        const axis = elbow.clone().sub(wrist).normalize();
         const ws = s.watchStyle ?? 'gold';
         const metal = ws === 'sport' ? m('#1c1c1c', 0.6) : ws === 'diamond' ? m('#e8ecf0', 0.15, { metalness: 0.95 }) : ws === 'signet' ? m('#d49a7a', 0.15, { metalness: 0.95 }) : GOLD();
-        const band = mesh(new THREE.TorusGeometry(0.086, 0.022, 8, 18), metal);
-        band.position.copy(at);
-        band.quaternion.setFromUnitVectors(V(0, 0, 1), axis);
-        toL(band);
-        const outward = V(1, 0.15, 0.5).normalize();
+        const wy = shortSleeve ? 0.88 : 0.95;
+        at2(wy, round(mesh(new THREE.TorusGeometry(0.084, 0.02, 8, 18), metal)));
+        const outward = V(Math.cos(0.72), Math.sin(0.72), 0.25).normalize();
         const face = new THREE.Group();
-        face.position.copy(at).addScaledVector(outward, 0.09);
         face.quaternion.setFromUnitVectors(V(0, 1, 0), outward);
+        at2(wy, face).position.addScaledVector(outward, 0.088);
         face.add(mesh(new THREE.CylinderGeometry(0.058, 0.058, 0.03, 20), metal));
         const dial = mesh(new THREE.CircleGeometry(0.044, 20), ws === 'sport' ? m('#14201a', 0.3) : ws === 'diamond' ? m('#1f2d4a', 0.2) : m('#f4efe2', 0.3));
         dial.rotation.x = -Math.PI / 2;
@@ -1290,15 +1263,9 @@ export class Golfer {
             d.position.set(Math.cos(a) * 0.05, 0.02, Math.sin(a) * 0.05);
             face.add(d);
           }
-        toL(face);
       }
       // a silver bracelet on the trail wrist
-      if (s.bracelet && !lead) {
-        const b = mesh(new THREE.TorusGeometry(0.082, 0.016, 6, 18), m('#dfe3e8', 0.15, { metalness: 0.95 }));
-        b.position.copy(wrist.clone().lerp(elbow, 0.1));
-        b.quaternion.setFromUnitVectors(V(0, 0, 1), elbow.clone().sub(wrist).normalize());
-        toL(b);
-      }
+      if (s.bracelet && !lead) at2(shortSleeve ? 0.9 : 0.955, round(mesh(new THREE.TorusGeometry(0.08, 0.016, 6, 18), m('#dfe3e8', 0.15, { metalness: 0.95 }))));
     }
 
     // the broomstick, out of sight until the golfer sits on it (see update)
@@ -1311,7 +1278,9 @@ export class Golfer {
     }
     // bag at the side
     // the bag at the side, or for a Club Legend, their caddie standing by with it
-    if (s.caddie) {
+    if (coarse) {
+      // (nobody in the stands, or in a picture of a face, has theirs with them)
+    } else if (s.caddie) {
       const c = caddie(s);
       c.position.set(2.9, 0, -1.1);
       c.rotation.y = -0.3;
@@ -1327,77 +1296,35 @@ export class Golfer {
     this.group.scale.setScalar(s.height);
     // a few draw calls per golfer, not a hundred: there can be dozens in the stands
     mergeStatic(this.group);
-    this.group.traverse((o) => (o.castShadow = true));
+    this.group.traverse((o) => {
+      o.castShadow = true;
+      // skin and cloth carry their own shading; a plain piece in the same material has none, so give it full light
+      const g = (o as THREE.Mesh).geometry;
+      const mt = (o as THREE.Mesh).material as THREE.Material | undefined;
+      if (g && mt && !Array.isArray(mt) && mt.vertexColors && !g.attributes.color) g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 3).fill(1), 3));
+    });
     this.setPose('idle');
+    this.update(0);
   }
 
-  private addHair(s: GolferSpec) {
+  private addHair(s: GolferSpec, far: boolean) {
     if (s.hair === 'bald') return;
-    // under a hat, hair only shows below the hat's line (head units): nothing pokes through the crown
-    const HAT_LINE: Partial<Record<Hat, number>> = { cap: 0.1, tourcap: 0.1, beanie: 0.28, santa: 0.28, flatcap: 0.2, bucket: 0.36, printbucket: 0.36, cowboy: 0.38, straw: 0.52, fedora: 0.52, tophat: 0.5, panama: 0.52, homburg: 0.52, wizard: 0.36 };
-    const hatLine = HAT_LINE[s.hat];
-    const under = (p: THREE.Vector3) => (hatLine === undefined ? 1 : 1 - smoothT(hatLine - 0.06, hatLine, p.y + 0.12 * Math.max(0, -p.z)));
+    // under a hat, hair only shows below the hat's line (skull units): nothing pokes through the crown
+    const HAT_LINE: Partial<Record<Hat, number>> = { cap: 0.3, tourcap: 0.3, rope: 0.3, flatbrim: 0.3, beanie: 0.28, santa: 0.28, flatcap: 0.3, bucket: 0.28, printbucket: 0.28, tourbucket: 0.28, cowboy: 0.28, straw: 0.28, fedora: 0.28, tophat: 0.28, panama: 0.28, homburg: 0.28, wizard: 0.28 };
+    const line = HAT_LINE[s.hat];
     const hm = hairMat(s.hairColor);
-    // the hairline: high at the forehead, above the ears at the sides, low at the nape (longer hair, lower still)
-    const nape = s.hair === 'long' ? -0.75 : -0.42;
-    const line = (p: THREE.Vector3) => {
-      const front = 0.5 - 0.12 * Math.abs(p.x);
-      let hl = nape + (front - nape) * smoothT(-0.45, 0.55, p.z);
-      // clear of the ears, with a short sideburn in front of them
-      const ear = Math.abs(p.x) > 0.55 && p.z > -0.35 && p.z < 0.3;
-      if (ear) hl = Math.max(hl, p.z > 0.12 ? -0.1 : 0.14);
-      return smoothT(hl - 0.04, hl + 0.04, p.y);
-    };
-    const full = s.hair === 'curly' ? 1.05 : s.hair === 'short' ? 1.055 : 1.07;
-    this.head.add(mesh(headLayer(`hair|${s.hair}|${hatLine ?? 'none'}`, full, (p) => line(p) * under(p)), hm));
-    if (s.hair === 'side' && hatLine === undefined) {
-      // a side parting: the hair swept up and over from one side
-      this.head.add(mesh(headLayer('sweep', 1.12, (p) => line(p) * smoothT(0.3, 0.55, p.y) * smoothT(-0.3, 0.3, p.z) * smoothT(-0.5, 0.2, p.x)), hm));
-    } else if (s.hair === 'curly') {
-      const curl = shared('curl', () => new THREE.SphereGeometry(0.09, 7, 5));
-      for (let i = 0; i < 56; i++) {
-        // spread over the top of the head on a golden-angle spiral
-        const t = i / 56;
-        const yy = 1 - t * 1.25;
-        const rr = Math.sqrt(Math.max(0, 1 - yy * yy));
-        const a = i * 2.39996;
-        const dir = V(Math.cos(a) * rr, yy, Math.sin(a) * rr);
-        const p = new THREE.Vector3();
-        const sp = shapeOf(dir);
-        if (line(sp) < 0.5 || under(sp) < 0.5) continue;
-        p.copy(sp).multiplyScalar(HEAD_R * 1.05).add(V(0, HEAD_Y, 0));
-        const c = mesh(curl, hm);
-        c.position.copy(p);
-        c.scale.setScalar(0.85 + ((i * 7) % 5) * 0.08);
-        this.head.add(c);
-      }
-    } else if (s.hair === 'long') {
-      // falling behind the shoulders
-      const back = mesh(lathe(V(0, HEAD_Y + 0.05, -0.12), V(0, -0.55, -0.3), [[0, 0.33], [0.4, 0.34], [0.85, 0.3], [1, 0.2]], 18, 0.55), hm);
-      this.head.add(back);
-    } else if (s.hair === 'bun' && hatLine === undefined) {
-      this.head.add(mesh(new THREE.SphereGeometry(0.15, 14, 10), hm).translateY(HEAD_Y + 0.36).translateZ(-0.3));
-    }
+    const cap = hairCap(s.hair, line, far);
+    if (cap) this.head.add(mesh(cap, hm));
+    const tail = hairTail(s.hair, line !== undefined);
+    if (tail) this.head.add(mesh(tail, hm));
+    // the tie round a ponytail
+    if (s.hair === 'ponytail') this.head.add(mesh(new THREE.TorusGeometry(0.058, 0.022, 8, 16), m('#1c1c1c', 0.8)).translateY(HEAD_Y + (line !== undefined ? 0.05 : 0.2) + 0.02).translateZ(-0.44).rotateX(0.35));
   }
 
-  private addFaceHair(s: GolferSpec) {
-    if (s.face === 'none') return;
+  private addFaceHair(s: GolferSpec, jaw: FaceShape) {
     const hm = hairMat(s.hairColor);
-    // the beard line: along the jaw, up in front of the ears, clear of the mouth and cheeks
-    const beard = (p: THREE.Vector3) => smoothT(-0.05, -0.25, p.y + 0.2 * Math.max(0, p.z - 0.3)) * smoothT(-0.45, -0.15, p.z) * (Math.abs(p.x) > 0.5 && p.y > -0.1 ? smoothT(0.25, -0.05, p.y) : 1);
-    if (s.face === 'beard') {
-      this.head.add(mesh(headLayer('beard', 1.08, (p) => Math.max(beard(p), smoothT(-0.5, -0.65, p.y) * smoothT(-0.2, 0.1, p.z))), hm));
-    } else if (s.face === 'stubble') {
-      this.head.add(mesh(headLayer('stubble', 1.012, beard), new THREE.MeshStandardMaterial({ color: s.hairColor, transparent: true, opacity: 0.32, roughness: 1 })));
-    }
-    if (s.face === 'moustache' || s.face === 'beard') {
-      const my = HEAD_Y - 0.36 * HEAD_R;
-      const z = faceZ(0, my) + (s.face === 'beard' ? 0.035 : 0.012);
-      for (const side of [-1, 1]) {
-        const curve = new THREE.CatmullRomCurve3([V(0, my + 0.008, z + 0.004), V(0.04 * side, my, z - 0.004), V(0.075 * side, my - 0.02, z - 0.03)]);
-        this.head.add(mesh(new THREE.TubeGeometry(curve, 8, s.face === 'beard' ? 0.022 : 0.026, 8, false), hm));
-      }
-    }
+    if (s.face === 'beard' || s.face === 'goatee') this.head.add(mesh(beardGeo(jaw, s.face === 'goatee'), hm));
+    if (s.face === 'moustache' || s.face === 'beard' || s.face === 'goatee') this.head.add(mesh(moustacheGeo(jaw, s.face === 'moustache'), hm));
   }
 
   private addHat(s: GolferSpec) {
@@ -1424,57 +1351,32 @@ export class Golfer {
     const hm = m(s.hatColor, 0.8);
     if (s.hat === 'cap' || s.hat === 'visor' || s.hat === 'tourcap' || s.hat === 'goldvisor' || s.hat === 'rope' || s.hat === 'flatbrim') {
       const cap = s.hat === 'cap' || s.hat === 'tourcap' || s.hat === 'rope' || s.hat === 'flatbrim';
-      if (cap) this.head.add(mesh(headLayer('cap', 1.13, (p) => smoothT(0.08, 0.16, p.y + 0.22 * Math.max(0, -p.z) - 0.1 * Math.max(0, p.z - 0.5))), hm));
+      if (cap) {
+        this.head.add(mesh(capCrown(s.hat === 'flatbrim'), sided(clothOf(hm))));
+        this.head.add(mesh(new THREE.SphereGeometry(0.026, 10, 8), hm).translateY(capTop(s.hat === 'flatbrim') + 0.002).translateZ(-0.03));
+      }
       else {
         // the visor's band, round the head at the brow
-        const band = mesh(new THREE.TorusGeometry(0.4, 0.05, 8, 24), s.hat === 'goldvisor' ? GOLD() : hm);
-        band.rotation.x = Math.PI / 2 - 0.12;
-        band.scale.set(0.93, 1, 1);
-        band.position.set(0, HEAD_Y + 0.2, 0.0);
-        this.head.add(band);
+        this.head.add(mesh(visorBand(), s.hat === 'goldvisor' ? GOLD() : hm));
       }
       // the tour cap's gold button, and a little crest on the front
       if (s.hat === 'tourcap') {
-        this.head.add(mesh(new THREE.SphereGeometry(0.06, 8, 6), GOLD()).translateY(1.01));
-        this.head.add(mesh(new THREE.CircleGeometry(0.09, 12), GOLD()).translateY(0.78).translateZ(0.44));
+        this.head.add(mesh(new THREE.SphereGeometry(0.034, 10, 8), GOLD()).translateY(capTop(false) + 0.004).translateZ(-0.03));
+        this.head.add(capFront(mesh(new THREE.CylinderGeometry(0.066, 0.066, 0.014, 20).rotateX(Math.PI / 2), GOLD()), false));
       }
-      // the brim: curved down at the sides, the way a broken-in cap is
-      const bg = new THREE.CylinderGeometry(0.3, 0.3, 0.035, 20, 1, false, -Math.PI / 2, Math.PI);
-      const bp = bg.attributes.position as THREE.BufferAttribute;
-      // a flat-brim stays dead flat
-      if (s.hat !== 'flatbrim') for (let i = 0; i < bp.count; i++) bp.setY(i, bp.getY(i) - 0.55 * bp.getX(i) ** 2 + 0.25 * bp.getZ(i) * 0.3);
-      bg.computeVertexNormals();
-      const brim = mesh(bg, s.hat === 'goldvisor' ? GOLD() : hm);
-      brim.position.set(0, HEAD_Y + 0.17, faceZ(0, HEAD_Y + 0.17) - 0.07);
-      brim.scale.set(s.hat === 'flatbrim' ? 1.2 : 1.15, 1, s.hat === 'flatbrim' ? 1.3 : 1.2);
-      this.head.add(brim);
+      // the brim: curved down at the sides, the way a broken-in cap is (a flat-brim stays dead flat)
+      this.head.add(mesh(capBrim(s.hat === 'flatbrim', !cap), s.hat === 'goldvisor' ? GOLD() : sided(hm)));
       // the rope cap's cream rope across the front, where the brim meets the crown
       if (s.hat === 'rope') {
-        const rope = mesh(new THREE.TorusGeometry(0.3, 0.018, 6, 20, Math.PI * 0.75), m('#efe6cf', 0.8));
-        rope.rotation.set(Math.PI / 2 - 0.15, 0, Math.PI * 0.125);
-        rope.position.set(0, HEAD_Y + 0.21, faceZ(0, HEAD_Y + 0.21) - 0.3);
-        this.head.add(rope);
+        this.head.add(mesh(capRope(), m('#efe6cf', 0.8)));
       }
       // the flat-brim's tall structured front panel
-      if (s.hat === 'flatbrim') this.head.add(mesh(new THREE.CircleGeometry(0.1, 14), m(shade(s.hatColor, 0.25), 0.6)).translateY(0.8).translateZ(0.46));
+      if (s.hat === 'flatbrim') this.head.add(capFront(mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.014, 20).rotateX(Math.PI / 2), m(shade(s.hatColor, 0.25), 0.6)), true));
     } else if (s.hat === 'flatcap') {
-      const c = mesh(new THREE.SphereGeometry(0.5, 16, 8, 0, Math.PI * 2, 0, 1.2), s.hatColor === '#f4f1e8' ? patternTex('tweed', '#8a7a5a', '#00000044') : hm);
-      c.position.set(0, 0.58, 0.06);
-      c.scale.set(1, 0.65, 1.15);
-      this.head.add(c);
+      const mt = clothOf(s.hatColor === '#f4f1e8' ? patternTex('tweed', '#8a7a5a', '#00000044') : hm);
+      this.head.add(mesh(flatCap(), mt), mesh(new THREE.SphereGeometry(0.028, 10, 8), mt).translateY(HEAD_Y + 0.485).translateZ(0.02));
     } else if (s.hat === 'cowboy') {
-      // a tall pinched crown and a wide brim curling up at the sides
-      const crown = mesh(new THREE.CylinderGeometry(0.34, 0.42, 0.55, 16), hm);
-      crown.position.y = 0.95;
-      crown.scale.z = 1.04;
-      this.head.add(crown);
-      this.head.add(mesh(new THREE.TorusGeometry(0.42, 0.04, 6, 18), m('#3a2a1c', 0.5)).translateY(0.74).rotateX(Math.PI / 2));
-      // the brim: flat by the crown, curling up at the edges
-      const profile = [new THREE.Vector2(0.4, 0), new THREE.Vector2(0.62, 0.0), new THREE.Vector2(0.78, 0.05), new THREE.Vector2(0.9, 0.17), new THREE.Vector2(0.9, 0.2), new THREE.Vector2(0.78, 0.09), new THREE.Vector2(0.62, 0.04), new THREE.Vector2(0.4, 0.04)];
-      const brim = mesh(new THREE.LatheGeometry(profile, 28), hm);
-      brim.position.y = 0.7;
-      brim.scale.set(1, 1, 0.82);
-      this.head.add(brim);
+      this.head.add(mesh(brimmed('cowboy'), sided(hm)), mesh(hatBand('cowboy', 0.075), m('#3a2a1c', 0.5)));
     } else if (s.hat === 'beanie') {
       // a knitted beanie with a turned-up cuff and a bobble on top
       const knit = patternTex('hoops', s.hatColor, shade(s.hatColor, -0.12));
@@ -1528,65 +1430,34 @@ export class Golfer {
     } else if (s.hat === 'wizard') {
       // the pointed wizard hat: a tall cone with a bend at the tip, on a wide soft brim, scattered with gold stars
       const felt = m('#3b2a5c', 0.9);
-      this.head.add(mesh(new THREE.CylinderGeometry(0.74, 0.74, 0.035, 28), felt).translateY(HEAD_Y + 0.25));
-      const cone = mesh(new THREE.ConeGeometry(0.42, 1.2, 20), felt);
-      cone.position.y = HEAD_Y + 0.84;
-      this.head.add(cone);
-      const tip = mesh(new THREE.ConeGeometry(0.12, 0.42, 12), felt);
-      tip.position.set(0, HEAD_Y + 1.48, -0.12);
-      tip.rotation.x = -0.7;
-      this.head.add(tip);
-      for (let k = 0; k < 6; k++) {
-        const a = k * 1.1;
-        const y = 0.45 + (k % 3) * 0.25;
-        const r = 0.42 * (1 - (y - 0.24) / 1.2) + 0.01;
-        this.head.add(mesh(new THREE.OctahedronGeometry(0.045, 0), GOLD()).translateX(Math.sin(a) * r).translateY(HEAD_Y + y).translateZ(Math.cos(a) * r));
-      }
+      this.head.add(mesh(brimmed('wizard'), sided(felt)), mesh(wizardCone(), felt), mesh(hatBand('wizard', 0.09), m('#c9a24a', 0.35, { metalness: 0.7 })));
+      const at = new THREE.Vector3();
+      const cone = wizardCone().attributes.position;
+      for (const i of [300, 640, 960, 1220, 1500, 420]) this.head.add(mesh(new THREE.OctahedronGeometry(0.045, 0), GOLD()).translateX(at.fromBufferAttribute(cone, i).x * 1.02).translateY(at.y).translateZ(at.z * 1.02));
     } else if (s.hat === 'straw' || s.hat === 'fedora' || s.hat === 'tophat' || s.hat === 'panama' || s.hat === 'homburg') {
       // a crown with a pinch, a band, and a brim (a top hat stands tall and straight)
       const mat = s.hat === 'straw' ? patternTex('tweed', '#e6d3a3', '#a8874f') : s.hat === 'panama' ? patternTex('tweed', '#f3ead2', '#c9b88a') : s.hat === 'homburg' ? m('#121212', 0.8) : s.hat === 'fedora' ? m('#3a3330', 0.85) : m('#111111', 0.25);
-      const tall = s.hat === 'tophat';
-      const crown = mesh(new THREE.CylinderGeometry(tall ? 0.37 : 0.31, 0.41, tall ? 0.78 : 0.3, 20), mat);
-      crown.position.y = HEAD_Y + (tall ? 0.62 : 0.4);
-      crown.scale.z = 1.04;
-      this.head.add(crown);
-      if (!tall) {
-        const dent = mesh(new THREE.SphereGeometry(0.2, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2), mat);
-        dent.scale.set(1, 0.25, 1.4);
-        dent.position.y = HEAD_Y + 0.54;
-        this.head.add(dent);
-      }
-      const band = mesh(new THREE.CylinderGeometry(0.412, 0.412, 0.09, 20), s.hat === 'tophat' || s.hat === 'homburg' ? GOLD() : s.hat === 'panama' ? patternTex('stripes', '#16432e', '#c9a24a') : m(s.hat === 'straw' ? '#141414' : '#7a1f2b', 0.5));
-      band.position.y = HEAD_Y + 0.3;
-      band.scale.z = 1.04;
-      this.head.add(band);
-      const wide = s.hat === 'straw' || s.hat === 'panama';
-      const brim = mesh(new THREE.CylinderGeometry(wide ? 0.66 : 0.6, wide ? 0.66 : 0.6, 0.03, 26), mat);
-      brim.position.y = HEAD_Y + 0.25;
-      brim.scale.z = 1.02;
-      this.head.add(brim);
-    } else if (s.hat === 'tourbucket') {
-      // the tour bucket: a soft low crown, a short brim angled down, a band and vents
-      this.head.add(mesh(new THREE.CylinderGeometry(0.37, 0.43, 0.32, 18), hm).translateY(0.84));
-      this.head.add(mesh(new THREE.CylinderGeometry(0.432, 0.432, 0.06, 18), m(shade(s.hatColor, -0.2), 0.6)).translateY(0.72));
-      this.head.add(mesh(new THREE.CylinderGeometry(0.43, 0.58, 0.1, 22, 1, true), m(s.hatColor, 0.8, { side: THREE.DoubleSide })).translateY(0.66));
-      for (const a of [-0.6, 0.6]) this.head.add(mesh(new THREE.CircleGeometry(0.025, 8), m('#d9d9d9', 0.3, { metalness: 0.6 })).translateX(Math.sin(a) * 0.4).translateY(0.88).translateZ(Math.cos(a) * 0.4));
+      this.head.add(mesh(brimmed(s.hat), sided(mat)), mesh(hatBand(s.hat, 0.085), s.hat === 'tophat' || s.hat === 'homburg' ? GOLD() : s.hat === 'panama' ? patternTex('stripes', '#16432e', '#c9a24a') : m(s.hat === 'straw' ? '#141414' : '#7a1f2b', 0.5)));
     } else {
-      const mat = s.hat === 'printbucket' ? patternTex('hawaiian', s.hatColor, '#e2543d') : hm;
-      this.head.add(mesh(new THREE.CylinderGeometry(0.36, 0.44, 0.38, 16), mat).translateY(0.86));
-      this.head.add(mesh(new THREE.CylinderGeometry(0.62, 0.62, 0.04, 20), mat).translateY(0.7));
+      // bucket hats: a soft low crown and a brim that drops all the way round (the tour's has a band and vents)
+      const tour = s.hat === 'tourbucket';
+      const kind = tour ? 'tourbucket' : 'bucket';
+      this.head.add(mesh(brimmed(kind), sided(s.hat === 'printbucket' ? patternTex('hawaiian', s.hatColor, '#e2543d') : hm)));
+      if (tour) {
+        this.head.add(mesh(hatBand(kind, 0.055), m(shade(s.hatColor, -0.2), 0.6)));
+        for (const a of [-1, 1]) this.head.add(mesh(new THREE.SphereGeometry(0.018, 8, 6), m('#d9d9d9', 0.3, { metalness: 0.6 })).translateX(a * 0.372).translateY(HEAD_Y + 0.33).translateZ(0.08));
+      }
     }
   }
 
   holdClub(id: ClubId | null) {
     if (this.clubId === id) return;
-    if (this.club) this.plane.remove(this.club);
+    if (this.club) this.grip.remove(this.club);
     this.club = null;
     this.clubId = id;
     if (!id) return;
     this.club = buildClub(id, id === 'putter' ? (this.spec.iceking ? 'ice' : this.spec.putter) : 'classic', id === 'driver' || id === 'wood' ? this.spec.driver : undefined);
-    this.club.position.set(0, -2.05, 0.3);
-    this.plane.add(this.club);
+    this.grip.add(this.club);
   }
 
   // slide the club up or down in the hands (the fitting room rests a putter's head on its plinth)
@@ -1601,9 +1472,9 @@ export class Golfer {
     if (!club) return null;
     for (let i = 0; i < 80; i++) this.update(0.05);
     this.group.updateMatrixWorld(true);
-    this.plane.remove(club);
+    this.grip.remove(club);
     const soles = new THREE.Box3().setFromObject(this.group).min.y;
-    this.plane.add(club);
+    this.grip.add(club);
     club.updateMatrixWorld(true);
     const lowest = new THREE.Box3().setFromObject(club).min.y;
     const gap = soles - lowest;
@@ -1675,82 +1546,109 @@ export class Golfer {
 
   update(dt: number) {
     this.t += dt;
-    const target = { tilt: 0, phi: 0, twist: 0, bend: 0, knee: 0, headTilt: 0 };
+    const target = { tilt: 0, phi: 0, twist: 0, bend: 0, knee: 0, headTilt: 0, stance: 0, sway: 0 };
     const p = this.state.pose;
     const putting = this.clubId === 'putter';
+    const T = this.t;
+    // where a hand goes when it's off the club: a place by the body (the spine's space), and how it's held
+    type Free = { x: number; y: number; z: number; open: boolean };
+    let trailTo: Free | null = null;
+    let leadTo: Free | null = null;
+    let sway = 0; // the whole body, side to side
+    let stance = 0.3;
     if (p === 'idle') {
-      // hands resting on the club in front, where they can be seen
+      // hands resting on the club in front, or at the sides without one; the weight goes from foot to foot
       target.tilt = -0.2;
+      sway = 0.05 * Math.sin(T * 0.55);
+      target.headTilt = 0.03 * Math.sin(T * 0.8);
+      if (!this.clubId) {
+        const drift = 0.03 * Math.sin(T * 1.1);
+        trailTo = { x: -0.76, y: -0.5 + drift, z: 0.2, open: true };
+        leadTo = { x: 0.76, y: -0.5 - drift, z: 0.2, open: true };
+      }
     } else if (p === 'clasp') {
       target.tilt = -0.16;
+      // with nothing in them, one hand folded in the other
+      if (!this.clubId) {
+        trailTo = { x: -0.085, y: 0.02, z: 0.52, open: false };
+        leadTo = { x: 0.09, y: 0.05, z: 0.6, open: false };
+      }
+    } else if (p === 'tray') {
+      // both hands out in front, under a tray
+      const level = 0.012 * Math.sin(T * 1.3);
+      trailTo = { x: -0.5, y: -0.48 + level, z: 0.72, open: true };
+      leadTo = { x: 0.5, y: -0.48 + level, z: 0.72, open: true };
     } else if (p === 'address') {
       // arms hang from a bent-over spine, so the tilt toward the ball has to cancel the bend
       target.bend = putting ? 0.55 : 0.4;
       target.tilt = -(putting ? 0.3 : 0.48) - target.bend;
       target.knee = 0.22;
       target.headTilt = 0.35;
-      if (this.state.hold !== undefined) {
-        target.phi = this.state.hold;
-        target.twist = putting ? 0 : this.state.hold * 0.32;
-      }
+      stance = putting ? 0.3 : this.clubId === 'driver' || this.clubId === 'wood' ? 0.52 : 0.42;
+      if (this.state.hold !== undefined) target.phi = this.state.hold;
+      else if (this.state.held) {
+        // hold the finish, then come down out of it
+        const h = this.state.held;
+        h.t -= dt;
+        if (h.t > 0) target.phi = h.phi;
+        else this.state.held = undefined;
+      } else sway = 0.018 * Math.sin(T * 1.7);
     } else if (p === 'cheer') {
-      target.tilt = Math.PI * 0.95;
-      target.phi = Math.sin(this.t * 7) * 0.25;
       target.headTilt = -0.2;
+      target.knee = 0.12 + 0.12 * Math.abs(Math.sin(T * 5));
+      const up = 0.16 * Math.sin(T * 7);
+      trailTo = { x: -0.72, y: 3.15 + up, z: 0.25, open: true };
+      // a club goes up in the air with the other hand
+      if (this.clubId) target.tilt = Math.PI * 0.95;
+      else leadTo = { x: 0.72, y: 3.15 - up, z: 0.25, open: true };
     } else if (p === 'wave') {
-      target.tilt = 2.2;
-      target.phi = 0.6 + Math.sin(this.t * 8) * 0.35;
+      target.tilt = -0.12;
+      target.headTilt = -0.06;
+      trailTo = { x: -1.02 + 0.22 * Math.sin(T * 8), y: 2.85, z: 0.4, open: true };
+      if (!this.clubId) leadTo = { x: 0.76, y: -0.5, z: 0.2, open: true };
     } else if (p === 'groan') {
+      // a hand to the head
       target.tilt = 0.05;
-      target.bend = 0.45;
-      target.headTilt = 0.6;
+      target.bend = 0.3;
+      target.headTilt = 0.42;
       target.knee = 0.15;
+      trailTo = { x: -0.4, y: 2.42, z: 0.42, open: true };
+      if (!this.clubId) leadTo = { x: 0.4, y: 2.42, z: 0.42, open: true };
     }
-    // the reactions: arm by arm, and the odd move of the whole body
-    const arm = this.arms.map(() => ({ ux: 0, uz: 0, lx: 0, lz: 0 }));
-    const trail = this.arms.findIndex((a) => a.side < 0);
-    const lead = this.arms.findIndex((a) => a.side > 0);
     let flip = 0;
     let lift = 0;
     let nod = 0;
     let shake = 0;
     let kick = 0;
+    let tuck = 0;
     const rc = this.state.react;
     if (rc) {
       rc.t += dt;
       const t = rc.t;
       const k = rc.kind;
-      const tr = arm[trail];
+      sway = 0;
+      trailTo = null;
+      leadTo = null;
       // the club hangs from the lead hand, just in front
       target.tilt = -0.08;
-      // side: -1 for the trail arm (the golfer's right), +1 for the lead. A turn of side * a about z swings an arm out
-      // and up its own side; about x, a negative turn brings it forward and up.
-      const ts = trail >= 0 ? this.arms[trail].side : -1;
       if (k === 'pump') {
         // up, then the elbow yanked down to the ribs, twice, the second one held: the fist pump
-        const pull = t < 0.28 ? 0 : t < 0.48 ? 1 : t < 0.66 ? 0 : t < 1.7 ? 1 : 0;
-        // the arm comes up bent in front, the fist level with the head; held, then let go
-        if (t < 1.7) {
-          tr.ux = pull ? -0.5 : -1.15;
-          tr.uz = ts * 0.3;
-          tr.lx = pull ? -2.1 : -1.6;
-        }
-        target.knee = pull ? 0.32 : 0.12;
-        target.bend = pull ? 0.16 : 0.04;
-        target.headTilt = pull ? 0.12 : -0.12;
-        target.twist = pull ? -0.18 : 0;
+        const pull = t < 0.28 ? 0 : t < 0.48 ? 1 : t < 0.66 ? 0 : 1;
+        if (t < 1.8) trailTo = pull ? { x: -0.62, y: 1.32, z: 0.72, open: false } : { x: -0.62, y: 2.35, z: 0.72, open: false };
+        target.knee = pull ? 0.42 : 0.12;
+        target.bend = pull ? 0.2 : 0.02;
+        target.headTilt = pull ? 0.12 : -0.14;
+        target.twist = pull ? -0.24 : 0.05;
       } else if (k === 'nod') {
         // a nod, then a hand up to the crowd
         nod = t < 0.9 ? 0.2 * Math.sin(t * 7) ** 2 : 0;
-        const up = smooth((t - 0.6) / 0.35) * (1 - smooth((t - 2.05) / 0.3));
-        // the arm straight up and out, waving from the shoulder (an elbow only bends one way)
-        tr.uz = ts * (2.55 + 0.22 * Math.sin(t * 9)) * up;
+        if (t > 0.6 && t < 2.05) trailTo = { x: -0.98 + 0.2 * Math.sin(t * 9), y: 2.9, z: 0.35, open: true };
         target.headTilt = -0.05;
       } else if (k === 'kick') {
         // head down, a kick at the turf, a shake of the head
         target.headTilt = 0.5;
         target.bend = 0.22;
-        kick = -0.95 * bump(t, 0.45, 0.95);
+        kick = bump(t, 0.45, 0.95);
         shake = t > 1.05 && t < 2.05 ? 0.28 * Math.sin((t - 1.05) * 9) : 0;
       } else if (k === 'mad') {
         // the club up over the head and into the ground, then bent over it
@@ -1760,27 +1658,32 @@ export class Golfer {
         target.headTilt = t > 0.38 ? 0.55 : -0.2;
         shake = t > 1.0 && t < 1.9 ? 0.22 * Math.sin((t - 1.0) * 10) : 0;
       } else {
-        // the backflip: crouch, up and over, stick it, then both arms up (still, no sway)
+        // the backflip: crouch, up and over, stick it, then both arms up
         const air = (t - 0.28) / 0.82;
-        if (t < 0.28) target.knee = 0.55;
-        else if (air < 1) {
+        const wide = (y: number, z: number): [Free, Free] => [{ x: -0.95, y, z, open: true }, { x: 0.95, y, z, open: false }];
+        if (t < 0.28) {
+          target.knee = 0.9;
+          target.bend = 0.3;
+          trailTo = { x: -0.9, y: -0.2, z: -0.5, open: true };
+        } else if (air < 1) {
           lift = Math.sin(air * Math.PI) * 2.7;
           flip = -Math.PI * 2 * smooth(air);
-          target.knee = 0.95 * Math.sin(air * Math.PI);
-          target.tilt = 2.4;
-        } else if (t < 1.4) target.knee = 0.45;
-        else {
-          this.arms.forEach((a, i) => {
-            arm[i].uz = a.side * 2.8;
-          });
+          tuck = Math.sin(air * Math.PI);
+          target.tilt = 0.8;
+          trailTo = { x: -0.62, y: 0.2 + tuck * 0.4, z: 0.95, open: false };
+        } else if (t < 1.4) {
+          target.knee = 0.6;
+          trailTo = wide(1.5, 0.4)[0];
+        } else {
+          target.tilt = Math.PI * 0.93;
+          trailTo = { x: -0.8, y: 3.3, z: 0.1, open: true };
           target.headTilt = k === 'ace' ? -0.35 : -0.2;
         }
       }
       if (t > REACT_FOR[k]) this.state = { pose: 'idle' };
     }
-    if (lead >= 0 && rc?.kind === 'pump') arm[lead] = { ux: 0, uz: 0, lx: 0, lz: 0 };
     // on a broom: sat on it and floating while standing about or lining up, down to the ground for the swing
-    const aloft = !!this.broom && !rc && !this.state.swing && this.state.hold === undefined && (p === 'idle' || p === 'address' || p === 'clasp');
+    const aloft = !!this.broom && !rc && !this.state.swing && !this.state.held && this.state.hold === undefined && (p === 'idle' || p === 'address' || p === 'clasp');
     this.hover += ((aloft ? 1 : 0) - this.hover) * (1 - Math.exp(-dt * (aloft ? 2.5 : 9)));
     if (this.hover > 0.01) {
       const h = this.hover;
@@ -1792,49 +1695,142 @@ export class Golfer {
       lift += h * (1.5 + 0.18 * Math.sin(this.t * 2.2));
     }
     const sw = this.state.swing;
+    let late: number | null = null; // the wrists, coming down after the arms
     if (sw) {
       sw.t += dt;
       const k = sw.t / sw.dur;
-      const follow = putting ? -sw.back * 0.9 : 2.5;
+      const follow = putting ? -sw.back * 0.9 : Math.min(2.5, -sw.back * 1.05);
       let phi: number;
       if (k < 0.55) phi = sw.back * Math.sin((k / 0.55) * (Math.PI / 2));
-      else if (k < 0.72) phi = sw.back * (1 - ((k - 0.55) / 0.17) ** 2);
-      else phi = Math.min(follow, ((k - 0.72) / 0.28) * follow * 1.15);
+      else if (k < 0.72) {
+        phi = sw.back * (1 - ((k - 0.55) / 0.17) ** 2);
+        late = sw.back * (1 - ((k - 0.55) / 0.17) ** 5);
+      } else {
+        const f = Math.min(1, ((k - 0.72) / 0.42) * 1.0);
+        phi = follow * (1 - (1 - f) ** 2.2);
+      }
       if (!sw.hit && k >= 0.72) {
         sw.hit = true;
         sw.impact();
       }
       target.phi = phi;
-      target.twist = putting ? 0 : phi * 0.32;
       if (k > 1.35) {
-        this.state = { pose: 'address' };
+        this.state = { pose: 'address', held: { t: putting ? 0.7 : 1.5, phi: follow } };
         sw.done();
       }
       this.cur.phi = phi;
     }
-    const ease = 1 - Math.exp(-dt * 10);
+    const ease = dt ? 1 - Math.exp(-dt * 10) : 1;
     const cur = this.cur;
     for (const key of Object.keys(cur) as (keyof typeof cur)[]) {
-      if (key === 'phi' && sw) continue;
-      this.cur[key] += (target[key] - this.cur[key]) * ease;
+      if ((key === 'phi' && sw) || key === 'stance' || key === 'sway') continue;
+      // out of a finish the club comes down gently
+      const e = key === 'phi' && cur.phi > 0.4 && target.phi === 0 && dt ? 1 - Math.exp(-dt * 4) : ease;
+      this.cur[key] += (target[key] - this.cur[key]) * e;
     }
-    if (sw) this.cur.twist = target.twist;
+    this.cur.stance += (stance - this.cur.stance) * ease;
+    this.cur.sway += (sway - this.cur.sway) * ease;
     const c = this.cur;
-    this.swing.rotation.x = c.tilt;
-    this.plane.rotation.z = c.phi;
-    this.spine.rotation.x = c.bend;
-    this.spine.rotation.y = c.twist;
-    this.head.rotation.x = c.headTilt - c.bend * 0.6;
-    this.head.rotation.y = -c.twist * 0.7;
-    this.head.rotation.x += nod;
-    this.head.rotation.y += shake;
-    this.hips.position.y = 3.05 - c.knee * 0.5 + lift;
-    this.hips.rotation.x = -c.bend * 0.25 + flip;
-    this.legs.forEach((l, i) => {
-      // astride the broom: legs hanging either side of it, a little forward and apart
-      l.rotation.x = c.knee * 0.4 + (i === 0 ? kick : 0) - 0.4 * this.hover;
-      l.rotation.z = (i === 0 ? -1 : 1) * 0.3 * this.hover;
+
+    // ---- the swing, as a body makes it: the hips and chest wind up and unwind, the arms swing, the wrists hinge.
+    // All of it is nothing at phi 0, so the club meets the ball exactly where it was addressed.
+    const phi = c.phi;
+    const full = putting ? 0 : 1;
+    const back = Math.max(0, -phi) * full;
+    const thru = smooth(Math.max(0, phi) / 2.2) * full;
+    const turn = full * (phi < 0 ? phi * 0.34 : phi * 0.3) + c.twist;
+    const hipTurn = full * (phi < 0 ? phi * 0.15 : phi * 0.34);
+    // (the arms stop where shoulders do; the wrists take the club the rest of the way back)
+    const past = putting ? 0 : Math.min(0, phi * 0.74 + 1.4) * 0.55;
+    const armPhi = putting ? phi : phi * 0.74 - past;
+    const hinge = putting ? 0 : phi < 0 ? (late ?? phi) * 0.42 + (late !== null ? (late - phi) * 0.25 : 0) + past : phi * 0.62;
+    const bend = c.bend * (1 - 0.72 * thru);
+    this.swing.rotation.x = c.tilt + (c.bend - bend) * 0.9 + 0.12 * thru;
+    this.plane.rotation.z = armPhi;
+    this.grip.rotation.z = hinge;
+    this.grip.position.y = GRIP + 0.3 * smooth((back - 0.8) / 1.9) + 0.62 * smooth((phi - 0.7) / 1.8) * full;
+    this.spine.rotation.set(bend, turn, 0);
+    this.head.rotation.x = c.headTilt * (1 - 0.8 * thru) - bend * 0.6 + nod;
+    // eyes on the ball going back, up to watch it go
+    this.head.rotation.y = shake - (phi < 0 ? turn + hipTurn : (turn + hipTurn) * 0.25) * 0.85;
+    this.head.rotation.z = full * (phi < 0 ? 0.1 * back * 0.3 : -0.1 * thru);
+    this.hips.position.set(c.sway - 0.05 * smooth(back / 2) + 0.2 * thru, HIP_Y - c.knee * 0.5 + lift + 0.03 * thru, 0);
+    this.hips.rotation.set(-c.bend * 0.25 * (1 - thru) + flip, hipTurn, -c.sway * 0.35);
+    // breathing
+    const breath = 1 + Math.sin(T * 1.6) * 0.006;
+    this.spine.scale.set(1, breath, 1 + (breath - 1) * 2);
+
+    // ---- the legs: feet planted (the trail heel comes up into the finish), knees where they must be
+    this.hips.updateMatrix();
+    const inv = this.mat.copy(this.hips.matrix).invert();
+    const air = Math.max(this.hover, tuck > 0 || lift > 0.05 ? 1 : 0);
+    this.feet.forEach((f) => {
+      const side = f.userData.side as number;
+      const heel = side < 0 ? thru : 0.0;
+      const kk = side < 0 ? kick : 0;
+      const on = this.va.set(side * c.stance + (side < 0 ? 0.14 * heel : 0), 0.28 + 0.36 * heel + 0.35 * kk, 0.1 * heel + 0.95 * kk);
+      on.applyMatrix4(inv);
+      if (air > 0) {
+        // off the ground the legs come with the hips: knees up for the flip, hanging either side of a broom
+        const h = this.hover;
+        const y = -2.75 + 1.25 * tuck + 0.45 * h;
+        on.lerp(this.vb.set(side * (0.24 + 0.42 * h), y, 0.35 * tuck + 0.75 * h), air);
+      }
+      const pole = this.vb.set(side * (0.22 - 0.05 * thru) + (side < 0 ? 0.55 * heel : 0), 0.25, 1);
+      const at = this.vc;
+      this.rig.leg(side, on, pole, at);
+      f.position.copy(at.applyMatrix4(this.hips.matrix));
+      const flat = this.qa.setFromEuler(this.eu.set(0.95 * heel - 0.5 * kk, side * 0.2 + (side < 0 ? 0.6 * heel : 0), 0, 'YXZ'));
+      if (air > 0) flat.slerp(this.qb.copy(this.hips.quaternion).multiply(this.qc.setFromEuler(this.eu.set(0.35, side * 0.15, 0))), air);
+      f.quaternion.copy(flat);
     });
+
+    // ---- the hands: on the club, or off on their own; then the arms to them
+    this.swing.updateMatrix();
+    this.plane.updateMatrix();
+    this.grip.updateMatrix();
+    const onClub = this.mat.copy(this.swing.matrix).multiply(this.plane.matrix).multiply(this.grip.matrix);
+    this.qa.setFromRotationMatrix(onClub);
+    const handEase = dt ? 1 - Math.exp(-dt * 13) : 1;
+    for (const h of this.hands) {
+      const to = h.side < 0 ? trailTo : leadTo;
+      h.free += ((to ? 1 : 0) - h.free) * handEase;
+      if (to) {
+        this.va.set(to.x, to.y, to.z);
+        if (h.free < 0.06) h.to.copy(this.va);
+        else h.to.lerp(this.va, dt ? 1 - Math.exp(-dt * 16) : 1);
+        h.flat = to.open;
+      }
+      const grip = this.va.set(0, h.side > 0 ? -0.02 : -0.26, 0);
+      const wrist = this.vb.set(WRIST.x * h.side, grip.y + WRIST.y, WRIST.z).applyMatrix4(onClub);
+      const k = h.free < 0.002 ? 0 : h.free;
+      if (k) wrist.lerp(h.to, k);
+      // elbows: down and a little back, out to the sides when a hand is up
+      // (whichever arm is reaching over goes across the front of the chest, that shoulder with it, never through it)
+      const across = (h.side < 0 ? thru : smooth(back / 1.6)) * (1 - k);
+      const pole = this.vc.set(h.side * (0.34 + 0.5 * k * smooth((wrist.y - 0.2) / 1.2)) * (1 - across), -0.85, -0.6 + 2.6 * across);
+      this.rig.arm(h.side, wrist, pole, h.wrist, 0.3 * across);
+      // the hand: turned with the club, or carrying on from the forearm
+      const fd = this.vd.copy(h.wrist).sub(this.rig.fore(h.side).position).normalize();
+      h.at.quaternion.copy(this.qa);
+      if (k) {
+        if (h.flat) {
+          const y = fd.negate();
+          // palm to the thigh hanging down, palm out held up
+          const up = smooth(0.5 - y.y);
+          const x = this.va.set(h.side * (1 - up), 0, -(0.45 * (1 - up) + up)).multiplyScalar(h.side);
+          x.addScaledVector(y, -x.dot(y)).normalize();
+          const z = this.vb.crossVectors(x, y);
+          this.qb.setFromRotationMatrix(this.mat2.makeBasis(x, y, z));
+        } else this.qb.setFromUnitVectors(this.va.set(WRIST.x * h.side, WRIST.y, WRIST.z).normalize(), fd.negate());
+        h.at.quaternion.slerp(this.qb, k);
+      }
+      h.fist.visible = !(h.flat && k > 0.5);
+      h.open.visible = !h.fist.visible;
+      // the wrist joins on to the arm wherever the arm got to
+      if (h.open.visible) h.at.position.copy(h.wrist);
+      else h.at.position.copy(h.wrist).sub(this.va.set(WRIST.x * h.side, WRIST.y, WRIST.z).applyQuaternion(h.at.quaternion));
+    }
     if (this.broom) {
       // the broom under the seat, nose up a touch, rocking with the hover
       this.broom.visible = this.hover > 0.03;
@@ -1842,18 +1838,18 @@ export class Golfer {
       this.broom.rotation.x = -0.08 + 0.04 * Math.sin(this.t * 2.2 + 0.6);
       this.broom.scale.setScalar(Math.max(0.001, Math.min(1, this.hover * 1.4)));
     }
-    // the arms ease to where the reaction wants them (all at rest for the swing)
-    const armEase = 1 - Math.exp(-dt * 16);
-    this.arms.forEach((a, i) => {
-      const g = arm[i];
-      a.upper.rotation.x += (g.ux - a.upper.rotation.x) * armEase;
-      a.upper.rotation.z += (g.uz - a.upper.rotation.z) * armEase;
-      // an elbow only bends forward: the forearm never goes past straight, and never sideways
-      a.lower.rotation.x += (Math.min(0, g.lx) - a.lower.rotation.x) * armEase;
-      a.lower.rotation.z = 0;
-    });
-    this.spine.scale.y = 1 + Math.sin(this.t * 1.6) * 0.006;
   }
+  // (scratch for the sums above, so nothing is made each frame)
+  private va = V(0, 0, 0);
+  private vb = V(0, 0, 0);
+  private vc = V(0, 0, 0);
+  private vd = V(0, 0, 0);
+  private qa = new THREE.Quaternion();
+  private qb = new THREE.Quaternion();
+  private qc = new THREE.Quaternion();
+  private eu = new THREE.Euler();
+  private mat = new THREE.Matrix4();
+  private mat2 = new THREE.Matrix4();
 
   showBag(on: boolean) {
     const b = this.group.getObjectByName('bag');
@@ -1861,7 +1857,9 @@ export class Golfer {
   }
 
   dispose() {
+    this.rig.skeleton.dispose();
     this.group.traverse((o) => {
+      (o as THREE.SkinnedMesh).skeleton?.dispose();
       const g = (o as THREE.Mesh).geometry;
       if (g) disposeGeo(g);
     });
@@ -1893,8 +1891,7 @@ export function golferThumb(spec: GolferSpec, size = 96): string | null {
     const key1 = new THREE.DirectionalLight('#ffffff', 1.6);
     key1.position.set(2, 4, 5);
     scene.add(key1);
-    const g = new Golfer(spec);
-    g.showBag(false);
+    const g = new Golfer(spec, 'face');
     g.setPose('clasp');
     for (let i = 0; i < 40; i++) g.update(0.05);
     scene.add(g.group);

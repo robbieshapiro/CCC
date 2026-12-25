@@ -1,10 +1,14 @@
 // Reginald: the Club Secretary, who runs everything. Dry, unhurried, quietly judging your putting. His brief, and
 // the other staff's, is in staff.ts.
+import { golferThumb, REGINALD_SPEC } from './golf3d/golfer';
 import { esc } from './ui';
 
 export type Mood = 'dry' | 'pleased' | 'appalled';
 
+// His portrait: the man himself, as he stands in the shop. The drawing below is for a phone that can't do 3D.
 export function reginaldSvg(mood: Mood = 'dry', size = 44): string {
+  const url = golferThumb(REGINALD_SPEC);
+  if (url) return `<img class="reginald" src="${url}" width="${size}" height="${size}" alt="Reginald, the club secretary" />`;
   const brow =
     mood === 'appalled'
       ? `<path d="M30 39 q6 -5 12 -2" /><path d="M52 37 q6 -3 12 2" />`

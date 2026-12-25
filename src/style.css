@@ -75,7 +75,8 @@ input { font: 600 17px var(--font); padding: 11px 13px; border-radius: 4px; bord
 /* Reginald */
 .host-chip { display: flex; align-items: center; gap: 12px; }
 .host-face { flex: none; width: 46px; height: 46px; border-radius: 50%; overflow: hidden; border: 1.5px solid var(--gold); }
-.host-face svg { display: block; }
+.host-face svg, .host-face img { display: block; width: 100%; height: 100%; }
+.host-face img { background: #e9dfc8; }
 .host-chip p { margin: 0; font-size: 15px; }
 .host-chip p > b:first-child { font-family: var(--serif); font-size: 18px; color: var(--green); margin-right: 6px; }
 
@@ -970,7 +971,7 @@ td.who > div { display: flex; align-items: center; gap: 10px; }
 .play-reg p { margin: 0; font-size: 15px; line-height: 1.45; color: #efe6d2; }
 .play-reg b { color: #f0dcae; font-family: var(--serif); font-size: 18px; margin-right: 4px; }
 .host-face.big { width: 72px; height: 72px; border-width: 2px; }
-.host-face.big svg { animation: nod 7s ease-in-out infinite; transform-origin: 50% 80%; }
+.host-face.big :is(svg, img) { animation: nod 7s ease-in-out infinite; transform-origin: 50% 80%; }
 .play-main .eyebrow { color: #e6cf9f; }
 .play-main h1 { margin: 2px 0 2px; font-family: var(--serif); font-size: clamp(32px, 8vw, 44px); line-height: 1.05; color: var(--cream); }
 .play-main .muted { color: #cbbf9f; margin: 0 0 14px; }
@@ -1001,7 +1002,7 @@ td.who > div { display: flex; align-items: center; gap: 10px; }
 .tile-badge { position: absolute; top: 10px; right: 10px; font-style: normal; font-weight: 800; font-size: 12px; padding: 2px 8px; border-radius: 999px; background: #fff2dc; border: 1px solid #f0c98a; }
 @keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 @keyframes nod { 0%, 88%, 100% { transform: rotate(0deg); } 91% { transform: rotate(-4deg) translateY(1px); } 94% { transform: rotate(2deg); } }
-@media (prefers-reduced-motion: reduce) { .play-hero, .tile, .host-face.big svg { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .play-hero, .tile, .host-face.big :is(svg, img) { animation: none; } }
 .btn.big:hover { background: #c9a56a; }
 
 /* The Nineteenth Hole: dark wood and brass, Mo behind the bar, the games on the wall */
