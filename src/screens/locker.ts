@@ -1,7 +1,7 @@
 // The golfer builder: option tabs plus a 3D turntable. Used by the welcome locker room and the Member Card.
 import * as THREE from 'three';
 import { kitByKey, pickKit } from '../kits';
-import { CLOTH, DEFAULT_SPEC, EYE_COLOURS, Golfer, HAIR_COLOURS, LOCKED_BOTTOMS, LOCKED_TOPS, PRESTIGE, SKIN_TONES, type GolferSpec } from '../golf3d/golfer';
+import { caddieLookOf, CLOTH, DEFAULT_SPEC, EYE_COLOURS, Golfer, HAIR_COLOURS, LOCKED_BOTTOMS, LOCKED_TOPS, PRESTIGE, SKIN_TONES, type GolferSpec } from '../golf3d/golfer';
 import { money } from '../purse';
 import { GIFTS, ITEMS, itemById, type Kind } from '../shop';
 import { esc } from '../ui';
@@ -113,10 +113,11 @@ function kitRow(spec: GolferSpec) {
 // The Pro Shop row on a tab: what you own to wear (tap to put on or take off), then the rest, locked with their price,
 // each a link to the shop. One closet: the locker wears everything, the shop sells it.
 const SHOP_TABS: Record<string, Kind[]> = { top: ['top', 'outer', 'bottoms', 'shoes'], hat: ['hat', 'eyewear'], gear: ['bling', 'gloves', 'putter', 'driver', 'bag', 'caddie'] };
-function shopRow(tab: string, spec: GolferSpec, owned: string[] | undefined) {
-  const kinds = SHOP_TABS[tab];
+// (a caddie wears clothes, glasses, gloves and jewellery: the bag, the clubs and the Ice King's crown stay yours)
+function shopRow(tab: string, spec: GolferSpec, owned: string[] | undefined, caddie: boolean) {
+  const kinds = caddie && tab === 'gear' ? (['bling', 'gloves'] as Kind[]) : SHOP_TABS[tab];
   if (!owned || !kinds) return '';
-  const items = [...ITEMS, ...GIFTS.filter((i) => owned.includes(i.id))].filter((i) => kinds.includes(i.kind)).sort((a, b) => Number(owned.includes(b.id)) - Number(owned.includes(a.id)) || a.price - b.price);
+  const items = [...ITEMS, ...GIFTS.filter((i) => owned.includes(i.id))].filter((i) => kinds.includes(i.kind) && !(caddie && i.id === 'iceking')).sort((a, b) => Number(owned.includes(b.id)) - Number(owned.includes(a.id)) || a.price - b.price);
   return `<div class="pick"><span>Pro Shop</span><div class="chips-row">${items
     .map((i) =>
       owned.includes(i.id)
@@ -127,24 +128,35 @@ function shopRow(tab: string, spec: GolferSpec, owned: string[] | undefined) {
 }
 
 // Builds the option panel. Calls onChange with a fresh spec on every tap. owned: the Pro Shop pieces you own (the
-// welcome locker leaves it out). onTab: which tab is open now, so the stage can move in on it.
-export function lockerPanel(start: GolferSpec, wins: number, onChange: (s: GolferSpec) => void, owned?: string[], onTab?: (tab: string) => void): HTMLElement {
-  const spec: GolferSpec = { ...DEFAULT_SPEC, ...start };
+// welcome locker leaves it out). onTab: which tab is open now, and whose, so the stage can move in on them. With a
+// caddie on your bag, a switch at the top dresses them from the same racks (spec.caddieLook).
+export function lockerPanel(start: GolferSpec, wins: number, onChange: (s: GolferSpec) => void, owned?: string[], onTab?: (tab: string, caddie: boolean) => void): HTMLElement {
+  const own: GolferSpec = { ...DEFAULT_SPEC, ...start };
+  let spec = own; // who's being dressed: you, or your caddie
+  const changed = () => {
+    if (spec !== own) own.caddieLook = { ...spec };
+    onChange({ ...own });
+  };
   const el = document.createElement('div');
   el.className = 'locker-panel';
   let tab = 'body';
   const draw = () => {
     const t = tabs.find((x) => x.id === tab)!;
+    const caddie = spec !== own;
+    // the caddie's gear is a glove and what the shop sells; the sweater vest is their bib
+    const fields = caddie && tab === 'gear' ? t.fields.filter((f) => f.key === 'glove') : t.fields;
+    const name = (l: string) => (!caddie ? l : l === 'Sweater vest' ? 'Bib' : l === 'Collar / vest' ? 'Collar / bib' : l);
     const prestige =
-      tab === 'gear'
+      tab === 'gear' && !caddie
         ? `<div class="pick"><span>Title gear</span><div class="chips-row">${PRESTIGE.filter((p) => ['goldputter', 'crestbag'].includes(p.key))
             .map((p) => `<button class="chip-btn ${p.has(spec) ? 'on' : ''}" data-prestige="${p.key}" ${wins >= p.wins ? '' : 'disabled'}>${wins >= p.wins ? '' : '🔒 '}${p.name}${wins >= p.wins ? '' : ` · ${p.wins} ${p.wins === 1 ? 'title' : 'titles'}`}</button>`)
             .join('')}</div></div>${kitRow(spec)}`
         : '';
     el.innerHTML = `
+      ${own.caddie ? `<div class="locker-who" role="tablist">${(['you', 'caddie'] as const).map((w) => `<button role="tab" aria-selected="${(w === 'caddie') === caddie}" class="${(w === 'caddie') === caddie ? 'on' : ''}" data-who="${w}">${w === 'you' ? 'You' : 'Your caddie'}</button>`).join('')}</div>` : ''}
       <div class="locker-tabs" role="tablist">${tabs.map((x) => `<button role="tab" class="${x.id === tab ? 'on' : ''}" data-tab="${x.id}">${x.label}</button>`).join('')}</div>
       <div class="locker-fields">
-        ${t.fields
+        ${fields
           .map((f) => {
             const val = spec[f.key];
             let body = '';
@@ -153,13 +165,13 @@ export function lockerPanel(start: GolferSpec, wins: number, onChange: (s: Golfe
               body = `<div class="chips-row">${f
                 .options!.map((o) => {
                   const locked = (o.lock ?? 0) > wins;
-                  return `<button class="chip-btn ${o.v === val ? 'on' : ''}" data-key="${f.key}" data-val="${o.v}" ${locked ? 'disabled' : ''}>${locked ? '🔒 ' : ''}${esc(o.label)}${locked ? ` · ${o.lock} ${o.lock === 1 ? 'title' : 'titles'}` : ''}</button>`;
+                  return `<button class="chip-btn ${o.v === val ? 'on' : ''}" data-key="${f.key}" data-val="${o.v}" ${locked ? 'disabled' : ''}>${locked ? '🔒 ' : ''}${esc(name(o.label))}${locked ? ` · ${o.lock} ${o.lock === 1 ? 'title' : 'titles'}` : ''}</button>`;
                 })
                 .join('')}</div>`;
             else if (f.kind === 'range') body = `<input type="range" min="0.92" max="1.08" step="0.02" value="${val}" data-key="${f.key}" aria-label="${f.label}">`;
             else body = `<div class="chips-row"><button class="chip-btn ${val ? 'on' : ''}" data-key="${f.key}" data-val="${!val}">${val ? 'On' : 'Off'}</button></div>`;
             // what you own from the Pro Shop sits right under the tab's first row (the style)
-            return `<div class="pick"><span>${f.label}</span>${body}</div>${f === t.fields[0] ? shopRow(tab, spec, owned) : ''}`;
+            return `<div class="pick"><span>${name(f.label)}</span>${body}</div>${f === fields[0] ? shopRow(tab, spec, owned, caddie) : ''}`;
           })
           .join('')}
         ${prestige}
@@ -174,42 +186,46 @@ export function lockerPanel(start: GolferSpec, wins: number, onChange: (s: Golfe
         if (!kit) return;
         spec.kit = kit.key;
         spec.top = 'quarterzip';
-        onChange({ ...spec });
+        changed();
         draw();
       });
       return;
     }
     if (b.dataset.kitOff !== undefined) {
       delete spec.kit;
-      onChange({ ...spec });
+      changed();
       draw();
       return;
     }
     if (b.dataset.tab) {
       tab = b.dataset.tab;
-      onTab?.(tab);
+      onTab?.(tab, spec !== own);
+    }
+    else if (b.dataset.who) {
+      spec = b.dataset.who === 'caddie' ? caddieLookOf(own) : own;
+      onTab?.(tab, spec !== own);
     }
     else if (b.dataset.prestige) PRESTIGE.find((p) => p.key === b.dataset.prestige)!.apply(spec);
     else if (b.dataset.shop) {
       const item = itemById(b.dataset.shop!)!;
       if (item.worn(spec)) item.off(spec);
       else item.wear(spec);
-      onChange({ ...spec });
+      changed();
     }
     else if (b.dataset.key) {
       const key = b.dataset.key as keyof GolferSpec;
       const raw = b.dataset.val!;
       (spec as Record<string, unknown>)[key] = raw === 'true' ? true : raw === 'false' ? false : raw;
-      onChange({ ...spec });
+      changed();
     }
     draw();
-    if (b.dataset.prestige) onChange({ ...spec });
+    if (b.dataset.prestige) changed();
   });
   el.addEventListener('input', (e) => {
     const i = e.target as HTMLInputElement;
     if (i.dataset.key === 'height') {
       spec.height = Number(i.value);
-      onChange({ ...spec });
+      changed();
     }
   });
   return el;
@@ -307,16 +323,19 @@ export class GolferStage {
   // Move in on the face for the face, hair and hat tabs, and back out for the rest
   private close = 0;
   private want = 0;
-  look(tab: string) {
+  private who: 'you' | 'caddie' = 'you';
+  look(tab: string, caddie = false) {
+    this.who = caddie ? 'caddie' : 'you';
     this.want = tab === 'face' || tab === 'hair' || tab === 'hat' ? 1 : 0;
     // face on, to start with
-    if (this.want) this.turn.rotation.y = 0.25;
+    if (this.want || caddie) this.turn.rotation.y = caddie ? 0.55 : 0.25;
   }
   private frame() {
     const k = this.close * this.close * (3 - 2 * this.close);
-    const face = this.golfer && k ? this.golfer.faceCenter() : new THREE.Vector3(0, 5.4, 0);
-    this.camera.position.set(face.x * k, 3.6 + (face.y + 0.15 - 3.6) * k, 13.5 - 8.7 * k);
-    this.camera.lookAt(face.x * k, 3.05 + (face.y - 0.16 - 3.05) * k, 0);
+    const on = this.who === 'caddie' ? (this.golfer?.mate ?? this.golfer) : this.golfer;
+    const face = on && k ? on.faceCenter() : new THREE.Vector3(0, 5.4, 0);
+    this.camera.position.set(face.x * k, 3.6 + (face.y + 0.15 - 3.6) * k, 13.5 + (face.z - 8.7) * k);
+    this.camera.lookAt(face.x * k, 3.05 + (face.y - 0.16 - 3.05) * k, face.z * k);
   }
 
   private loop = () => {
