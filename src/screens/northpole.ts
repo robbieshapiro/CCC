@@ -4,7 +4,7 @@ import { api } from '../api';
 import type { Avatar, PolePlayoff, PoleRow, Snapshot } from '../api/types';
 import { scoreLabel } from '../bar';
 import { face } from '../faces';
-import { NORTH_POLE, NORTH_POLE_PAR, POLE_CARDS_IN, POLE_CLOSES, POLE_OPENS, POLE_PRIZES, POLE_ROUNDS, POLE_SETTLES, poleOpen, poleShown, poleSoon } from '../golf3d/northpole';
+import { NORTH_POLE, NORTH_POLE_PAR, POLE_CARDS_IN, POLE_CLOSES, POLE_OFF_AT, POLE_OPENS, POLE_PRIZES, POLE_ROUNDS, POLE_SETTLES, poleOpen, poleShown, poleSoon } from '../golf3d/northpole';
 import { DEFAULT_SPEC, type GolferSpec } from '../golf3d/golfer';
 import { money } from '../purse';
 import { itemById } from '../shop';
@@ -45,9 +45,9 @@ export function poleCard(day: string, admin = false) {
     <div class="np-body">
       <p class="np-eyebrow">Christmas special</p>
       <h2>The North Pole</h2>
-      <p class="np-line">${done ? 'Last cards coming in. <b>Playoff at 8:05 PM ET if it’s tied.</b>' : 'Three holes. <b>Three rounds only.</b> Best one counts.'}</p>
+      <p class="np-line">${done ? Date.now() < POLE_CARDS_IN ? 'Last cards coming in. <b>Playoff at 10 PM ET if it’s tied.</b>' : 'All the cards are in. <b>Live playoff at 10 PM ET.</b>' : 'Three holes. <b>Three rounds only.</b> Best one counts.'}</p>
       <p class="np-purse"><b>${money(PURSE)}</b> purse · Santa hat for all</p>
-      ${soon ? `<p class="np-opens" data-countdown="${POLE_OPENS}" data-done="Open now">Opens in <em data-left>…</em></p>${admin ? '<a class="btn big np-play" href="#/northpole">Practice</a>' : ''}` : `${done ? '' : `<p class="np-cut"><b>Ends tonight at 8 PM ET</b><span data-countdown="${POLE_CLOSES}" data-done="Closed">Closes in <em data-left>…</em></span></p>
+      ${soon ? `<p class="np-opens" data-countdown="${POLE_OPENS}" data-done="Open now">Opens in <em data-left>…</em></p>${admin ? '<a class="btn big np-play" href="#/northpole">Practice</a>' : ''}` : `${done ? `<p class="np-opens" data-countdown="${POLE_OFF_AT}" data-done="On now">Playoff in <em data-left>…</em></p>` : `<p class="np-cut"><b>Ends tonight at 8 PM ET</b><span data-countdown="${POLE_CLOSES}" data-done="Closed">Closes in <em data-left>…</em></span></p>
       <div class="np-pips" data-np-pips aria-hidden="true">${pips(0)}</div>
       <a class="btn big np-play" data-np-play href="#/northpole">Play</a>`}
       <a class="np-practice" href="#/northpole/practice">Practice, doesn't count</a>
@@ -74,7 +74,7 @@ function boardRows(b: PoleRow[]) {
     return `<li class="${r.mine ? 'me' : ''}"><span>${r.score === null ? '' : `${tied ? 'T' : ''}${at + 1}`}</span>${face(r, 34)}<b>${esc(r.name)}<small>${r.rounds ? rounds : 'On the first round'}</small></b><i>${pays ? `${tied ? 'for ' : ''}${money(pays)}` : ''}</i><em>${r.score === null ? '' : under(r.score)}</em></li>`;
   });
   const playoff = done.some((r) => done.filter((x) => x.score === r.score).length > 1 && done.findIndex((x) => x.score === r.score) < POLE_PRIZES.length);
-  return `<ol>${rows.join('')}</ol>${playoff ? '<p class="np-tie">Ties for a prize go to a live playoff tonight, 8:05 PM ET.</p>' : ''}`;
+  return `<ol>${rows.join('')}</ol>${playoff ? '<p class="np-tie">Ties for a prize go to a live playoff tonight, 10 PM ET.</p>' : ''}`;
 }
 
 export async function bindPole(day: string) {
@@ -91,7 +91,7 @@ export async function bindPole(day: string) {
     return;
   }
   // the card changes by itself when the rounds close, and when it's settled
-  const next = [POLE_CLOSES, POLE_CARDS_IN, POLE_SETTLES].find((t) => t > Date.now());
+  const next = [POLE_CLOSES, POLE_CARDS_IN, POLE_OFF_AT, POLE_SETTLES].find((t) => t > Date.now());
   if (next && !card.dataset.timed) {
     card.dataset.timed = '1';
     window.setTimeout(() => {
@@ -114,7 +114,8 @@ export async function bindPole(day: string) {
   }
   if (!b || !el) return;
   const top = b.find((r) => r.score !== null);
-  // from 8:05: the live playoff if a prize is tied, redrawn as it goes, and the podium as soon as it's settled
+  // from 8:05 the cards are in: no tie, the podium; a tie, the board and a countdown until 10, then the live playoff,
+  // redrawn as it goes, and the podium as soon as it's settled
   let off: PolePlayoff | null = null;
   if (Date.now() >= POLE_CARDS_IN) {
     const got = await api.polePlayoff(requireSession()).catch(() => undefined);
@@ -122,7 +123,8 @@ export async function bindPole(day: string) {
     if (got === undefined && Date.now() < POLE_SETTLES) return void window.setTimeout(() => el.isConnected && void bindPole(day), 4000);
     off = got ?? null;
   }
-  if (off && !off.settled) {
+  const waiting = !!off && !off.settled && Date.now() < POLE_OFF_AT;
+  if (off && !off.settled && !waiting) {
     const html = poleLive(off);
     const body = el.querySelector<HTMLElement>('.np-body')!;
     if (body.dataset.was !== html) {
@@ -132,7 +134,7 @@ export async function bindPole(day: string) {
     window.setTimeout(() => el.isConnected && void bindPole(day), document.hidden ? 15000 : 4000);
     return;
   }
-  if (Date.now() >= POLE_CARDS_IN) {
+  if (Date.now() >= POLE_CARDS_IN && !waiting) {
     if (!top) return;
     el.querySelector('.np-body')!.innerHTML = `<p class="np-eyebrow">${off?.players.some((p) => p.playerId === top.playerId) ? 'Won in a playoff' : 'The North Pole'}</p><h2>${esc(top.name)} wins Christmas</h2>
       <ol class="np-podium">${b.filter((r) => r.score !== null).slice(0, 3).map((r, i) => `<li>${face(r, 30)}<b>${esc(r.name)}</b><em>${under(r.score!)} · ${money(POLE_PRIZES[i])}</em></li>`).join('')}</ol>`;
