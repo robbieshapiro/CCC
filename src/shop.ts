@@ -75,7 +75,7 @@ const caddieItem: Item = {
   kind: 'caddie',
   price: 50000,
   rack: 'legend',
-  what: 'Your own caddie, in a white bib with your name across it, standing by with your bag. On the course, beside your ghost and on your member card.',
+  what: 'Your own caddie, in a white bib with your name across it, standing by with your bag. On the course, beside your ghost and on your member card. Dress them in your locker.',
   wear: (s) => (s.caddie = true),
   off: (s) => (s.caddie = false),
   worn: (s) => !!s.caddie,

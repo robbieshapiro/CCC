@@ -77,6 +77,10 @@ export type GolferSpec = {
   watch?: boolean;
   caddie?: boolean; // the Club Legend's own caddie, standing by with the bag
   caddieBib?: string; // the name on the caddie's bib
+  caddieLook?: Partial<GolferSpec>; // how you've dressed your caddie (caddieLookOf fills in the rest)
+  // on a caddie's own spec only, set as they're made: the name across the bib, and the member's school for the bag
+  bibName?: string;
+  bagKit?: string;
   bowtie?: boolean;
   monocle?: boolean;
   kit?: string; // a school's fall kit (see kits.ts): a quarter-zip in its colours with its letters on the chest
@@ -319,7 +323,7 @@ function patchTex(text: string, bg: string, fg: string) {
   x.fillStyle = fg;
   x.font = '800 26px system-ui, sans-serif';
   x.textAlign = 'center';
-  x.fillText(text, 64, 34);
+  x.fillText(text, 64, 34, 120);
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   const mat = new THREE.MeshBasicMaterial({ map: tex });
@@ -674,39 +678,34 @@ function buildBag(color: string, crest: boolean, style?: GolferSpec['bagStyle'],
 
 // ---------- the caddie ----------
 
-// A Club Legend's caddie: club-green shirt under a white bib with the member's name across it, a white cap, and the
-// member's own bag at their side.
+// A Club Legend's caddie, dressed as their golfer likes (the locker's Caddie side): out of the box a club-green shirt
+// under a white bib with the member's name across it and a white cap. The bag is the member's own.
+export const CADDIE_LOOK: GolferSpec = {
+  ...DEFAULT_SPEC,
+  skin: '#c08a60',
+  hairColor: '#2b1d14',
+  top: 'vest',
+  accent: '#f7f7f4',
+  bottomsColor: '#1f2d4a',
+  hatColor: '#f7f7f4',
+  glove: false,
+  height: 0.97,
+};
+export const caddieLookOf = (owner: GolferSpec): GolferSpec => ({ ...CADDIE_LOOK, ...owner.caddieLook });
 function caddie(owner: GolferSpec) {
-  const spec: GolferSpec = {
-    ...DEFAULT_SPEC,
-    skin: '#c08a60',
-    hair: 'short',
-    hairColor: '#2b1d14',
-    top: 'vest',
-    topColor: '#163b2c',
-    accent: '#f7f7f4',
-    bottoms: 'trousers',
-    bottomsColor: '#1f2d4a',
-    hat: 'cap',
-    hatColor: '#f7f7f4',
-    glove: false,
-    shoes: 'white',
+  return new Golfer({
+    ...caddieLookOf(owner),
     bag: owner.bag,
     crestBag: owner.crestBag,
     bagStyle: owner.bagStyle,
     headcover: owner.headcover,
-    kit: owner.kit,
-    height: 0.97,
+    kit: undefined,
+    bagKit: owner.kit,
+    bibName: owner.caddieBib,
+    broom: undefined,
     caddie: false,
-  };
-  const g = new Golfer(spec).group;
-  const name = (owner.caddieBib ?? '').toUpperCase().slice(0, 12);
-  if (name) {
-    const bib = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.2), patchTex(name, '#f7f7f4', '#163b2c'));
-    bib.position.set(0, 4.3, 0.43);
-    g.add(bib);
-  }
-  return g;
+    caddieLook: undefined,
+  });
 }
 
 // ---------- the golfer ----------
@@ -727,6 +726,7 @@ const bump = (t: number, a: number, b: number) => (t <= a || t >= b ? 0 : Math.s
 
 export class Golfer {
   readonly group = new THREE.Group();
+  mate: Golfer | null = null; // your caddie, if you have one
   private hips = new THREE.Group();
   private spine = new THREE.Group();
   private head = new THREE.Group();
@@ -962,6 +962,11 @@ export class Golfer {
       rib.position.set(0, 1.85, 0.0);
       this.spine.add(rib);
       lay([[0, 1.25, 0.3], [0, 1.45, 0.3]], patchTex('CCC', s.topColor, s.accent), 0.006, 8);
+    }
+    // the caddie's bib: the member's name across it, in whichever of green or white reads on it
+    if (s.top === 'vest' && s.bibName && !outer) {
+      const pale = new THREE.Color(s.accent).getHSL({ h: 0, s: 0, l: 0 }).l > 0.5;
+      lay([[0, 1.18, 0.33], [0, 1.4, 0.33]], patchTex(s.bibName.toUpperCase().slice(0, 12), s.accent, pale ? '#163b2c' : '#f7f7f4'), 0.012, 8);
     }
     // the kit's letters, on the left of the chest
     if (kit && !outer) {
@@ -1281,13 +1286,14 @@ export class Golfer {
     if (coarse) {
       // (nobody in the stands, or in a picture of a face, has theirs with them)
     } else if (s.caddie) {
-      const c = caddie(s);
+      this.mate = caddie(s);
+      const c = this.mate.group;
       c.position.set(2.9, 0, -1.1);
       c.rotation.y = -0.3;
       c.name = 'bag';
       this.group.add(c);
     } else {
-      const bag = buildBag(s.bag, !!s.crestBag, s.bagStyle, kitByKey(s.kit), s.headcover);
+      const bag = buildBag(s.bag, !!s.crestBag, s.bagStyle, kitByKey(s.bagKit ?? s.kit), s.headcover);
       bag.position.set(0.6, 0, -2.4);
       bag.name = 'bag';
       this.group.add(bag);

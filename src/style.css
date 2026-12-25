@@ -419,6 +419,9 @@ html:has(.g3), body:has(.g3) { overflow: hidden; overscroll-behavior: none; }
 .stage { position: relative; height: 380px; border-radius: 8px; background: radial-gradient(ellipse at 50% 30%, #3a5a48, #142f24); overflow: hidden; }
 .stage canvas { display: block; width: 100%; height: 100%; }
 .locker-panel { display: grid; gap: 12px; }
+.locker-who { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-bottom: 12px; padding: 4px; border-radius: 999px; background: #fff; border: 1px solid var(--line); }
+.locker-who button { cursor: pointer; min-height: 40px; border: 0; border-radius: 999px; background: none; color: var(--muted); font: 800 14px var(--font); }
+.locker-who button.on { background: var(--green); color: var(--cream); }
 .locker-tabs { display: flex; flex-wrap: wrap; gap: 4px; border-bottom: 1px solid var(--line); padding-bottom: 8px; }
 .locker-tabs button { cursor: pointer; border: 0; background: none; font: 800 13px var(--font); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); padding: 6px 10px; border-radius: 999px; }
 .locker-tabs button.on { background: var(--green); color: var(--cream); }

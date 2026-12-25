@@ -36,7 +36,7 @@ const SAY: Record<Kind, string[]> = {
   putter: ['Feel the balance. The greens will thank you.', 'A putter is a personal matter. This one suits you.', 'Hold it like a small bird. Now stroke it.'],
   driver: ['Mind the ceiling. And the lights. And me.', 'All the length in the world, if you can find the middle.', 'A big head. Fitting, some would say. Not I.'],
   bag: ['A bag says where you’ve been. This one says the bar.', 'Plenty of pockets. You will lose things in all of them.', 'It stands up by itself. Better than some members.'],
-  caddie: ['Your own man on the bag. He reads greens and keeps quiet. I trained him.', 'He knows every yardage and every excuse.', 'Shall I send him out? He is very good.'],
+  caddie: ['Your own caddie on the bag. Reads greens and keeps quiet. I did the training.', 'Knows every yardage and every excuse.', 'Dress your caddie as you please, in your locker. Within reason.'],
 };
 const line = (i: Item) => {
   const list = SAY[i.kind];

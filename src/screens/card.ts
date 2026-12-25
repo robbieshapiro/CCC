@@ -1,5 +1,6 @@
 // Your Locker: your golfer, how your week and Season are going, and your Trophy Room shelf. Edit your look from here,
 // or see your card as other members see it. (The club's members are in the Clubhouse.)
+import type { GolferSpec } from '../golf3d/golfer';
 import { span } from '../day';
 import { badgeFor, balanceOf, earningsOf } from '../shop';
 import { money } from '../purse';
@@ -26,7 +27,7 @@ export function card(snap: Snapshot) {
   const rows = board(snap);
   const mine = rows.find((r) => r.playerId === snap.me);
   const best = myBest(snap);
-  let spec = specOf(me.avatar);
+  let spec: GolferSpec = { ...specOf(me.avatar), caddieBib: me.name };
 
   render(`
     ${header(snap.groupName, 'locker')}
@@ -88,7 +89,7 @@ export function card(snap: Snapshot) {
         await api.saveAvatar(requireSession(), avatar);
         me.avatar = avatar;
       }, 400);
-    }, me.host ? undefined : (me.owned ?? []), (tab) => stage?.look(tab)),
+    }, me.host ? undefined : (me.owned ?? []), (tab, caddie) => stage?.look(tab, caddie)),
   );
   const edit = document.getElementById('lk-edit')!;
   document.getElementById('edit-look')!.onclick = (e) => {
