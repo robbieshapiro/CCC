@@ -18,13 +18,13 @@ const BOUNDS = { x0: -280, y0: -100, x1: 240, y1: 920 };
 const LAND = isles(BOUNDS, [
   { pts: [[16, -44], [0, -18]], w: 40, h: TOP },
   // the long island: the safe landing
-  { pts: [[28, 302], [30, 400], [16, 504]], w: 53, h: [15, 13] },
+  { pts: [[28, 302], [30, 400], [16, 504]], w: 44, h: [15, 13] },
   // the far island: a second fairway over the channel, with the green in reach from its end
-  { pts: [[-116, 336], [-114, 490]], w: 47, h: [17, 16] },
+  { pts: [[-116, 336], [-114, 490]], w: 42, h: [17, 16] },
   // the sliver between them and the green
   { pts: [[40, 596], [-20, 618], [-96, 636]], w: 22, h: 12 },
   // the green's
-  { pts: [[-112, 746], [-132, 780]], w: 54, h: 13 },
+  { pts: [[-112, 746], [-132, 780]], w: 46, h: 13 },
   { pts: [[176, 330], [186, 400]], w: 46, h: 30 },
   { pts: [[-216, 560], [-220, 620]], w: 34, h: 26 },
 ]);
@@ -33,7 +33,7 @@ const ISLAND: V2[] = [
   { x: -20, y: 618 },
   { x: -96, y: 636 },
 ];
-const traps = [greenside(GREEN, -136, 804, 12, 6, 3, 4, 0.1), greenside(GREEN, -160, 752, 7, 8, 5, 4, 0)];
+const traps = [greenside(GREEN, -135, 800, 12, 6, 3, 4, 0.1), greenside(GREEN, -157, 754, 7, 8, 5, 4, 0)];
 
 export const shotover: Hole = {
   id: 'shotover',
@@ -46,7 +46,7 @@ export const shotover: Hole = {
   gusts: true,
   weather: 'gale',
   chipDrop: 0.7,
-  greenFirm: 0.44,
+  greenFirm: 0.5,
   yards: 570,
   blurb: 'Cathedral Cove. Off the cliff to two islands side by side. The far one on the left brings the green in reach. Three shelves up there.',
   teeTip: 'Left over the channel to go for it in two. The long island straight ahead if not.',
@@ -61,8 +61,8 @@ export const shotover: Hole = {
   regions: [
     ...LAND.land,
     { poly: rect(-14, -14, 14, 14), surface: 'fairway' },
-    { poly: band([{ x: 28, y: 276 }, { x: 30, y: 400 }, { x: 16, y: 530 }], 36), surface: 'fairway' },
-    { poly: blob(-115, 414, 32, 108, 2, 0.05), surface: 'fairway' },
+    { poly: band([{ x: 28, y: 276 }, { x: 30, y: 400 }, { x: 16, y: 530 }], 28), surface: 'fairway' },
+    { poly: blob(-115, 414, 28, 106, 2, 0.05), surface: 'fairway' },
     { poly: band(ISLAND, 12), surface: 'fairway' },
     { poly: blob(-108, 738, 20, 16, 4, 0.06), surface: 'fairway' },
     { poly: blob(GREEN.x, GREEN.y, GREEN.rx + 5, GREEN.ry + 5, 3, 0.06), surface: 'fringe' },

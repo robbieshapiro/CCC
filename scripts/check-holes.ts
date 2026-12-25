@@ -262,10 +262,10 @@ const SECRET_FROM: Record<string, { from: V2; clubs: ClubId[]; angles: [number, 
   // the Southern Lakes: down the shore track, off the boat ramp, onto the island, through the poplars, down the goat
   // track, up the miners' road, down the coach road
   steamer: { from: { x: 38, y: 510 }, clubs: ['putter', 'chip'], angles: [-40, -22] },
-  keapoint: { from: { x: 0, y: 14 }, clubs: ['shortiron', 'longiron', 'iron'], angles: [6, 22] },
+  keapoint: { from: { x: 0, y: -6 }, clubs: ['shortiron', 'longiron', 'iron'], angles: [6, 22] },
   shotover: { from: { x: 14, y: 440 }, clubs: ['wood', 'longiron'], angles: [-40, 10], near: 200 },
   cellardoor: { from: { x: 0, y: 0 }, clubs: ['driver'], angles: [8, 20], near: 220 },
-  theledge: { from: { x: 0, y: 0 }, clubs: ['shortiron', 'iron'], angles: [-20, -8] },
+  theledge: { from: { x: 0, y: -45 }, clubs: ['shortiron', 'iron', 'longiron'], angles: [-20, -8] },
   skippers: { from: { x: -53, y: 588 }, clubs: ['putter', 'chip'], angles: [-20, -4] },
   bungy: { from: { x: -32, y: 616 }, clubs: ['putter', 'chip'], angles: [18, 36], near: 60 },
   apostles: { from: { x: 60, y: 520 }, clubs: ['putter', 'chip'], angles: [-20, 0] },
