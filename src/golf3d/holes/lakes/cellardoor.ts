@@ -22,13 +22,13 @@ const BOUNDS = { x0: -260, y0: -100, x1: 300, y1: 860 };
 const LAND = isles(BOUNDS, [
   { pts: [[16, -44], [0, -18]], w: 40, h: TOP },
   // the valley: the safe landing
-  { pts: [[12, 304], [14, 434]], w: 56, h: FLOOR },
+  { pts: [[12, 304], [14, 434]], w: 46, h: FLOOR },
   // the paddock: the bold one, over the water
-  { pts: [[152, 348], [158, 464]], w: 57, h: FLOOR },
+  { pts: [[152, 348], [158, 464]], w: 50, h: FLOOR },
   // the islet round the corner
-  { pts: [[62, 556], [84, 568]], w: 37, h: [13, 14] },
+  { pts: [[62, 556], [84, 568]], w: 33, h: [13, 14] },
   // the green's bench, and the winery behind it
-  { pts: [[162, 632], [178, 650]], w: 53, h: BENCH },
+  { pts: [[162, 632], [178, 650]], w: 46, h: BENCH },
   { pts: [[150, 792], [250, 792]], w: 56, h: 24 },
   // the vineyards, all down the left
   { pts: [[-152, 40], [-152, 640]], w: 78, h: 18 },
@@ -39,7 +39,7 @@ const LANE: V2[] = [
   { x: 116, y: 400 },
   { x: 140, y: 496 },
 ];
-const traps = [greenside(GREEN, 204, 644, 7, 10, 3, 4.2, 0), greenside(GREEN, 162, 674, 11, 6, 5, 4, 0.2)];
+const traps = [greenside(GREEN, 201, 644, 7, 10, 3, 4.2, 0), greenside(GREEN, 163, 671, 11, 6, 5, 4, 0.2)];
 
 export const cellardoor: Hole = {
   id: 'cellardoor',
@@ -52,7 +52,7 @@ export const cellardoor: Hole = {
   gusts: true,
   weather: 'gale',
   chipDrop: 0.7,
-  greenFirm: 0.46,
+  greenFirm: 0.5,
   yards: 420,
   blurb: 'The vineyard island. Two landings with the sea between them, then over the channel to a green in two shelves below the winery. The vines on the left are out of bounds.',
   teeTip: 'Driver over the water to the paddock for an iron in. The valley is safer, and leaves three.',
@@ -73,9 +73,9 @@ export const cellardoor: Hole = {
   regions: [
     ...LAND.land,
     { poly: rect(-14, -14, 14, 14), surface: 'fairway' },
-    { poly: blob(13, 368, 40, 106, 1, 0.05), surface: 'fairway' },
-    { poly: blob(157, 408, 38, 98, 2, 0.05), surface: 'fairway' },
-    { poly: blob(73, 562, 29, 21, 5, 0.05), surface: 'fairway' },
+    { poly: blob(13, 368, 31, 102, 1, 0.05), surface: 'fairway' },
+    { poly: blob(157, 408, 34, 96, 2, 0.05), surface: 'fairway' },
+    { poly: blob(73, 562, 25, 19, 5, 0.05), surface: 'fairway' },
     // packed gravel, so a drive that finds it runs
     { poly: band(LANE, 10), surface: 'path' },
     { poly: blob(GREEN.x, GREEN.y, GREEN.rx + 5, GREEN.ry + 5, 3, 0.06), surface: 'fringe' },
