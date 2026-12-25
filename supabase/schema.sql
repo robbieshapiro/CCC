@@ -2904,7 +2904,8 @@ alter table northpole_playoff enable row level security;
 
 -- everyone with a score: their best, when they posted it, their playoff holes so far, how many are ahead of them for
 -- certain, how many they're still level with (level: same score, and the same on every hole both have finished), and
--- whether one of those has fewer holes in (so they wait)
+-- whether one of those has fewer holes in (so they wait). A no-show (never teed off, ten minutes after the first of the
+-- tie did) is out: behind everyone who played, and nobody waits for them (Robbie, Dec 24)
 create or replace function northpole_field() returns table (k text, h text, id uuid, score numeric, at timestamptz, holes int[], ahead int, level int, waits boolean)
 language sql stable security definer set search_path = public, extensions as $$
   with best as (
@@ -2917,17 +2918,20 @@ language sql stable security definer set search_path = public, extensions as $$
     select lower(p.name) as k, p.pin_hash as h, array_agg(o.strokes order by o.hole) as holes
     from northpole_playoff o join players p on p.id = o.player_id where o.strokes is not null group by 1, 2
   ), f as (
-    select b.k, b.h, pe.id, b.score, b.at, coalesce(o.holes, '{}') as holes
+    select b.k, b.h, pe.id, b.score, b.at, coalesce(o.holes, '{}') as holes, (select min(x.started_at) from northpole_playoff x where x.player_id = pe.id) as teed
     from best b join people pe on pe.k = b.k and pe.h = b.h left join off o on o.k = b.k and o.h = b.h
+  ), g as (
+    select f.*, f.teed is null and exists (select 1 from f x where x.score = f.score and x.teed < now() - interval '10 minutes') as gone from f
   ), pairs as (
-    select a.id, cardinality(a.holes) as mine, cardinality(b.holes) as theirs, a.score as s, b.score as t,
+    select a.id, cardinality(a.holes) as mine, cardinality(b.holes) as theirs, a.score as s, b.score as t, a.gone or b.gone as off,
+      case when a.gone and b.gone then (b.at, b.id) < (a.at, a.id) else a.gone end as behind,
       a.holes[1:least(cardinality(a.holes), cardinality(b.holes))] as x, b.holes[1:least(cardinality(a.holes), cardinality(b.holes))] as y
-    from f a join f b on b.id <> a.id
+    from g a join g b on b.id <> a.id
   )
   select f.k, f.h, f.id, f.score, f.at, f.holes,
-    (select count(*) from pairs p where p.id = f.id and (p.t > p.s or (p.t = p.s and p.y < p.x)))::int,
-    (select count(*) from pairs p where p.id = f.id and p.t = p.s and p.y = p.x)::int,
-    exists (select 1 from pairs p where p.id = f.id and p.t = p.s and p.y = p.x and p.theirs < p.mine)
+    (select count(*) from pairs p where p.id = f.id and (p.t > p.s or (p.t = p.s and case when p.off then p.behind else p.y < p.x end)))::int,
+    (select count(*) from pairs p where p.id = f.id and p.t = p.s and not p.off and p.y = p.x)::int,
+    exists (select 1 from pairs p where p.id = f.id and p.t = p.s and not p.off and p.y = p.x and p.theirs < p.mine)
   from f
 $$;
 revoke all on function northpole_field() from public, anon, authenticated;
@@ -3030,7 +3034,7 @@ grant execute on function northpole_playoff_flights(uuid, uuid, int, int) to ano
 create or replace function northpole_places() returns table (k text, h text, place int, amount int)
 language sql stable security definer set search_path = public, extensions as $$
   with ranked as (
-    select f.k, f.h, row_number() over (order by f.score desc, f.holes || 99, f.at)::int as place from northpole_field() f where northpole_settled()
+    select f.k, f.h, row_number() over (order by f.score desc, not exists (select 1 from northpole_playoff o where o.player_id = f.id), f.holes || 99, f.at)::int as place from northpole_field() f where northpole_settled()
   )
   select r.k, r.h, r.place, (array[12500, 7500, 5000])[r.place] from ranked r where r.place <= 3
 $$;
