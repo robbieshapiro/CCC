@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { tempestOn } from './conditions';
 import { makeRng } from '../seed';
-import { cupR, curbs } from './physics';
+import { cupR, curbs, PIN_H, PIN_R } from './physics';
 import * as props from './props';
 import { DESERT_SURFACE, LANDS_FLOOR, LINKS_SURFACE, landsFrame, landsPost } from './lands';
 import { brewFx, HAUNTED_FLOOR, HAUNTED_SURFACE, hauntedDecor, hauntedGrounds, hauntedMover, hauntedPortal, hauntedPost, hauntedWall, slimeBubbles, slimeMaterial } from './haunted';
@@ -990,7 +990,7 @@ export function buildWorld(h: Hole, number: number, hd?: HdScene): World {
   liner.position.copy(hole.position).add(new THREE.Vector3(0, 0.01, 0));
   root.add(liner);
   const pin = new THREE.Group();
-  pin.add(mesh(new THREE.CylinderGeometry(0.07, 0.07, 7.5, 6), mat(P.white, { rough: 0.3 })).translateY(3.75));
+  pin.add(mesh(new THREE.CylinderGeometry(PIN_R, PIN_R, PIN_H, 6), mat(P.white, { rough: 0.3 })).translateY(PIN_H / 2));
   const flagTex = props.textTexture([{ text: h.flag ?? String(number), font: `600 ${h.flag ? 64 : 90}px Georgia, serif`, color: haunted ? '#1a0f22' : P.gold, y: 68 }], 192, 128, haunted ? '#e8742a' : P.green);
   const flag = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 1.7, 10, 3), new THREE.MeshStandardMaterial({ map: flagTex, side: THREE.DoubleSide, roughness: 0.9 }));
   flag.geometry.translate(1.3, 0, 0);

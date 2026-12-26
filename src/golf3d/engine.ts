@@ -319,6 +319,7 @@ export class Course3D {
   // camera shakes and the ball goes off in gold, and about 20% further (BOMB).
   private bombSwing = false;
   private bombShake = 0;
+  private pinShake = 0;
   private nukeRing = nukeMarker(); // where a nuked driver would come down
   private clouds: THREE.Object3D[] = [];
   private birds: THREE.Object3D[] = [];
@@ -2353,6 +2354,12 @@ export class Course3D {
       const k = s.r.sounds[s.next++].s;
       if (k === 'wall') sfx('clank');
       else if (k === 'post') sfx('board');
+      else if (k === 'pin') {
+        // off the flagstick: it rattles, and the pole shivers
+        sfx('pin');
+        this.pinShake = 1;
+        if (!s.r.holed) this.callout('Off the stick', '', 1100);
+      }
       else if (k === 'land') {
         sfx('bounce');
         this.puff(this.ball.position);
@@ -3735,6 +3742,13 @@ export class Course3D {
         this.camera.position.y += (Math.random() - 0.5) * a;
         this.bombShake = Math.max(0, this.bombShake - dt);
       }
+    }
+
+    // the flagstick shivers after a ball hits it, and settles straight
+    if (this.pinShake > 0) {
+      this.pinShake = Math.max(0, this.pinShake - dt);
+      const pin = this.world?.root.getObjectByName('pin');
+      if (pin) pin.rotation.z = Math.sin(this.pinShake * 48) * 0.07 * this.pinShake * this.pinShake;
     }
 
     if (this.mode === 'aim' || this.mode === 'meter' || this.mode === 'cart' || this.mode === 'fly') this.placeGolfer();

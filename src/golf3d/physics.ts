@@ -11,6 +11,13 @@ export const CUP_R = 0.65;
 const CUP_DEPTH = 0.42;
 // Tour greens: a smaller cup, quicker greens, and a putt has to be dying to drop.
 export const TOUR_CUP_R = 0.6;
+// The flagstick (Dec 26, Robbie: a ball that hits it should come off it), on real flight only, so older weeks' shots
+// stand. It's out for a putt. A thin, whippy pole: it bends and gives back about a third of the pace that goes straight
+// into it, and a glancing ball keeps nearly all of what's going past. Drawn in scene.ts at the same size.
+export const PIN_R = 0.07;
+export const PIN_H = 7.5;
+const PIN_E = 0.35; // how much of the pace into it comes back
+const PIN_RUB = 0.9; // and how much of the rest it keeps
 // cupScale: the Midway's Lid curse halves it
 export const cupR = (h: Hole) => (h.tour ? TOUR_CUP_R : CUP_R) * (h.cupScale ?? 1);
 // the fastest a ball can roll over the dead centre of a tour cup and still drop (ft/s); it's slower toward the edge
@@ -35,7 +42,7 @@ const LANDING: Record<Surface, number> = { green: 1, fairway: 0.9, fringe: 0.8, 
 const GRIP: Record<Surface, number> = { green: 1, fairway: 0.8, fringe: 0.6, rough: 0.25, path: 0.4, stone: 0.4, wood: 0.4, sand: 0, rock: 0.3, cinder: 0.4 };
 
 export type Frame = { x: number; y: number; z: number; t: number };
-export type Sound = { t: number; s: 'wall' | 'post' | 'land' | 'splash' | 'cup' | 'sand' | 'lip' | 'hop' | 'vent' | 'portal' };
+export type Sound = { t: number; s: 'wall' | 'post' | 'land' | 'splash' | 'cup' | 'sand' | 'lip' | 'hop' | 'vent' | 'portal' | 'pin' };
 export type Result = {
   end: V2;
   holed: boolean;
@@ -340,6 +347,51 @@ export function simulate(h: Hole, from: V2, shot: Shot, keepFrames = true): Resu
           ? FRICTION.rough * h.turf.roughDrag
           : FRICTION[s];
   const landing = (s: Surface) => (s === 'rough' && h.turf ? h.turf.roughKeep : s === 'fairway' && h.turf?.fairwayKeep != null ? h.turf.fairwayKeep : LANDING[s]);
+  const stick = real ? heightAt(h, h.cup.x, h.cup.y) : 0;
+  // A move from a to where the ball is now: if it met the stick on the way, put it back at the stick and send it off
+  const offPin = (ax: number, ay: number, az: number) => {
+    const reach = BALL_R + PIN_R;
+    const px = ax - h.cup.x;
+    const py = ay - h.cup.y;
+    if (Math.abs(px) > 2 || Math.abs(py) > 2) return false;
+    const mx = x - ax;
+    const my = y - ay;
+    const a = mx * mx + my * my;
+    const b = px * mx + py * my;
+    if (a < 1e-12 || b >= 0) return false; // going away from it
+    const c = px * px + py * py - reach * reach;
+    const root = b * b - a * c;
+    if (root < 0) return false;
+    const k = Math.max(0, (-b - Math.sqrt(root)) / a);
+    if (k > 1) return false;
+    const up = az + (z - az) * k + BALL_R - stick;
+    if (up < 0 || up > PIN_H) return false; // under it, or over the top
+    x = ax + mx * k;
+    y = ay + my * k;
+    z = az + (z - az) * k;
+    const d = Math.hypot(x - h.cup.x, y - h.cup.y) || 1;
+    const nx = (x - h.cup.x) / d;
+    const ny = (y - h.cup.y) / d;
+    const into = vx * nx + vy * ny;
+    const m = Math.hypot(vx, vy) || 1;
+    if (flying && real) {
+      // still on its way down: the spin it was struck with is on it
+      sx = (real.spin * vx) / m;
+      sy = (real.spin * vy) / m;
+      rolling = false;
+    }
+    // the squarer the knock, the more of the spin it takes
+    const spun = 1 - 0.6 * Math.min(1, -into / m);
+    sx *= spun;
+    sy *= spun;
+    vx = (vx - into * nx) * PIN_RUB - PIN_E * into * nx;
+    vy = (vy - into * ny) * PIN_RUB - PIN_E * into * ny;
+    vz *= PIN_RUB;
+    flying = false;
+    sound('pin', 'pin');
+    if (keepFrames) frames.push({ x, y, z, t });
+    return true;
+  };
   const inCrown = new Set<number>(); // tree crowns the ball is passing through
   let lipped = false; // it has just caught the cup and spun out; it can't drop again on the same pass
   const vented = new Map<string, number>();
@@ -379,10 +431,12 @@ export function simulate(h: Hole, from: V2, shot: Shot, keepFrames = true): Resu
         vx += shot.wind.x * exposure * DT;
         vy += shot.wind.y * exposure * DT;
       }
+      const [ax, ay, az] = [x, y, z];
       z += vz * DT;
       if (z - z0 > peak) peak = z - z0;
       x += vx * DT;
       y += vy * DT;
+      if (real) offPin(ax, ay, az);
       const g2 = heightAt(h, x, y);
       // a cave roof: a ball that climbs into it clips it, loses most of its pace and drops
       const roof = h.ceilings?.find((c) => z - g2 > c.h - BALL_R && inPoly({ x, y }, c.poly));
@@ -565,7 +619,15 @@ export function simulate(h: Hole, from: V2, shot: Shot, keepFrames = true): Resu
         const v = Math.hypot(vx, vy) || 1;
         const off = Math.min(R, Math.abs(vx * (h.cup.y - y) - vy * (h.cup.x - x)) / v);
         // (on real flight a chip drops at a putt's pace: chipDrop under 1 made good chips hop the hole. Dec 23, Hunter)
-        const cap = h.tour ? DROP_SPEED * (h.cupEase ?? 1) * (shot.club === 'putter' ? 1 : h.flight === 'real' ? Math.max(1, h.chipDrop ?? 1) : (h.chipDrop ?? 1)) * Math.sqrt(1 - (off / R) ** 2) : Infinity;
+        let cap = h.tour ? DROP_SPEED * (h.cupEase ?? 1) * (shot.club === 'putter' ? 1 : h.flight === 'real' ? Math.max(1, h.chipDrop ?? 1) : (h.chipDrop ?? 1)) * Math.sqrt(1 - (off / R) ** 2) : Infinity;
+        // the stick stops one rolling straight at it: off the pole it's slow enough to fall, at up to about three times
+        // the pace that would have dropped without it
+        const hitPin = !!real && off < BALL_R + PIN_R && Math.hypot(vx, vy) > cap;
+        if (hitPin) {
+          const square = Math.sqrt(1 - (off / (BALL_R + PIN_R)) ** 2);
+          cap = DROP_SPEED * (1 + 2 * square);
+          sound('pin', 'pin');
+        }
         if (Math.hypot(vx, vy) <= cap) {
           x = h.cup.x;
           y = h.cup.y;
@@ -574,7 +636,23 @@ export function simulate(h: Hole, from: V2, shot: Shot, keepFrames = true): Resu
           return finish(true, false);
         }
         lipped = true;
-        if (off < R * 0.45) {
+        if (hitPin) {
+          // too hot even for that: back off the pole, or past it if it only clipped it
+          const bx = x - h.cup.x;
+          const by = y - h.cup.y;
+          const m = Math.hypot(vx, vy);
+          const [ux, uy] = [vx / m, vy / m];
+          const across = bx * uy - by * ux; // which side of the pole it's on (+ is the right)
+          const s0 = Math.max(-1, Math.min(1, across / (BALL_R + PIN_R)));
+          const nx = uy * s0 - ux * Math.sqrt(1 - s0 * s0);
+          const ny = -ux * s0 - uy * Math.sqrt(1 - s0 * s0);
+          const into = vx * nx + vy * ny;
+          vx = (vx - into * nx) * PIN_RUB - PIN_E * into * nx;
+          vy = (vy - into * ny) * PIN_RUB - PIN_E * into * ny;
+          sx = -vx;
+          sy = -vy;
+          rolling = true;
+        } else if (off < R * 0.45) {
           // straight over the top: it hops the hole and loses some pace
           vx *= 0.8;
           vy *= 0.8;

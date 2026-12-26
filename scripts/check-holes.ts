@@ -263,7 +263,7 @@ const SECRET_FROM: Record<string, { from: V2; clubs: ClubId[]; angles: [number, 
   // track, up the miners' road, down the coach road
   steamer: { from: { x: 35, y: 580 }, clubs: ['putter', 'chip'], angles: [-34, -8] },
   keapoint: { from: { x: 0, y: 46 }, clubs: ['shortiron', 'longiron', 'iron', 'wood'], angles: [6, 36] },
-  shotover: { from: { x: 14, y: 440 }, clubs: ['wood', 'longiron'], angles: [-40, 10], near: 200 },
+  shotover: { from: { x: -66, y: 700 }, clubs: ['putter', 'chip'], angles: [-34, -4], near: 130 },
   cellardoor: { from: { x: 0, y: 0 }, clubs: ['driver'], angles: [8, 20], near: 340 },
   tepaki: { from: { x: 0, y: 0 }, clubs: ['driver', 'wood'], angles: [-14, -1] },
   tiritiri: { from: { x: 0, y: 0 }, clubs: ['shortiron', 'iron'], angles: [-24, -5] },
@@ -599,6 +599,16 @@ if (mode === 'all' || mode === 'basic') {
     ok(drift.every((d, i) => i === 0 || d < drift[i - 1] + 1) && drift[4] < drift[2] * 0.65, `real flight: the shorter the club, the less a crosswind moves it (${drift.map((d) => d.toFixed(0)).join(', ')} ft in 14 mph)`);
     const runs = ['wood', 'longiron', 'shortiron', 'wedge'].map((c) => [-1, 0, 1].map((s) => hit(c as ClubId, 0.9, { spin: s }).run * SCALE_FT));
     ok(runs.every(([t, n, b]) => t > n + 10 && n > b + 5), `real flight: topspin runs, backspin holds, every club (${runs.map((r) => r.map((x) => x.toFixed(0)).join('/')).join(', ')} ft)`);
+    // the flagstick (Dec 26): square into it, high or on the ground, comes off it; older weeks' flight goes by it as it did
+    const past = { ...lab, cup: { x: 900, y: 900 } };
+    const shot: Shot = { angle: 0, power: 0.9, club: 'chip', error: 0, clock: 0 };
+    const path = simulate(past, { x: 0, y: 0 }, shot).frames;
+    const mid = path[Math.floor(path.findIndex((f, i) => i > 9 && f.z < 0.1) * 0.8)];
+    const free = simulate(past, { x: 0, y: 0 }, shot, false).end.y;
+    const struck = (h: Hole) => simulate(h, { x: 0, y: 0 }, shot, false);
+    const stick = struck({ ...lab, cup: { x: 0, y: mid.y } });
+    const old = struck({ ...lab, flight: undefined, cup: { x: 0, y: mid.y } });
+    ok(stick.sounds.some((x) => x.s === 'pin') && stick.end.y < free - 3 && !old.sounds.some((x) => x.s === 'pin'), `real flight: a ball that hits the flagstick comes off it (${stick.end.y.toFixed(0)} ft, ${free.toFixed(0)} without)`);
     ok(runs[2][2] < 0 && runs[3][2] < 0, 'real flight: a full short iron or wedge with backspin zips back, even on a firm green');
     const punch = hit('longiron', 0.9, { type: 'punch', wind: { x: 0, y: -W } });
     const calm = hit('longiron', 0.9, { type: 'punch' });
