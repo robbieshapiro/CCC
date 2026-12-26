@@ -15,6 +15,7 @@ import { bagFor, carryOf, CLUB_SWING, CLUBS, drinksOn, ironIn, isIron, SCALE, ty
 import { MAGNET_FT } from '../powerups';
 import { pour } from './drinks';
 import { Golfer, HANK_SPEC, reactionFor, type GolferSpec, type Reaction } from './golfer';
+import type { WhatsNew } from './courses';
 import { FLIGHT_FROM, isFlier, TYPES, typesFor } from './flight';
 import { BALL_R, cupR, dropPoint, escapeLoft, G, launch, lieFactor, lieScatter, planFlight, simulate, slopeLie, TOUR_GREEN, type Frame, type Result } from './physics';
 import * as stands from './stands';
@@ -386,7 +387,7 @@ export class Course3D {
   leaveText = '';
   // which how-to card this game shows (first time, then on the ? button)
   // a course's notes on what's new, shown once in the how-to card on the first tee (the practice before it opens)
-  whatsNew: string[] | null = null;
+  whatsNew: WhatsNew | null = null;
   notesFor = '';
   notesIcon = '⛳';
   howTo: 'round' | 'practice' | 'daily' | 'playoff' | 'minigolf' | 'midway' | 'northpole' | 'members' | 'drive' | 'targets' | 'none' = 'round';
@@ -1649,8 +1650,13 @@ export class Course3D {
     if (this.howTo === 'none') return;
     const key = `ccc-howto-${this.howTo}`;
     // a course's notes on what's new (Nov 24, Robbie): on the first tee, in this card, every time its practice starts
-    // (three at most, and no tip from Hank under them: he says it on the tee anyway)
-    const notes = auto ? this.whatsNew?.slice(0, 3) : null;
+    // (three at most, or six under headings, and no tip from Hank under them: he says it on the tee anyway)
+    const groups = auto && this.whatsNew
+      ? (this.whatsNew as (string | { head: string; lines: [string, string][] })[]).some((n) => typeof n === 'string')
+        ? [{ head: '', lines: (this.whatsNew as string[]).slice(0, 3).map((t): [string, string] => [this.notesIcon, t]) }]
+        : (this.whatsNew as { head: string; lines: [string, string][] }[])
+      : null;
+    const notes = groups?.flatMap((g) => g.lines);
     this.whatsNew = null;
     if (notes?.length) {
       try {
@@ -1682,13 +1688,13 @@ export class Course3D {
       drive: ['Long drive', [['💨', 'Three swings, wind at your back.'], ['🔥', 'The last two come with a Fireball.'], ['📏', 'Longest ball in play wins. Top three paid.']]],
       targets: ['The Target Range', [['🎯', 'Ten balls, six netted targets.'], ['🪂', 'Land in a ring on the fly. A roll-in only gets the outer ring.'], ['✖️', 'Score again next ball: double, then triple.'], ['🥅', 'Drive through the back net’s window for 40.']]],
     };
-    const [title, lines] = notes?.length ? ["What's new", notes.map((t) => [this.notesIcon, t])] : cards[this.howTo];
+    const [title, lines] = notes?.length ? ["What's new", notes] : cards[this.howTo];
     const card = document.createElement('div');
     card.className = 'g3-howto';
     card.innerHTML = `<div class="g3-howto-card" role="dialog" aria-label="${title}">
       <h2>${title}</h2>
       ${notes?.length ? `<p class="g3-howto-sub">${this.notesFor}${this.howTo === 'practice' ? ' · practice, nothing counts' : ''}</p>` : ''}
-      <ul>${lines.map(([i, t]) => `<li><i>${i}</i><span>${t}</span></li>`).join('')}</ul>
+      ${(notes?.length ? groups! : [{ head: '', lines }]).map((g) => `${g.head ? `<h3>${g.head}</h3>` : ''}<ul>${g.lines.map(([i, t]) => `<li><i>${i}</i><span>${t}</span></li>`).join('')}</ul>`).join('')}
       ${!notes?.length && !this.drill && this.hole?.teeTip ? `<p class="g3-howto-tip"><b>Hank on this hole:</b> ${this.hole.teeTip}</p>` : ''}
       <button class="btn" data-go>${notes?.length ? 'Tee it up' : "Let's go"}</button>
     </div>`;

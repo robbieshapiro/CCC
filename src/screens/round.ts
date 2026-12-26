@@ -58,6 +58,7 @@ import { aceWin, bigMoment } from './acewin';
 import { scorePop } from './moments';
 import { KIND_NAME, packShot, unpackShot, withHoleNo, type ReplayData, type ReplayHole, type ReplayKind } from '../replay';
 import { courseHoles, tidyCourse, type DesignerMark } from '../designer/course';
+import type { WhatsNew } from '../golf3d/courses';
 import type { DuelResult, LiveCourse } from '../api/types';
 import { golferThumb } from '../golf3d/golfer';
 import { portrait, specOf } from '../avatar';
@@ -207,7 +208,7 @@ const drySave = (c: CardToday) => store.set(DRY_CARD, JSON.stringify({ ...c, day
 // classic: free play on a course of weeks gone by, for the course record (posted to free_rounds, never counted)
 // live: a live round with friends (src/live.ts): today's card, with the group's shots flying as ghosts, honors on each
 // tee and a wait at each green
-export async function round(snap: Snapshot, opts: { course?: Course; holes?: number; practice?: boolean; dry?: boolean; classic?: boolean; notes?: string[]; live?: { id: number; players: LivePlayer[] } } = {}) {
+export async function round(snap: Snapshot, opts: { course?: Course; holes?: number; practice?: boolean; dry?: boolean; classic?: boolean; notes?: WhatsNew; live?: { id: number; players: LivePlayer[] } } = {}) {
   closeRound();
   const preview = !!opts.course;
   // the Committee rehearsing a member's card (see dryToday)
@@ -388,6 +389,13 @@ export async function round(snap: Snapshot, opts: { course?: Course; holes?: num
     game.whatsNew = opts.notes;
     game.notesFor = esc(course.name);
     game.notesIcon = course.holes[0]?.theme === 'alpine' ? '❄️' : '⛳';
+  }
+  // a big week's notes, once more on the first counted round of it, for anyone who skipped the practice (Dec 26)
+  else if (game && !dry && !opts.practice && !opts.classic && course.whatsNew?.some((n) => typeof n !== 'string') && !localStorage.getItem(`ccc-new-${course.id}`)) {
+    localStorage.setItem(`ccc-new-${course.id}`, '1');
+    localStorage.setItem('ccc-flight-note', '1');
+    game.whatsNew = course.whatsNew;
+    game.notesFor = esc(course.name);
   }
   // the Emerald Coast took on the new ball flight mid-week (Dec 24): said once, on the first tee
   else if (game && !dry && !opts.classic && course.flight === 'real' && !localStorage.getItem('ccc-flight-note')) {
