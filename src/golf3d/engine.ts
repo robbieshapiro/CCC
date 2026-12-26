@@ -331,7 +331,7 @@ export class Course3D {
   private puffs: { m: THREE.Mesh; t: number }[] = [];
   private cart: Visitor | null = null;
   private ghosts: Ghost[] = [];
-  private onCourse: { golfer: Golfer; objs: THREE.Object3D[]; at: THREE.Vector3; keep?: boolean; ghost?: Ghost }[] = [];
+  private onCourse: { golfer: Golfer; objs: THREE.Object3D[]; at: THREE.Vector3; keep?: boolean; ghost?: Ghost; ball?: THREE.Object3D; tag?: THREE.Object3D }[] = [];
   // the rest of a full stadium: simple figures, two instanced meshes for the lot
   private crowd: THREE.InstancedMesh[] = [];
   private spot: V2 | null | undefined; // the tee shot's resting place, once it has one
@@ -3095,6 +3095,7 @@ export class Course3D {
     this.scene.add(...this.crowd);
   }
 
+  private greenBalls: THREE.Object3D[] = []; // balls on the green whose owner had nowhere to stand
   private clearGhosts() {
     for (const m of this.crowd) {
       this.scene.remove(m);
@@ -3107,9 +3108,32 @@ export class Course3D {
       o.golfer.dispose();
     }
     this.onCourse = [];
+    for (const b of this.greenBalls) this.scene.remove(b);
+    this.greenBalls = [];
   }
 
-  // Each one stands beside their ball, facing the flag, with their name and score on this hole overhead.
+  // Places to stand round the green (Dec 26, Robbie: on a par 3 the whole field stood on it, in the way of the putt and
+  // the hole): a couple of paces off its edge, on ground you can stand on, never on the side the hole is played from.
+  private greenside(): V2[] {
+    const h = this.hole;
+    const c = h.cup;
+    const front = Math.atan2(h.tee.y - c.y, h.tee.x - c.x);
+    const out: V2[] = [];
+    for (let k = 0; k < 36; k++) {
+      const a = front + (k / 36) * Math.PI * 2;
+      if (Math.cos(a - front) > 0.5) continue;
+      let edge = 0;
+      for (let d = 2; d < 140 && d - edge < 14; d += 2) if (surfaceAt(h, { x: c.x + Math.cos(a) * d, y: c.y + Math.sin(a) * d }) === 'green') edge = d;
+      const p = { x: c.x + Math.cos(a) * (edge + 6), y: c.y + Math.sin(a) * (edge + 6) };
+      const on = surfaceAt(h, p);
+      const g = gradAt(h, p.x, p.y);
+      if (edge && ['fringe', 'fairway', 'rough'].includes(on) && !wetIn(h, p) && inPoly(p, h.border) && Math.hypot(g.x, g.y) < 0.6) out.push(p);
+    }
+    return out;
+  }
+
+  // Each one stands beside their ball, facing the flag, with their name and score on this hole overhead. Those whose
+  // ball is on the green wait beside it instead, spread out, and only the three nearest the pin have their names up.
   private placeGhosts() {
     this.clearGhosts();
     this.seatCrowd();
@@ -3131,9 +3155,14 @@ export class Course3D {
       this.scene.add(hank.group, tag);
       this.onCourse.push({ golfer: hank, objs: [hank.group, tag], at: hank.group.position.clone(), keep: true });
     }
-    for (const g of this.ghosts) {
+    const fromPin = (s: V2) => Math.hypot(s.x - this.hole.cup.x, s.y - this.hole.cup.y);
+    const onGreen = (s: V2) => surfaceAt(this.hole, s) === 'green' || fromPin(s) < 25;
+    const putters = this.ghosts.filter((g) => g.spots[i] && onGreen(g.spots[i]!)).sort((a, b) => fromPin(a.spots[i]!) - fromPin(b.spots[i]!));
+    let free = putters.length ? this.greenside() : [];
+    for (const g of [...putters, ...this.ghosts.filter((x) => !putters.includes(x))]) {
       const s = g.spots[i];
       if (!s) continue;
+      const place = putters.indexOf(g);
       const toCup = Math.atan2(this.hole.cup.y - s.y, this.hole.cup.x - s.x);
       const ball = props.mesh(new THREE.SphereGeometry(BALL_R, 12, 10), new THREE.MeshStandardMaterial({ color: '#f4f1ea', roughness: 0.4 }));
       ball.position.copy(w3(s.x, s.y, heightAt(this.hole, s.x, s.y) + BALL_R));
@@ -3141,18 +3170,35 @@ export class Course3D {
       golfer.holdClub(g.holes[i] === 1 ? 'putter' : 'iron');
       golfer.setPose('idle');
       // a pace back and to the side, so they don't stand on the line
-      const sx = s.x - Math.cos(toCup) * 2.5 + Math.sin(toCup) * 2.5;
-      const sy = s.y - Math.sin(toCup) * 2.5 - Math.cos(toCup) * 2.5;
+      let sx = s.x - Math.cos(toCup) * 2.5 + Math.sin(toCup) * 2.5;
+      let sy = s.y - Math.sin(toCup) * 2.5 - Math.cos(toCup) * 2.5;
+      let faces = toCup;
+      if (place >= 0) {
+        // the nearest free place beside the green; with none left, just their ball
+        const at = free.reduce<V2 | null>((b, p) => (!b || Math.hypot(p.x - s.x, p.y - s.y) < Math.hypot(b.x - s.x, b.y - s.y) ? p : b), null);
+        if (!at) {
+          golfer.dispose();
+          this.scene.add(ball);
+          this.greenBalls.push(ball);
+          continue;
+        }
+        free = free.filter((p) => Math.hypot(p.x - at.x, p.y - at.y) >= 10);
+        sx = at.x;
+        sy = at.y;
+        faces = Math.atan2(this.hole.cup.y - sy, this.hole.cup.x - sx);
+      }
       golfer.group.position.copy(w3(sx, sy, heightAt(this.hole, sx, sy)));
-      golfer.group.rotation.y = Math.PI / 2 - toCup;
+      golfer.group.rotation.y = Math.PI / 2 - faces;
       const n = g.holes[i];
       const tag = nameTag(g.name, n === 1 ? 'Hole in one' : `Made ${n} · ${scoreName(n, this.hole.par)}`);
       tag.position.copy(golfer.group.position).add(new THREE.Vector3(0, 8.5 * golfer.spec.height, 0));
       // stack the cards of players who finished close together, so both names read
-      const k = this.onCourse.filter((o) => o.at.distanceTo(golfer.group.position) < 30).length;
+      const named = place < 3;
+      const k = this.onCourse.filter((o) => o.tag && o.at.distanceTo(golfer.group.position) < (place >= 0 ? 60 : 30)).length;
       tag.center.set(0.5, -k * 1.1);
-      this.scene.add(ball, golfer.group, tag);
-      this.onCourse.push({ golfer, objs: [ball, golfer.group, tag], at: golfer.group.position.clone(), ghost: g });
+      this.scene.add(ball, golfer.group);
+      if (named) this.scene.add(tag);
+      this.onCourse.push({ golfer, objs: named ? [ball, golfer.group, tag] : [ball, golfer.group], at: golfer.group.position.clone(), ghost: g, ball, tag: named ? tag : undefined });
     }
   }
 
@@ -3260,13 +3306,33 @@ export class Course3D {
     return best?.g ?? null;
   }
 
-  // Step aside when your own ball comes to rest beside theirs.
+  // Step aside when your own ball comes to rest beside theirs. Round the green nobody stands between you and the hole,
+  // or behind the flag, their names come down and their balls are lifted.
   private updateGhosts(dt: number) {
+    const cup = w3(this.hole.cup.x, this.hole.cup.y, 0);
+    const me = this.ball.position;
+    const close = !this.drill && Math.hypot(me.x - cup.x, me.z - cup.z) < 80;
+    // straight on past the flag, to the back of the green and beyond
+    const [ux, uz] = [cup.x - me.x, cup.z - me.z];
+    const past = cup.clone().add(new THREE.Vector3(ux, 0, uz).setLength(50));
+    // how far p is, on the ground, from the line a to b
+    const off = (p: THREE.Vector3, a: THREE.Vector3, b: THREE.Vector3) => {
+      const [dx, dz] = [b.x - a.x, b.z - a.z];
+      const t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.z - a.z) * dz) / (dx * dx + dz * dz || 1)));
+      return Math.hypot(p.x - a.x - t * dx, p.z - a.z - t * dz);
+    };
     for (const o of this.onCourse) {
-      const near = !o.keep && (o.at.distanceTo(this.ball.position) < 7 || o.at.distanceTo(this.golfer.group.position) < 5);
-      o.objs.forEach((x) => (x.visible = !near));
-      if (!near) o.golfer.update(dt);
+      const near = !o.keep && (o.at.distanceTo(me) < 7 || o.at.distanceTo(this.golfer.group.position) < 5);
+      const inWay = close && !!o.ghost && (off(o.at, this.camera.position, cup) < 7 || off(o.at, me, past) < 9);
+      const show = !near && !inWay;
+      o.objs.forEach((x) => (x.visible = show));
+      if (o.ghost && close) {
+        if (o.tag) o.tag.visible = false;
+        if (o.ball) o.ball.visible = false;
+      }
+      if (show) o.golfer.update(dt);
     }
+    for (const b of this.greenBalls) b.visible = !close;
   }
 
   private placeBall() {
