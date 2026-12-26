@@ -7,7 +7,7 @@ import { conditionsFor, type Conditions } from './golf3d/conditions';
 import { bagFor, CLUB_SWING, SCALE } from './golf3d/clubs';
 import type { Hole, V2 } from './golf3d/types';
 import { buildHole, type HoleSpec } from './designer/hole';
-import { FLIGHT_FROM } from './golf3d/flight';
+import { FLIGHT_FROM, toughGreen } from './golf3d/flight';
 import { surfaceAt } from './golf3d/terrain';
 import { WORLD_PRESETS, type DailyWorld } from './designer/worlds';
 import type { World } from './designer/world';
@@ -217,7 +217,7 @@ export function dailyHoles(day: string): DailyHoles {
           : spots.reduce((b, q) => (trouble(q) < trouble(b) ? q : b), spots[0]);
     // greens that take spin (from Nov 23, Robbie: backspin barely did anything here): spin does half again as much, so a
     // full backspin iron checks and zips back, as on the Windy City's greens (1.35), a touch more
-    const h: Hole = { ...hole, cup: pin, pins: [pin], name: s.name, ...(day >= FLIGHT_FROM ? { flight: 'real', greenFirm: DAILY_FIRM } : day >= MID_FROM ? { flight: 'classic', greenSpin: 1.5 } : { flight: 'classic' }), ...swingFor(day) };
+    const h: Hole = { ...(day >= FLIGHT_FROM ? toughGreen(hole) : hole), cup: pin, pins: [pin], name: s.name, ...(day >= FLIGHT_FROM ? { flight: 'real', greenFirm: DAILY_FIRM } : day >= MID_FROM ? { flight: 'classic', greenSpin: 1.5 } : { flight: 'classic' }), ...swingFor(day) };
     const wind = { ...conditionsFor(h, day), pin };
     const yards = Math.round((Math.hypot(h.tee.x - pin.x, h.tee.y - pin.y) * SCALE) / 3);
     return { n: i + 1, world: w, spec: s, hole: h, from: h.tee, wind, yards, label: `${yards} yd` };
