@@ -404,7 +404,7 @@ Last updated Dec 25, 2026 (New Zealand goes to nine holes. Before that, New Zeal
 - [x] #444: the Red Rock Canyons' `course_pars` row (`redrock`, `{4,3,5,4,3,4,5}`) applied live (Nov 30, checked)
 - [x] #460: the Emerald Coast's `course_pars` row (`emeraldcoast`, `{4,5,3,4,3,5}`) applied live (Dec 6, checked)
 - [x] #470: the Cape Peninsula's `course_pars` row (`capepeninsula`, `{4,3,5,4,3,5}`) applied live (Dec 20, checked)
-- [ ] #503: the Southern Lakes' new `course_pars` (`{5,3,4,5,3,5,4,3,5}`), applied live right after the merge
+- [x] #503: the Southern Lakes' new `course_pars` (`{5,3,4,5,3,5,4,3,5}`), applied live Dec 26 (checked)
 - [x] #464: the Southern Lakes' `course_pars` row (`southernlakes`, `{4,3,5,4,3,4,5}`) applied live (Dec 13, checked)
 - [x] #441's `drop function ace_swing` applied live (Nov 30, checked: only ace_pot and ace_state left, pot $4,050 intact)
 - [x] #437's `forfeit_card()`, `round_starts.forfeited_at` and the new `cards_today()` applied live (Nov 30, checked: column there, anon can call it, cards_today counts forfeits)
