@@ -121,6 +121,12 @@ const SFX = {
     tone('triangle', 520, 470, { dur: 0.35, peak: 0.18 });
     tone('sine', 1040, 990, { dur: 0.25, peak: 0.08 });
   },
+  // a ball off the flagstick
+  pin: () => {
+    tone('triangle', 1500, 1420, { dur: 0.22, peak: 0.16 });
+    tone('sine', 640, 600, { dur: 0.3, peak: 0.12 });
+    tone('square', 2600, 2500, { dur: 0.03, peak: 0.05 });
+  },
   board: () => {
     tone('sine', 110, 70, { dur: 0.18, peak: 0.4 });
     hiss('lowpass', 1200, 0.7, { dur: 0.05, peak: 0.2 });
