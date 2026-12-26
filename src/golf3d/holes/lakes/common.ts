@@ -1,6 +1,6 @@
 // New Zealand's islands (Dec 24, Robbie: "more island-y, cliff-y, with broken up fairways, like the volcanic course";
 // "more colourful, sunny"): the coast from the Bay of Islands down to Auckland, high summer. Every hole is a string of
-// cream-cliffed islands in a turquoise sea: the tee on one, each landing on another, the green on the last. Off the grass
+// cream-cliffed islands in a turquoise sea: the tee on one, each landing on another, the green on the last (6 and 7 are all on land). Off the grass
 // is green island pasture: it grabs a landing ball and takes a little off the next swing. The fairways run firm and dry.
 // The sea breeze never blows more than 5 mph. (The files and ids are still called lakes: it began on one, Dec 27.)
 import type { Hole, Piece, Post, Region, V2, Water } from '../../types';
@@ -24,7 +24,7 @@ export const stacks = (at: [number, number, number][]): Post[] => at.map(([x, y,
 // along it; the sides are cliffs, FACE ft from top to bottom, standing in pale shallows that
 // shelve away to deep water. The land regions go first in a hole (over a base of
 // rock), the pieces first in its terrain, and the sea is all of the grounds.
-export type Isle = { pts: [number, number][]; w: number; h: number | [number, number] };
+export type Isle = { pts: [number, number][]; w: number; h: number | [number, number] | number[] };
 const FACE = 9;
 const BED = -9;
 const SHOAL = -1.6;
@@ -37,6 +37,8 @@ export function isles(b: Hole['bounds'], list: Isle[]): { land: Region[]; pieces
       ...list.map((i): Piece => ({ kind: 'embankment', pts: v2(i.pts), h: i.pts.map(() => SHOAL), width: i.w + 8, edge: 34, wobble: 9 })),
       ...list.map((i): Piece => {
         const pts = v2(i.pts);
+        // one height all over, a height at each end, or one for every point of the line (a long mainland: keep it straight)
+        if (typeof i.h !== 'number' && i.h.length === pts.length) return { kind: 'embankment', pts, h: i.h, width: i.w, edge: FACE, wobble: 5 };
         const [h0, h1] = typeof i.h === 'number' ? [i.h, i.h] : i.h;
         return { kind: 'embankment', pts, h: pts.map((_, k) => h0 + ((h1 - h0) * k) / (pts.length - 1)), width: i.w, edge: FACE, wobble: 5 };
       }),

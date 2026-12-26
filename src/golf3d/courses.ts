@@ -322,7 +322,7 @@ const COURSES: Course[] = ([
     look: { colors: ['#0a3a6b', '#12a5b8', '#e8cf8f'], glow: 'rgba(255, 226, 160, 0.5)', accent: '#ffb627', ink: '#1d2a33', soft: '#e6f6f8', icon: '🏞️', pattern: 'peaks' },
     // New Zealand's islands, the week after Christmas (reworked Dec 24, Robbie: "more island-y, cliff-y, broken up
     // fairways, more colourful, sunny, more wild life"): noon at midsummer on the coast from the Bay of Islands to
-    // Auckland, every hole a string of cliff-topped islands in a turquoise sea (looks/lakes.ts). The Hole in the Rock,
+    // Auckland, cliff-topped islands in a turquoise sea (looks/lakes.ts), with 6 and 7 all on land (Dec 26, Robbie). The Hole in the Rock,
     // Cathedral Cove, the vineyards, the gannets, and the harbour with the bungy bridge and the New Year's fireworks.
     // out for practice early, so there's time to get used to real flight (Dec 22, Robbie)
     practiceFrom: '2026-12-22',
