@@ -262,7 +262,7 @@ const SECRET_FROM: Record<string, { from: V2; clubs: ClubId[]; angles: [number, 
   // the Southern Lakes: down the shore track, off the boat ramp, onto the island, through the poplars, down the goat
   // track, up the miners' road, down the coach road
   steamer: { from: { x: 35, y: 580 }, clubs: ['putter', 'chip'], angles: [-34, -8] },
-  keapoint: { from: { x: 0, y: -52 }, clubs: ['shortiron', 'longiron', 'iron', 'wood'], angles: [6, 22] },
+  keapoint: { from: { x: 0, y: 46 }, clubs: ['shortiron', 'longiron', 'iron', 'wood'], angles: [6, 36] },
   shotover: { from: { x: 14, y: 440 }, clubs: ['wood', 'longiron'], angles: [-40, 10], near: 200 },
   cellardoor: { from: { x: 0, y: 0 }, clubs: ['driver'], angles: [8, 20], near: 340 },
   tepaki: { from: { x: 0, y: 0 }, clubs: ['driver', 'wood'], angles: [-14, -1] },

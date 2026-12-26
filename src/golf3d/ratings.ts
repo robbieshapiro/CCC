@@ -51,7 +51,7 @@ export const RATINGS: Record<string, Rated> = {
     seeds: 8,
     holes: [
       { id: "steamer", member: 2.5, strong: 0.6 },
-      { id: "keapoint", member: 2.0, strong: 0.6 },
+      { id: "keapoint", member: 1.8, strong: 0.9 },
       { id: "tepaki", member: -0.2, strong: -0.2 },
       { id: "shotover", member: 1.8, strong: 1.4 },
       { id: "theledge", member: 1.4, strong: 0.4 },
