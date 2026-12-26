@@ -9,10 +9,20 @@
 // from the yardage on its button: the launch speed is worked out from it (see table()). Everything else follows from
 // the flight: a spun shot climbs and lands steep, a low one bores under the wind, one into the wind balloons.
 import { CLUBS, SCALE, carryOf, isIron, type ClubId } from './clubs';
-import type { ShotType, Surface, V2 } from './types';
+import type { Hole, ShotType, Surface, V2 } from './types';
 
 // the first day of real flight: the week's course and every game from here on (Robbie, Dec 23)
 export const FLIGHT_FROM = '2026-12-27';
+
+// The greens that go with it (Dec 26, Robbie, after a -14 in practice: tougher greens, and a slightly smaller hole). The
+// cup is under a quarter smaller, the greens a fifth quicker, and a putt has to be going a quarter slower to drop. Members holed 93%
+// of putts from 10 to 20 ft and three in four from 20 to 35 (contour.ts gives the greens more
+// break too): now it's about 88% and 60%, and 30% from beyond.
+const CUP = 0.77;
+const EASE = 0.72;
+const QUICK = 0.8;
+export const toughGreen = (h: Hole): Hole =>
+  h.tour ? { ...h, cupScale: (h.cupScale ?? 1) * CUP, cupEase: (h.cupEase ?? 1) * EASE, ...(h.turf ? { turf: { ...h.turf, greenRoll: (h.turf.greenRoll ?? 1) * QUICK } } : {}) } : h;
 
 const G = 32;
 const DT = 1 / 240;

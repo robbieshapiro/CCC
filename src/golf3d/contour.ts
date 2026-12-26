@@ -6,7 +6,7 @@ import { exactHeight, inPoly, levelOf, surfaceAt } from './terrain';
 import type { Hole, V2 } from './types';
 
 const LAND = 1.45; // ft: how far the swells rise and fall at most (about 3 ft either way as shown)
-const GREEN = 0.1; // and the greens' own
+const GREEN = 0.26; // and the greens' own (0.1 until Dec 26: more to read in every putt)
 const CELL = 4;
 const FADE = 26; // ft for the swells to come up to their full height away from anything they leave alone
 

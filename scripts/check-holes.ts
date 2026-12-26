@@ -573,7 +573,7 @@ if (mode === 'all' || mode === 'basic') {
   ok(a.end.x === b.end.x && a.end.y === b.end.y && a.frames.length === b.frames.length, 'deterministic');
   // plain ground: no hazards, the plain turf, and bounds wide enough that nothing goes out (a course's first hole can
   // have out of bounds hard by the fairway)
-  const flat: Hole = { ...first, tour: false, turf: undefined, wet: false, terrain: [], water: [], movers: [], pushes: [], walls: [], roofs: [], ceilings: [], portals: [], posts: [], regions: [], base: 'fairway', cup: { x: 0, y: 2000 }, border: [{ x: -3000, y: -3000 }, { x: 3000, y: -3000 }, { x: 3000, y: 3000 }, { x: -3000, y: 3000 }] };
+  const flat: Hole = { ...first, tour: false, turf: undefined, cupScale: undefined, cupEase: undefined, wet: false, terrain: [], water: [], movers: [], pushes: [], walls: [], roofs: [], ceilings: [], portals: [], posts: [], regions: [], base: 'fairway', cup: { x: 0, y: 2000 }, border: [{ x: -3000, y: -3000 }, { x: 3000, y: -3000 }, { x: 3000, y: 3000 }, { x: -3000, y: 3000 }] };
   for (const club of ['driver', 'iron', 'wedge'] as ClubId[]) {
     const r = simulate(flat, { x: 0, y: 0 }, { angle: 0, power: 1, club, error: 0, clock: 0 });
     const land = r.frames.find((f, i) => i > 2 && f.z <= 0.01)!;
@@ -637,6 +637,11 @@ if (mode === 'all' || mode === 'basic') {
     const week = courseFor('2026-12-27').holes.every((h) => h.flight === 'real');
     ok(week && courseFor('2026-12-20').holes.every((h) => h.flight === 'real' && h.plainLook) && classics('2027-01-10').filter((c) => c.opens < FLIGHT_FROM && c.id !== 'emeraldcoast').every((c) => c.holes.every((h) => h.flight === 'classic')), 'real flight starts the week of Dec 27, and on the Emerald Coast (Dec 24, its look as it was); the other classics keep the old flight');
     ok(dailyHoles('2026-12-26').holes.every((x) => x.hole.flight === 'classic') && dailyHoles(FLIGHT_FROM).holes.every((x) => x.hole.flight === 'real' && !x.hole.greenSpin), "the Daily Shot takes on the course's rules the same day");
+  }
+  // the tougher greens (Dec 26): a smaller cup and quicker greens from the week of Dec 27, and not a week before
+  {
+    const cup = (h: Hole) => cupR(h) / cupR({ ...h, cupScale: 1 });
+    ok(courseFor(FLIGHT_FROM).holes.every((h) => cup(h) < 0.8) && dailyHoles(FLIGHT_FROM).holes.every((x) => cup(x.hole) < 0.8) && courseFor('2026-12-20').holes.every((h) => cup(h) === 1), 'the smaller cup starts the week of Dec 27, on the course and the Daily Shot alike');
   }
   const cupHole: Hole = { ...flat, cup: { x: CUP_R * 0.8, y: 30 } };
   const fast = simulate(cupHole, { x: 0, y: 0 }, { angle: 0, power: 1, club: 'putter', error: 0, clock: 0 }, false);

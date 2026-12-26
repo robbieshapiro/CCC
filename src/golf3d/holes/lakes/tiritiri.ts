@@ -1,19 +1,20 @@
 // Hole 8, Tiritiri Matangi, the bird island in the Hauraki Gulf (par 3, 140 yd as shown): the breather before the finish
-// (Dec 26, Robbie: "a couple easier 3s or 4s"). A short iron down to a green in a bowl, the birds all round it.
+// (Dec 26, Robbie: "a couple easier 3s or 4s"). A short iron down to a small green, the birds all round it.
+// Tighter since Dec 26 (Robbie: -14 in practice): a smaller green in two shelves, pins by its edges, sand short and right.
 // The line: a short iron with backspin at the pin.
-// The green: one tilt, back to front. The banks behind and to the left feed a ball in.
+// The green: two shelves side by side, the right one a step up. The bank on the left still feeds a ball in.
 // The secret: the Kiwi Track. A mown path comes down the left bank to the green. Land on it and it feeds down to the pin.
 import { band, blob, rect } from '../../terrain';
 import type { Hole, V2 } from '../../types';
 import { greenside } from '../woods';
 import { TUSSOCK_TURF, edgeOf, isles, pinsOn, pohutukawas, shelfGreen, stacks } from './common';
 
-const GREEN = { x: 0, y: 190, rx: 20, ry: 16 };
+const GREEN = { x: 0, y: 190, rx: 17, ry: 13 };
 const TURF = 12;
 const BOUNDS = { x0: -200, y0: -120, x1: 200, y1: 340 };
 const LAND = isles(BOUNDS, [
   { pts: [[-20, -44], [0, -18]], w: 40, h: 34 },
-  { pts: [[-22, 197], [8, 191]], w: 40, h: TURF },
+  { pts: [[-30, 193], [4, 191]], w: 28, h: TURF },
   { pts: [[118, 120], [126, 200]], w: 34, h: 28 },
 ]);
 const TRACK: V2[] = [
@@ -21,7 +22,7 @@ const TRACK: V2[] = [
   { x: -31, y: 187 },
   { x: -17, y: 189 },
 ];
-const traps = [greenside(GREEN, 5, 166, 11, 5, 3, 3.6, 0)];
+const traps = [greenside(GREEN, 2, 171, 12, 4.5, 3, 4, 0), greenside(GREEN, 21.5, 194, 4, 9, 5, 3.4, 0.1)];
 
 export const tiritiri: Hole = {
   id: 'tiritiri',
@@ -30,14 +31,14 @@ export const tiritiri: Hole = {
   theme: 'lakes',
   tour: true,
   turf: TUSSOCK_TURF,
-  greenFirm: 0.35,
+  greenFirm: 0.65,
   noCart: true,
   yards: 140,
-  blurb: 'The bird island. A short iron over the water to a green in a bowl. Shh, kiwi sleeping.',
+  blurb: 'The bird island. A short iron over the water to a small green, sand short and right, the sea all round. Shh, kiwi sleeping.',
   teeTip: 'Short iron with backspin, right at it. The bank on the left feeds one in.',
   tee: { x: 0, y: 0 },
-  cup: pinsOn(GREEN, [[-8, -4]])[0],
-  pins: pinsOn(GREEN, [[-8, -4], [9, -5], [-9, 7], [8, 7]]),
+  cup: pinsOn(GREEN, [[-7, -6]])[0],
+  pins: pinsOn(GREEN, [[-7, -6], [11, -3], [-10, 4], [9, 6]]),
   aim: 0,
   bounds: BOUNDS,
   border: edgeOf(BOUNDS),
@@ -56,15 +57,14 @@ export const tiritiri: Hole = {
   terrain: [
     ...LAND.pieces,
     { kind: 'disc', x: 0, y: 0, r: 16, h: 35, edge: 8, op: 'set' },
-    // the banks: the left one, and one behind
-    { kind: 'hill', x: -52, y: 189, r: 34, h: 6 },
-    { kind: 'hill', x: 4, y: 224, r: 22, h: 3.5 },
-    ...shelfGreen(GREEN, TURF + 0.6, [0.2, -0.9], 1.7, []),
+    // the bank on the left
+    { kind: 'hill', x: -52, y: 189, r: 34, h: 4 },
+    ...shelfGreen(GREEN, TURF + 0.6, [0.5, -0.8], 2, [[-2, -36, 40, 36, 0.7]]),
     ...traps.flatMap((t) => t.pieces),
   ],
   walls: [],
   posts: [
-    ...pohutukawas([[-44, -48, 24], [-42, 224, 22], [40, 212, 22], [126, 210, 24], [112, 130, 22]]),
+    ...pohutukawas([[-44, -48, 24], [-46, 211, 20], [20, 213, 18], [126, 210, 24], [112, 130, 22]]),
     ...stacks([[-90, 90, 34], [70, 275, 40]]),
   ],
   movers: [],
@@ -80,7 +80,7 @@ export const tiritiri: Hole = {
     { kind: 'teebox', x: 0, y: 0 },
     { kind: 'sign', x: 22, y: -12, rot: 0 },
     { kind: 'kiwisign', x: -26, y: 8, rot: 0.3 },
-    { kind: 'penguins', x: 34, y: 168, rot: 1 },
+    { kind: 'penguins', x: -34, y: 172, rot: 1 },
     { kind: 'gannets', x: 122, y: 160, rot: 0 },
     { kind: 'dolphins', x: -80, y: 60, rot: 0.6 },
     { kind: 'yacht', x: 240, y: 320, rot: 0.9, color: '#e6392f' },

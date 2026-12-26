@@ -2,6 +2,7 @@
 // another, a deep bunker across its front and cliffs all round. The great rock with the hole through it stands behind,
 // and the boats go through.
 // The green (Dec 23): two shelves, side by side, the right one a step up.
+// Tighter since Dec 26 (Robbie: -14 in practice): pins by the edges, sand behind as well as in front.
 // The bold line: a full long iron, all carry, onto the pin's shelf.
 // The safe line: the islet short right, then a pitch across the green.
 // The secret: the Boat Ramp. A mown strip runs from the islet down over the rocks to the front-right of the green. Land
@@ -17,7 +18,7 @@ const GREEN = { x: 2, y: 290, rx: 16, ry: 13 };
 const BOUNDS = { x0: -200, y0: -76, x1: 200, y1: 400 };
 const LAND = isles(BOUNDS, [
   { pts: [[-26, 12], [0, 36]], w: 40, h: TOP },
-  { pts: [[-3, 284], [7, 295]], w: 28, h: TURF },
+  { pts: [[-3, 284], [7, 295]], w: 25, h: TURF },
   // the islet short right, for the safe shot
   { pts: [[68, 146], [64, 200]], w: 26, h: 12.5 },
   { pts: [[-140, 150], [-130, 200]], w: 30, h: 24 },
@@ -28,7 +29,7 @@ const RAMP: V2[] = [
   { x: 60, y: 190 },
   { x: 28, y: 268 },
 ];
-const traps = [greenside(GREEN, -1, 272.5, 9, 4, 3, 4.2, 0.1)];
+const traps = [greenside(GREEN, -2, 272.5, 11, 4, 3, 4.2, 0.1), greenside(GREEN, -2, 308, 11, 3.5, 5, 3.4, 0.05)];
 
 export const keapoint: Hole = {
   id: 'keapoint',
@@ -44,11 +45,11 @@ export const keapoint: Hole = {
   greenFirm: 0.6,
   noCart: true,
   yards: 180,
-  blurb: 'The Hole in the Rock. Over the channel to a green in two shelves on its own island, sand in front, cliffs all round.',
+  blurb: 'The Hole in the Rock. Over the channel to a green in two shelves on its own island, sand front and back, cliffs all round.',
   teeTip: 'A full long iron at the pin\'s shelf. Or play the islet short right and pitch it close.',
   tee: { x: 0, y: 46 },
-  cup: pinsOn(GREEN, [[-8, -3]])[0],
-  pins: pinsOn(GREEN, [[-8, -3], [-7, 6], [10, -3], [10, 5]]),
+  cup: pinsOn(GREEN, [[-10, -5]])[0],
+  pins: pinsOn(GREEN, [[-10, -5], [-9, 6], [11, -4], [10, 6]]),
   aim: 0,
   bounds: BOUNDS,
   border: edgeOf(BOUNDS),
@@ -74,7 +75,7 @@ export const keapoint: Hole = {
   ],
   walls: [],
   posts: [
-    ...pohutukawas([[-44, 32, 24], [88, 200, 20], [-27, 304, 20], [30, 310, 20]]),
+    ...pohutukawas([[-44, 32, 24], [88, 200, 20], [-27, 302, 18], [28, 306, 18]]),
     ...stacks([[-86, 130, 30], [120, 250, 44], [-90, 320, 38]]),
   ],
   movers: [],

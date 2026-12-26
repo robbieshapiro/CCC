@@ -80,7 +80,7 @@ import { theloop } from './holes/lab/theloop';
 import type { Hole, V2 } from './types';
 import { applyTweak, type Tweaks } from './tweaks';
 import { isWeek, nextShown, nextStart } from '../day';
-import { FLIGHT_FROM } from './flight';
+import { FLIGHT_FROM, toughGreen } from './flight';
 import { contoured } from './contour';
 
 export type WhatsNew = string[] | { head: string; lines: [string, string][] }[];
@@ -88,7 +88,7 @@ export type WhatsNew = string[] | { head: string; lines: [string, string][] }[];
 // previewHoles: before it opens, members can practise this many of its holes (all of them if unset); the admin can
 // play them all. whatsNew: a few words a line (Dec 23, Robbie: nine lines was way too much), shown in the card on the
 // first tee when its practice starts (Nov 24). A plain list is three lines at most; a big week groups them under short
-// headings (Dec 26, Robbie: graphics and gameplay), six lines at most in all, and shows them once more on the first
+// headings (Dec 26, Robbie: graphics and gameplay), seven lines at most in all, and shows them once more on the first
 // counted round, for anyone who skipped the practice.
 // playoff: the hole a tie for the week's title is played off on, and where the closest-to-the-pin decider is hit from
 // A course's own colours on home (Nov 19): the Play hero, its board and countdown in its week, next week's preview band,
@@ -135,7 +135,7 @@ function withClubSwing(c: Course): Course {
   const fresh = c.opens >= FLIGHT_FROM;
   const flight = fresh || c.flight === 'real' ? ('real' as const) : ('classic' as const);
   // (and the lie of the land with it: contour.ts)
-  return withHoles(c, (h) => ({ ...CLUB_SWING, flight, ...(fresh ? contoured(h) : flight === 'real' ? { ...h, plainLook: true } : h) }));
+  return withHoles(c, (h) => ({ ...CLUB_SWING, flight, ...(fresh ? contoured(toughGreen(h)) : flight === 'real' ? { ...h, plainLook: true } : h) }));
 }
 // a course with every hole changed, its playoff hole with them
 function withHoles(c: Course, fn: (h: Hole) => Hole): Course {
@@ -329,7 +329,7 @@ const COURSES: Course[] = ([
     opens: '2026-12-27',
     whatsNew: [
       { head: 'Graphics', lines: [['🌅', 'Lifelike light, water, grass and trees.'], ['🏌️', 'New golfers. Restyle yours in the locker.']] },
-      { head: 'Gameplay', lines: [['🌀', 'Backspin bites. Topspin runs.'], ['🚀', 'Swing into the red to nuke a drive.'], ['🎯', 'Tap Stock for a punch or a flop.'], ['⛳', 'Hit the flagstick and it bounces off.']] },
+      { head: 'Gameplay', lines: [['🌀', 'Backspin bites. Topspin runs.'], ['🚀', 'Swing into the red to nuke a drive.'], ['🎯', 'Tap Stock for a punch or a flop.'], ['⛳', 'Hit the flagstick and it bounces off.'], ['🕳️', 'Smaller hole, faster greens.']] },
     ],
     name: 'Aotearoa New Zealand',
     tagline: 'Nine holes over the islands at midsummer: cliffs, turquoise water, dolphins and sheep, from the Bay of Islands to the Sky Tower.',
@@ -402,7 +402,7 @@ const reals = new WeakMap<Course, Course>();
 const inFlight = (c: Course, period: string): Course => {
   if (period < FLIGHT_FROM || !c.holes.some((h) => h.flight !== 'real')) return c;
   let r = reals.get(c);
-  if (!r) reals.set(c, (r = withHoles(c, (h) => ({ ...h, flight: 'real' }))));
+  if (!r) reals.set(c, (r = withHoles(c, (h) => ({ ...toughGreen(h), flight: 'real' }))));
   return r;
 };
 const all = () => (live ??= COURSES.map(tweakCourse));

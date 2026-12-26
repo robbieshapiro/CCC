@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import type { Avatar } from '../api/types';
 import { specOf } from '../avatar';
 import { sfx } from '../fx/sound';
+import { buzz } from '../fx/buzz';
 import { todayInGameTz } from '../day';
 import { choose, type AskOpts } from '../dialog';
 import { CartGirl, type Visitor } from './cartgirl';
@@ -1650,7 +1651,7 @@ export class Course3D {
     if (this.howTo === 'none') return;
     const key = `ccc-howto-${this.howTo}`;
     // a course's notes on what's new (Nov 24, Robbie): on the first tee, in this card, every time its practice starts
-    // (three at most, or six under headings, and no tip from Hank under them: he says it on the tee anyway)
+    // (three at most, or seven under headings, and no tip from Hank under them: he says it on the tee anyway)
     const groups = auto && this.whatsNew
       ? (this.whatsNew as (string | { head: string; lines: [string, string][] })[]).some((n) => typeof n === 'string')
         ? [{ head: '', lines: (this.whatsNew as string[]).slice(0, 3).map((t): [string, string] => [this.notesIcon, t]) }]
@@ -2363,6 +2364,7 @@ export class Course3D {
       else if (k === 'pin') {
         // off the flagstick: it rattles, and the pole shivers
         sfx('pin');
+        buzz([35, 50, 20]);
         this.pinShake = 1;
         if (!s.r.holed) this.callout('Off the stick', '', 1100);
       }
