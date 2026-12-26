@@ -394,7 +394,7 @@ Last updated Dec 26, 2026 (The club loads quicker, and tries again when the data
 
 ## Setup status
 
-- [ ] Apply #509's `rounds_player` index, `month_bests`, `bonus_places`, `bonus_with`, `person_bonus`, `get_snapshot` and `season_standings`, right after it merges
+- [x] #509's `rounds_player` index, `month_bests`, `bonus_places`, `bonus_with`, `person_bonus`, `get_snapshot` and `season_standings` applied live (Dec 26, checked: same output as before, home 0.9 s to 0.25 s, season table 1 s to 0.33 s)
 - [x] #496's `northpole_start`, `northpole_finish`, `northpole_settled` and `northpole_playoff_start` applied live
 - [x] #495's `northpole_playoff_start` applied live
 - [x] #488's `northpole_board()` applied live (Dec 24, checked: matches the tested one)
