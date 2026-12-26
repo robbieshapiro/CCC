@@ -3018,3 +3018,12 @@ button.btn.np-hat { width: 100%; margin: 4px 0 10px; background: #c4202a; color:
 @keyframes np-bulb { from { opacity: 0.35; } to { opacity: 1; } }
 @keyframes np-glow { 50% { box-shadow: 0 0 22px 5px rgba(255, 120, 110, 0.6); } }
 @media (prefers-reduced-motion: reduce) { .np-card *, .np-card { animation: none !important; } .np-sleigh { left: 60%; } }
+
+/* hold to speed up the ball: a quiet round button above the bar, under the right thumb, while a shot's on its way */
+.g3-bottom > .g3-hurry { position: absolute; right: max(14px, env(safe-area-inset-right, 0px)); bottom: calc(100% + 6px); width: 60px; height: 60px; padding: 0; border: 0; border-radius: 50%; display: grid; place-content: center; justify-items: center; color: var(--cream); background: rgba(10, 24, 18, 0.5); opacity: 0; visibility: hidden; pointer-events: none; cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; transition: opacity 0.2s ease, background-color 0.12s ease, scale 0.12s ease; }
+.g3-bottom > .g3-hurry.show { opacity: 0.85; visibility: visible; pointer-events: auto !important; }
+.g3-bottom > .g3-hurry.on { opacity: 1; background: var(--gold); color: var(--green); scale: 1.08; }
+.g3-hurry i { font-style: normal; font-size: 28px; font-weight: 700; line-height: 0.8; }
+.g3-hurry small { margin-top: 5px; font-size: 10px; font-weight: 800; letter-spacing: 0.06em; }
+/* sideways there's room for it beside the bar, clear of the map */
+@media (orientation: landscape) and (max-height: 500px) { .g3-bottom > .g3-hurry { bottom: calc(14px + env(safe-area-inset-bottom, 0px)); } }

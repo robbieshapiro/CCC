@@ -197,6 +197,8 @@ export function scoreName(strokes: number, par: number) {
   return d <= -3 ? 'Albatross' : d === -2 ? 'Eagle' : d === -1 ? 'Birdie' : d === 0 ? 'Par' : d === 1 ? 'Bogey' : d === 2 ? 'Double bogey' : 'Triple bogey';
 }
 
+// how fast a shot runs while the speed-up button is held
+const HURRY = 3.5;
 // Distances on screen: real-world yards (the course is a scale model, see SCALE), except a putt, which is feet.
 // a bomb carries this much further: about 300 yd instead of 250. On real flight you swing into the red for it (drive()
 // in swing.ts); on the old flight it's any full-power driver, dead centre
@@ -1335,6 +1337,7 @@ export class Course3D {
         <button class="g3-pill" data-practice aria-pressed="false" hidden>Practice</button>
         ${this.drill && this.drill.stations.length > 1 ? '<button class="g3-pill" data-station>Next spot</button>' : ''}
         <button class="g3-pill" data-view aria-pressed="false">Target</button>
+        <button class="g3-hurry" data-hurry aria-label="Hold to speed up the ball"><i aria-hidden="true">»</i><small>Hold</small></button>
       </div>
       <button class="g3-skip" data-skip>Skip flyover</button>`;
     const q = (s: string) => this.overlay.querySelector(s) as HTMLElement;
@@ -1376,11 +1379,21 @@ export class Course3D {
         sfx('tick');
       };
     });
+    // speed up: held under the right thumb while the ball's on its way, back to normal the moment it's let go
+    const hurry = q('[data-hurry]');
+    hurry.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      hurry.setPointerCapture?.(e.pointerId);
+      this.hurrying = true;
+    });
+    hurry.addEventListener('contextmenu', (e) => e.preventDefault());
     // the aim arrows: hold to keep turning. One hold at a time for both arrows, and it stops however the finger comes
     // off: a second press, a lift anywhere, the app going to the background, the shot starting, or 3 seconds at most
     // (Nov 26, Eli: the aim kept spinning after letting go, a hold whose timer was never cleared)
     let hold = { timer: 0, until: 0 };
     const stopHold = () => {
+      this.hurrying = false;
       window.clearInterval(hold.timer);
       hold = { timer: 0, until: 0 };
     };
@@ -2351,9 +2364,21 @@ export class Course3D {
     this.follow.set(Math.sin(this.aim), 0, -Math.cos(this.aim));
   }
 
+  // The speed-up button (Dec 26, Robbie): there only while there's some of the shot left worth skipping
+  private hurrying = false;
+  private rate = 1;
+  private showHurry(rolling: boolean) {
+    const s = this.shot;
+    const on = rolling && !!s && (this.hurrying || (s.t > 0.4 && s.settle - s.t > 0.8));
+    const el = this.overlay.querySelector('[data-hurry]');
+    if (!el || (el.classList.contains('show') === on && el.classList.contains('on') === this.hurrying)) return;
+    el.classList.toggle('show', on);
+    el.classList.toggle('on', this.hurrying);
+  }
+
   private stepShot(dt: number) {
     const s = this.shot!;
-    const slow = !!s.slow && s.t >= s.slow.from && s.t < s.slow.to;
+    const slow = !this.hurrying && !!s.slow && s.t >= s.slow.from && s.t < s.slow.to;
     this.focus(slow);
     s.t += dt * (slow ? 0.4 : 1);
     const f = s.r.frames;
@@ -3673,8 +3698,15 @@ export class Course3D {
       this.resize();
       this.slow = 0;
     }
-    this.clock += dt;
-    this.world?.update(this.clock, dt);
+    // speeding up the shot: the ball, the camera after it and everything that moves on the hole go together, so a lift
+    // or a gate is still where the shot met it
+    const rolling = this.mode === 'roll' && !!this.shot;
+    if (!rolling) this.hurrying = false;
+    this.rate = rolling ? this.rate + ((this.hurrying ? HURRY : 1) - this.rate) * Math.min(1, dt * 12) : 1;
+    this.showHurry(rolling);
+    const go = dt * this.rate;
+    this.clock += go;
+    this.world?.update(this.clock, go);
     this.stepBursts(now);
     this.stepGhost(dt);
     for (const a of this.showcaseAnim) a(this.clock, dt);
@@ -3734,9 +3766,9 @@ export class Course3D {
       if (bar) bar.style.transform = `scaleX(${k})`;
       if (k >= 1) this.endFlyover();
     } else {
-      if (this.mode === 'roll' && this.shot) this.stepShot(dt);
+      if (this.mode === 'roll' && this.shot) this.stepShot(go);
       this.cameraTarget();
-      const k = 1 - Math.exp(-dt * (this.mode === 'roll' ? 3 : 6));
+      const k = 1 - Math.exp(-go * (this.mode === 'roll' ? 3 : 6));
       this.camera.position.lerp(this.camPos, k);
       const look = new THREE.Vector3();
       this.camera.getWorldDirection(look);
