@@ -83,8 +83,13 @@ import { isWeek, nextShown, nextStart } from '../day';
 import { FLIGHT_FROM } from './flight';
 import { contoured } from './contour';
 
+export type WhatsNew = string[] | { head: string; lines: [string, string][] }[];
+
 // previewHoles: before it opens, members can practise this many of its holes (all of them if unset); the admin can
-// play them all. whatsNew: three lines at most, a few words each (Dec 23, Robbie: nine was way too much), shown in the card on the first tee when its practice starts (Nov 24).
+// play them all. whatsNew: a few words a line (Dec 23, Robbie: nine lines was way too much), shown in the card on the
+// first tee when its practice starts (Nov 24). A plain list is three lines at most; a big week groups them under short
+// headings (Dec 26, Robbie: graphics and gameplay), six lines at most in all, and shows them once more on the first
+// counted round, for anyone who skipped the practice.
 // playoff: the hole a tie for the week's title is played off on, and where the closest-to-the-pin decider is hit from
 // A course's own colours on home (Nov 19): the Play hero, its board and countdown in its week, next week's preview band,
 // the practice notes, its classic tile later and the Committee's tiles. Every course from Nov 22 has one, different from
@@ -110,7 +115,7 @@ export type Course = {
   par: number;
   draft?: boolean;
   previewHoles?: number;
-  whatsNew?: string[];
+  whatsNew?: WhatsNew;
   // practice opens early on this day (the usual is the last three days before it opens, nextShown in src/day.ts)
   practiceFrom?: string;
   // real ball flight on a course from before Dec 27: how the ball behaves only, not the rolling ground or the new graphics
@@ -323,9 +328,8 @@ const COURSES: Course[] = ([
     practiceFrom: '2026-12-22',
     opens: '2026-12-27',
     whatsNew: [
-      'Backspin bites. Topspin runs.',
-      'Swing into the red to nuke a drive.',
-      'Tap Stock for a punch or a flop.',
+      { head: 'Graphics', lines: [['🌅', 'Lifelike light, water, grass and trees.'], ['🏌️', 'New golfers. Restyle yours in the locker.']] },
+      { head: 'Gameplay', lines: [['🌀', 'Backspin bites. Topspin runs.'], ['🚀', 'Swing into the red to nuke a drive.'], ['🎯', 'Tap Stock for a punch or a flop.'], ['⛳', 'Hit the flagstick and it bounces off.']] },
     ],
     name: 'Aotearoa New Zealand',
     tagline: 'Nine holes over the islands at midsummer: cliffs, turquoise water, dolphins and sheep, from the Bay of Islands to the Sky Tower.',
