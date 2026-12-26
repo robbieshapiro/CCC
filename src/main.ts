@@ -22,7 +22,7 @@ import { facility } from './screens/practice';
 import { classics, courseById, courseFor, nextCourse, practiceOpen } from './golf3d/courses';
 import { todayInGameTz } from './day';
 import { checkIn } from './screens/activity';
-import { onSnapshot, recent, refresh, startPolling } from './state';
+import { onSnapshot, passing, recent, refresh, startPolling } from './state';
 import { store } from './storage';
 import { esc, muteButton, navigate, render } from './ui';
 
@@ -195,6 +195,12 @@ async function routeTo() {
     return home(s);
   } catch (err) {
     endLoad();
+    // slow or offline: say so plainly, with a button to try again (the invite link is no help here)
+    if (passing(err)) {
+      render('<main class="narrow"><h1>The club is slow to answer</h1><p class="muted">Nothing is lost. Give it a moment and try again.</p><button class="btn" data-again>Try again</button></main>');
+      document.querySelector<HTMLButtonElement>('[data-again]')!.onclick = () => void router();
+      return;
+    }
     render(`<main class="narrow"><h1>Something went wrong</h1><p class="error">${esc((err as Error).message)}</p>
       <p class="muted">If your session expired, open your group's invite link again.</p></main>`);
   }

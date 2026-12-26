@@ -20,6 +20,20 @@ export function requireSession(): Session {
   return s;
 }
 
+// a busy moment at the database, or a dropped connection (Dec 26, Robbie: "canceling statement due to statement
+// timeout" on opening the club): worth asking again, where a real refusal isn't
+export const passing = (err: unknown) => /statement timeout|lock timeout|failed to fetch|load failed|network|timed? ?out|schema cache|connection/i.test((err as Error)?.message ?? '');
+async function snapshotOf(session: Session): Promise<Snapshot> {
+  for (let i = 0; ; i++)
+    try {
+      return await api.snapshot(session);
+    } catch (err) {
+      if (i >= 2 || !passing(err)) throw err;
+      // a little apart from everyone else asking again
+      await new Promise((r) => setTimeout(r, 700 * (i + 1) + Math.random() * 600));
+    }
+}
+
 export async function refresh(): Promise<Snapshot> {
   let session = requireSession();
   // yesterday's Closest to the Pin crown comes with it; the snapshot never waits on it or fails for it
@@ -27,14 +41,14 @@ export async function refresh(): Promise<Snapshot> {
   // all at once (Nov 18): the course picks and dials used to wait for the snapshot, a second trip for every tap
   let extras = Promise.all([loadSchedule(session), loadTweaks(session)]);
   try {
-    got = await Promise.all([api.snapshot(session), api.dailyCrown(session).catch(() => null)]);
+    got = await Promise.all([snapshotOf(session), api.dailyCrown(session).catch(() => null)]);
   } catch (err) {
     // a saved club whose seat is gone (merged into another club, say): forget it and carry on in another club
     if (!/session expired/i.test((err as Error).message) || listSessions().length < 2) throw err;
     dropSession(session.token);
     session = requireSession();
     extras = Promise.all([loadSchedule(session), loadTweaks(session)]);
-    got = await Promise.all([api.snapshot(session), api.dailyCrown(session).catch(() => null)]);
+    got = await Promise.all([snapshotOf(session), api.dailyCrown(session).catch(() => null)]);
   }
   const [snap, crown] = got;
   snap.crown = crown;

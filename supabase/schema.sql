@@ -42,6 +42,7 @@ alter table rounds add column if not exists board_group uuid;
 -- each hole's par, for the club bonuses' birdies and eagles (rounds from before Nov 4, 2026 use course_pars)
 alter table rounds add column if not exists pars int[];
 create index if not exists rounds_group_month on rounds (group_id, month);
+create index if not exists rounds_player on rounds (player_id, month);
 
 drop table if exists hole_scores cascade;
 drop function if exists submit_hole(uuid, int, int, int, text[]);
@@ -178,7 +179,8 @@ language sql stable security definer set search_path = public, extensions as $$
       -- from the week of Nov 8: a member's cards from their other clubs count here too, as this seat's (a person's
       -- best card is their best on every board they're on)
       select r.month, s.id, r.total, r.par, s.group_id, r.created_at
-      from players s join rounds r on r.player_id in (select person_seats(s)) and r.group_id <> p_group
+      from players s join players o on lower(o.name) = lower(s.name) and o.pin_hash = s.pin_hash
+        join rounds r on r.player_id = o.id and r.group_id <> p_group
       where s.group_id = p_group and r.month >= '2026-11-08'
     ) x
     where not exists (select 1 from players h where h.id = x.player_id and h.host_only)
@@ -740,9 +742,21 @@ revoke all on function person_streak(players) from public, anon, authenticated;
 
 create or replace function get_snapshot(p_token uuid) returns json
 language plpgsql stable security definer set search_path = public, extensions as $$
-declare me players := player_for(p_token); m text := game_month();
+declare me players := player_for(p_token); m text := game_month(); places jsonb := bonus_places();
 begin
-  return json_build_object(
+  -- the purses and the titles are worked out once here, not again for every member
+  return (with club_pay as materialized (
+    select g.id as club, pp.* from groups g cross join lateral period_payouts(g.id) pp
+  ), champs as materialized (
+    select * from period_champs(me.group_id)
+  ), away_pay as materialized (
+    select pl.id, coalesce(sum(cp.payout), 0)::int as earned, count(*) filter (where cp.payout > 0)::int as top10s
+    from players pl join players o on lower(o.name) = lower(pl.name) and o.pin_hash = pl.pin_hash
+      join club_pay cp on cp.player_id = o.id and cp.club <> pl.group_id
+      and exists (select 1 from players s where s.group_id = cp.club and lower(s.name) = lower(pl.name) and s.pin_hash = pl.pin_hash)
+    where pl.group_id = me.group_id group by pl.id
+  )
+  select json_build_object(
     'today', game_today(),
     'month', m,
     'groupName', (select name from groups where id = me.group_id),
@@ -755,38 +769,39 @@ begin
         'id', pl.id, 'name', pl.name, 'avatar', pl.avatar, 'joined', pl.created_at, 'host', pl.host_only,
         -- a win is the lowest best round of a finished period (ties share it, unless a playoff settles it; one being
         -- played today doesn't count yet)
-        'wins', (select count(*) from period_champs(me.group_id) c where c.player_id = pl.id and c.how <> 'playoff'),
+        'wins', (select count(*) from champs c where c.player_id = pl.id and c.how <> 'playoff'),
         'career', (select json_build_object('rounds', count(*), 'best', min(total - par), 'avg', round(avg(total - par), 1)) from rounds where player_id = pl.id),
         -- the money list: everything won from the weekly purses, and how many top tens
         -- the money list and the Pro Shop follow the person across their clubs
-        'earnings', coalesce(pay.earned, 0) + (person_away_earned(pl)->>'earned')::int,
-        'top10s', coalesce(pay.top10s, 0) + (person_away_earned(pl)->>'top10s')::int,
+        'earnings', coalesce(pay.earned, 0) + coalesce(away.earned, 0),
+        'top10s', coalesce(pay.top10s, 0) + coalesce(away.top10s, 0),
         'spent', person_spent(pl),
         'owned', (select coalesce(json_agg(distinct item), '[]') from purchases where player_id in (select person_seats(pl))),
         -- the side money (club bonuses): counts toward career earnings and rank, not the board's purse column
-        'bonus', person_bonus(pl),
+        'bonus', bonus_with(pl, places),
         -- playing here from another club: on the board and in for the title, but paid at home
         'away', (home_of(pl)).group_id <> pl.group_id,
         -- runs the clubs: shown as the Committee, never as a guest (display only; away still decides the purse)
         'committee', exists (select 1 from players s where s.id in (select person_seats(pl)) and s.role = 'admin'),
         'feats', (select coalesce(json_agg(distinct f), '[]') from (
             select unnest(feats) f from rounds where player_id = pl.id
-            union select 'champion' where exists (select 1 from period_champs(me.group_id) c where c.player_id = pl.id and c.how <> 'playoff')
+            union select 'champion' where exists (select 1 from champs c where c.player_id = pl.id and c.how <> 'playoff')
           ) fs)
       ) order by pl.created_at)
       -- the club's members, and you; someone who only runs the club isn't on its board
       from players pl
       left join (select pp.player_id, sum(pp.payout)::int as earned, count(*) filter (where pp.payout > 0)::int as top10s
-        from period_payouts(me.group_id) pp group by pp.player_id) pay on pay.player_id = pl.id
+        from club_pay pp where pp.club = me.group_id group by pp.player_id) pay on pay.player_id = pl.id
+      left join away_pay away on away.id = pl.id
       where pl.group_id = me.group_id and (not pl.host_only or pl.id = me.id)
     ), '[]'),
     -- what the last closed period paid out: the club's purse, or from Nov 8 the whole Open's (with names, since most
     -- of the field is in other clubs)
     'payouts', coalesce((
-      with last as (select max(x.month) as m from (select pp.month from period_payouts(me.group_id) pp union all select o.month from open_payouts() o) x),
+      with last as (select max(x.month) as m from (select pp.month from club_pay pp where pp.club = me.group_id union all select o.month from open_payouts() o) x),
       src as (
         select pp.month, pp.player_id, pp.place, pp.tied, pp.payout, pl.name, pl.id = me.id as mine
-          from period_payouts(me.group_id) pp join players pl on pl.id = pp.player_id, last where pp.month = last.m and last.m < open_purse_from()
+          from club_pay pp join players pl on pl.id = pp.player_id, last where pp.club = me.group_id and pp.month = last.m and last.m < open_purse_from()
         union all
         select o.month, o.player_id, o.place, o.tied, o.payout, pl.name, lower(pl.name) = lower(me.name) and pl.pin_hash = me.pin_hash
           from open_payouts() o join players pl on pl.id = o.player_id, last where o.month = last.m
@@ -803,17 +818,18 @@ begin
         union all
         -- from the week of Nov 8: members' cards from their other clubs, shown as their seat here (see month_bests)
         select s.id, r.month, r.course, r.holes, r.total, r.par, r.feats, r.spots, r.created_at
-        from players s join rounds r on r.player_id in (select person_seats(s)) and r.group_id <> me.group_id
+        from players s join players o on lower(o.name) = lower(s.name) and o.pin_hash = s.pin_hash
+          join rounds r on r.player_id = o.id and r.group_id <> me.group_id
         where s.group_id = me.group_id and r.month = m and m >= '2026-11-08'
       ) r
     ), '[]'),
     'champions', coalesce((
       select json_agg(c order by c.month desc) from (
         select c.month, json_agg(c.player_id) as "playerIds", min(c.total) as total, min(c.par) as par, min(c.how) as how
-        from period_champs(me.group_id) c group by c.month
+        from champs c group by c.month
       ) c
     ), '[]')
-  );
+  ));
 end $$;
 
 -- Practice: a session each time a member joins the range, the short game area or a practice round of the next
@@ -1127,7 +1143,7 @@ create or replace function season_from() returns text language sql immutable as 
 
 create or replace function season_standings(p_token uuid) returns json
 language plpgsql stable security definer set search_path = public, extensions as $$
-declare me players := player_for(p_token); yr text := left(game_month(), 4);
+declare me players := player_for(p_token); yr text := left(game_month(), 4); places jsonb := bonus_places();
 begin
   return json_build_object('year', yr::int, 'standings', coalesce((
     with people as (
@@ -1160,7 +1176,7 @@ begin
     )
     select json_agg(json_build_object('playerId', t.home_id, 'avatar', (select pl.avatar from players pl where pl.id = t.home_id), 'name', pe.name, 'club', club_label(pe.k, pe.h, pe.home_group), 'mine', pe.k = lower(me.name) and pe.h = me.pin_hash,
         'points', coalesce(t.points, 0), 'projected', coalesce(t.projected, 0), 'events', t.events, 'wins', t.wins, 'top10s', t.top10s, 'best', t.best,
-        'earnings', coalesce(pay.earned, 0) + (person_bonus(hp)->>'total')::int)
+        'earnings', coalesce(pay.earned, 0) + (bonus_with(hp, places)->>'total')::int)
       -- standings are banked points only; this week's place shows as projected but doesn't move anyone yet
       order by coalesce(t.points, 0) desc, coalesce(t.projected, 0) desc, pe.name)
     from tot t join people pe on pe.home_id = t.home_id join groups g on g.id = pe.home_group join players hp on hp.id = t.home_id
@@ -3097,7 +3113,28 @@ create table if not exists ace_swings (
   payout int not null default 0,
   created_at timestamptz not null default now()
 );
-create or replace function person_bonus(p players) returns json
+-- The placing prizes (Closest to the Pin, the Daily Shot, the long drive, the Target Range, the North Pole) for everyone
+-- at once, by person ('name|pin hash'). They rank every past day, the same for whoever asks, so a list of members works
+-- them out once and hands them to bonus_with (Dec 26: done per member, home took a second and timed out when busy).
+create or replace function bonus_places() returns jsonb
+language sql stable security definer set search_path = public, extensions as $$
+  select coalesce(jsonb_object_agg(x.who, x.sums), '{}') from (
+    select w.who, jsonb_object_agg(w.game, w.amount) as sums from (
+      select a.k || '|' || a.h as who, a.game, sum(a.amount) as amount from (
+        select k, h, 'ctp' as game, daily_prize(day, place) as amount from ctp_places()
+        union all
+        select f.k, f.h, 'dailyshot', shot_prize(f.day, f.place, f.field)
+          from (select s.*, count(*) over (partition by s.day)::int as field from shot_places() s) f where f.place <= 3
+        union all select k, h, 'drive', daily_prize(day, place) from drive_places()
+        union all select k, h, 'targets', daily_prize(day, place) from targets_places()
+        union all select k, h, 'northpole', amount from northpole_places()
+      ) a group by 1, 2
+    ) w group by w.who
+  ) x
+$$;
+revoke all on function bonus_places() from public, anon, authenticated;
+
+create or replace function bonus_with(p players, places jsonb) returns json
 language sql stable security definer set search_path = public, extensions as $$
   with seats as (select person_seats(p) as id),
   r as (
@@ -3142,15 +3179,13 @@ language sql stable security definer set search_path = public, extensions as $$
       50 * (select count(distinct (r.created_at at time zone 'America/New_York')::date) from r)::int as rounds,
       (select coalesce(sum(case when n >= 3 then 100 else 0 end + (n / 7) * 250), 0) from runs)::int as streaks,
       -- Closest to the Pin and the long drive: the day's top three (daily_prize)
-      (select coalesce(sum(daily_prize(w.day, w.place)), 0) from ctp_places() w where w.k = lower(p.name) and w.h = p.pin_hash)::int as ctp,
+      coalesce((places->(lower(p.name) || '|' || p.pin_hash)->>'ctp')::numeric, 0)::int as ctp,
       -- the Daily Shot (three holes, from Nov 20): the day's top three, as Closest to the Pin
-      (select coalesce(sum(shot_prize(w.day, w.place, w.field)), 0)
-        from (select s.*, count(*) over (partition by s.day)::int as field from shot_places() s) w
-        where w.place <= 3 and w.k = lower(p.name) and w.h = p.pin_hash)::int as dailyshot,
-      (select coalesce(sum(daily_prize(w.day, w.place)), 0) from drive_places() w where w.k = lower(p.name) and w.h = p.pin_hash)::int as drive,
-      (select coalesce(sum(daily_prize(w.day, w.place)), 0) from targets_places() w where w.k = lower(p.name) and w.h = p.pin_hash)::int as targets,
+      coalesce((places->(lower(p.name) || '|' || p.pin_hash)->>'dailyshot')::numeric, 0)::int as dailyshot,
+      coalesce((places->(lower(p.name) || '|' || p.pin_hash)->>'drive')::numeric, 0)::int as drive,
+      coalesce((places->(lower(p.name) || '|' || p.pin_hash)->>'targets')::numeric, 0)::int as targets,
       -- Christmas at the North Pole: the top three, once it has closed
-      (select coalesce(sum(w.amount), 0) from northpole_places() w where w.k = lower(p.name) and w.h = p.pin_hash)::int as northpole,
+      coalesce((places->(lower(p.name) || '|' || p.pin_hash)->>'northpole')::numeric, 0)::int as northpole,
       -- the Ace Pot, when you ace it (the club puts up the pot)
       (select coalesce(sum(a.payout), 0) from ace_swings a where a.player_id in (select id from seats))::int as acepot,
       -- birdie $100, eagle $500, albatross $1,000, ace $2,500 (src/bonus.ts) for holes from Nov 10 2026; before that the
@@ -3184,6 +3219,12 @@ language sql stable security definer set search_path = public, extensions as $$
   select json_build_object('rounds', b.rounds, 'streaks', b.streaks, 'ctp', b.ctp, 'drive', b.drive, 'targets', b.targets, 'northpole', b.northpole, 'acepot', b.acepot, 'shots', b.shots,
     'regulation', b.regulation, 'putts', b.putts, 'chipins', b.chipins, 'secrets', b.secrets, 'designs', b.designs, 'duels', b.duels, 'grants', b.grants, 'trophies', b.trophies, 'weeks', b.weeks, 'dailyshot', b.dailyshot,
     'total', b.rounds + b.streaks + b.ctp + b.dailyshot + b.drive + b.targets + b.northpole + b.acepot + b.shots + b.regulation + b.putts + b.chipins + b.secrets + b.designs + b.duels + b.grants + b.trophies + b.weeks) from b
+$$;
+revoke all on function bonus_with(players, jsonb) from public, anon, authenticated;
+-- one person's, on its own
+create or replace function person_bonus(p players) returns json
+language sql stable security definer set search_path = public, extensions as $$
+  select bonus_with(p, bonus_places())
 $$;
 revoke all on function person_bonus(players) from public, anon, authenticated;
 
