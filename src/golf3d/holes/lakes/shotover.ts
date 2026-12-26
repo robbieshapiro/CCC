@@ -1,4 +1,4 @@
-// Hole 3, Te Whanganui-a-Hei, Cathedral Cove (par 5, 655 yd as shown), a dogleg left through the islands. Off a cliff
+// Hole 4, Te Whanganui-a-Hei, Cathedral Cove (par 5, 655 yd as shown), a dogleg left through the islands. Off a cliff
 // 56 ft above the sea to one of two islands side by side, then over more water to the green, the cove's great cream arch
 // off to the right.
 // The bold line: a driver left over the channel to the far island, 54 ft of grass. From its end the green is one

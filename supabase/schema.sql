@@ -2633,8 +2633,8 @@ on conflict (course) do update set pars = excluded.pars;
 -- the Emerald Coast, from Dec 20: six holes on the Florida Gulf coast (the Architect)
 insert into course_pars (course, pars) values ('emeraldcoast', '{4,5,3,4,3,5}')
 on conflict (course) do update set pars = excluded.pars;
--- the Southern Lakes, from Dec 27: seven holes on a New Zealand lake at midsummer (the Architect)
-insert into course_pars (course, pars) values ('southernlakes', '{4,3,5,4,3,4,5}')
+-- the Southern Lakes, from Dec 27: nine holes on New Zealand's islands at midsummer (Dec 26: two more, and two par 4s became par 5s)
+insert into course_pars (course, pars) values ('southernlakes', '{5,3,4,5,3,5,4,3,5}')
 on conflict (course) do update set pars = excluded.pars;
 -- the Cape Peninsula, from Jan 3: six holes round Cape Town in high summer (the Architect)
 insert into course_pars (course, pars) values ('capepeninsula', '{4,3,5,4,3,5}')

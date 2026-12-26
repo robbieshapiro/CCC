@@ -63,6 +63,8 @@ import { shotover } from './holes/lakes/shotover';
 import { cellardoor } from './holes/lakes/cellardoor';
 import { theledge } from './holes/lakes/theledge';
 import { skippers } from './holes/lakes/skippers';
+import { tepaki } from './holes/lakes/tepaki';
+import { tiritiri } from './holes/lakes/tiritiri';
 import { bungy } from './holes/lakes/bungy';
 import { apostles } from './holes/cape/apostles';
 import { bouldersbeach } from './holes/cape/boulders';
@@ -326,9 +328,9 @@ const COURSES: Course[] = ([
       'Tap Stock for a punch or a flop.',
     ],
     name: 'Aotearoa New Zealand',
-    tagline: 'Seven holes over the islands at midsummer: cliffs, turquoise water, dolphins and sheep, from the Bay of Islands to the Sky Tower.',
-    holes: [steamer, keapoint, shotover, cellardoor, theledge, skippers, bungy],
-    par: par([steamer, keapoint, shotover, cellardoor, theledge, skippers, bungy]),
+    tagline: 'Nine holes over the islands at midsummer: cliffs, turquoise water, dolphins and sheep, from the Bay of Islands to the Sky Tower.',
+    holes: [steamer, keapoint, tepaki, shotover, theledge, cellardoor, skippers, tiritiri, bungy],
+    par: par([steamer, keapoint, tepaki, shotover, theledge, cellardoor, skippers, tiritiri, bungy]),
     playoff: { hole: bungy, from: { x: -28, y: 592 }, label: 'Over to the point' },
   },
   {

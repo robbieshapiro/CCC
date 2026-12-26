@@ -1,4 +1,4 @@
-// Hole 7, Waitemata, Auckland's harbour (par 5, 680 yd as shown), the finale. Off the heights, over the harbour with the
+// Hole 9, Waitemata, Auckland's harbour (par 5, 680 yd as shown), the finale. Off the heights, over the harbour with the
 // jumpers dropping off the bridge just left on their ropes, down through the islands to a green on the last one, the
 // Sky Tower and the New Year's fireworks behind it.
 // The bold line: a full driver down the first island, then another off the deck, all carry, to the point.
