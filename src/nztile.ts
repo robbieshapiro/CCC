@@ -1,47 +1,48 @@
-// The New Zealand Invitational's tile on home: a small scene along the top of it, moving gently (Dec 27, Robbie). Noon on
-// the islands: a boat crossing, gulls, the flag on the island green, sheep grazing, and a dolphin that jumps now and
-// then. All drawn here, moved with CSS only (style.css, "New Zealand's tile"), and still when a phone asks for less motion.
-const gull = (x: number, y: number, s: number, n: number) => `<g transform="translate(${x} ${y}) scale(${s})"><path class="nz-gull g${n}" d="M-9 0 Q-5 -6 0 0 Q5 -6 9 0" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></g>`;
-const sheep = (x: number, y: number, s: number, n: number) =>
-  `<g transform="translate(${x} ${y}) scale(${s} ${Math.abs(s)})"><path d="M-3 3 V7 M3 3 V7" stroke="#2b2b2b" stroke-width="1.4"/><ellipse rx="6.4" ry="4.4" fill="#fffdf6"/><circle cx="-3" cy="-2.6" r="2.6" fill="#fffdf6"/><circle cx="2" cy="-3" r="2.8" fill="#fffdf6"/><ellipse class="nz-graze s${n}" cx="7" cy="0" rx="2.2" ry="2.8" fill="#2b2b2b"/></g>`;
-// a pohutukawa in its summer red
-const tree = (x: number, y: number, s: number) =>
-  `<g transform="translate(${x} ${y}) scale(${s})"><path d="M0 0 Q1 -6 -2 -11 M0 -5 L5 -11" stroke="#5a3b26" stroke-width="2" fill="none"/><ellipse cy="-15" rx="13" ry="7" fill="#2c6b3c"/><circle cx="-7" cy="-17" r="4.6" fill="#d8323a"/><circle cx="1" cy="-20" r="5.2" fill="#e5424a"/><circle cx="8" cy="-16" r="4.4" fill="#c92a33"/></g>`;
-const swell = (y: number, c: string, o: number) => {
-  let d = `M-60 ${y}`;
-  for (let x = -60; x < 480; x += 30) d += ` q7.5 -5 15 0 t15 0`;
-  return `<path d="${d} V190 H-60 Z" fill="${c}" fill-opacity="${o}"/>`;
-};
+// The New Zealand Invitational's tile on home: a small scene along the top of it, moving gently (Dec 27, Robbie: kiwis
+// and sheep, not dolphins). The Southern Alps under a long white cloud, a glacier-blue lake, green hills full of sheep,
+// tree ferns round a green, and a kiwi with its chick rooting about in front. All drawn here, moved with CSS only
+// (style.css, "New Zealand's tile"), and still when a phone asks for less motion. What moves is each its own small layer, so a
+// phone slides it about without redrawing the picture (the first version was one big moving drawing, and scrolling stuck).
+const sheep = (x: number, y: number, s: number, n = 0) =>
+  `<g transform="translate(${x} ${y}) scale(${s} ${Math.abs(s)})"><path d="M-3.4 3 V8 M3.2 3 V8" stroke="#33302c" stroke-width="1.6"/><ellipse rx="7.2" ry="5" fill="#fbf8ee"/><circle cx="-4" cy="-2.8" r="3" fill="#fffdf6"/><circle cx="0" cy="-3.8" r="3.2" fill="#fffdf6"/><circle cx="4" cy="-2.8" r="2.8" fill="#fffdf6"/><g${n ? ` class="nz-graze s${n}"` : ''}><ellipse cx="8.4" cy="-1" rx="2.4" ry="3.2" fill="#33302c"/><path d="M6.6 -3 L4.8 -3.6" stroke="#33302c" stroke-width="1.4" stroke-linecap="round"/></g></g>`;
+// a tree fern: a bare trunk and a crown of arching fronds
+const fern = (x: number, y: number, s: number) =>
+  `<g transform="translate(${x} ${y}) scale(${s})"><path d="M0 0 Q-2 -18 1 -34" stroke="#3b2c22" stroke-width="3.4" fill="none"/><g fill="none" stroke-linecap="round"><g stroke="#1f5a36" stroke-width="4"><path d="M1 -34 Q-12 -48 -27 -35"/><path d="M1 -34 Q14 -48 29 -35"/><path d="M1 -34 Q-6 -50 -18 -51"/><path d="M1 -34 Q8 -50 20 -51"/></g><g stroke="#3d8a4b" stroke-width="3"><path d="M1 -34 Q-9 -41 -20 -27"/><path d="M1 -34 Q11 -41 22 -27"/><path d="M1 -34 Q0 -48 1 -55"/></g></g></g>`;
+// a kiwi: a round shaggy body, a small head and that long bill, which goes down into the grass
+const kiwi =
+  `<g class="nz-hop"><g class="nz-step a"><path d="M-3 9 L-1 17 M-1 17 l5 1 M-1 17 l3.5 -2" stroke="#c9a27a" stroke-width="1.8" stroke-linecap="round" fill="none"/></g><g class="nz-step b"><path d="M3 9 L4 17 M4 17 l5 1 M4 17 l3.5 -2" stroke="#b08a63" stroke-width="1.8" stroke-linecap="round" fill="none"/></g><path d="M-17 4 C-19 -8 -8 -15 3 -12 C11 -10 13 -2 10 5 C6 13 -13 14 -17 4 Z" fill="#6b4a30"/><path d="M-13 1 l-3 5 M-8 -6 l-4 7 M-7 3 l-3 6 M-1 -8 l-3 7 M0 1 l-3 7 M5 -4 l-2 6" stroke="#8d6845" stroke-width="1.5" stroke-linecap="round"/><g class="nz-peck"><path d="M2 -7 Q8 -17 14 -15 Q20 -13 17 -8 Q12 -2 6 -1 Z" fill="#7a5638"/><path d="M17.5 -11.5 Q27 -10 34 -2" stroke="#e8d3b0" stroke-width="2" stroke-linecap="round" fill="none"/><circle cx="14.6" cy="-11.6" r="1.25" fill="#17110c"/></g></g>`;
+const layer = (cls: string, x: number, y: number, w: number, h: number, art: string) => `<svg class="${cls}" viewBox="${x} ${y} ${w} ${h}" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px">${art}</svg>`;
+const near = (x: number, y: number, s: number, n: number) => layer('', x - 16, y - 12, 32, 26, sheep(x, y, s, n));
 
-export const nzScene = () => `<div class="nz-scene" aria-hidden="true"><svg viewBox="0 0 400 180" preserveAspectRatio="xMidYMax slice">
-  <defs>
-    <linearGradient id="nz-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2f8fd6"/><stop offset="0.6" stop-color="#9bd9ee"/><stop offset="0.75" stop-color="#fdf0c8"/></linearGradient>
-    <linearGradient id="nz-sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#25b7c4"/><stop offset="1" stop-color="#0e7f9d"/></linearGradient>
-    <linearGradient id="nz-rock" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f3dfae"/><stop offset="1" stop-color="#c79a5c"/></linearGradient>
-    <radialGradient id="nz-sun"><stop offset="0" stop-color="#fffbe0"/><stop offset="0.28" stop-color="#ffe796"/><stop offset="1" stop-color="#ffe796" stop-opacity="0"/></radialGradient>
+export const nzScene = () => `<div class="nz-scene" aria-hidden="true"><div class="nz-stage">
+  ${layer('', 0, 0, 400, 180, `<defs>
+    <linearGradient id="nz-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6da7c9"/><stop offset="0.6" stop-color="#d3e6ea"/></linearGradient>
+    <linearGradient id="nz-alp" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5b7488"/><stop offset="1" stop-color="#8fa9b4"/></linearGradient>
+    <linearGradient id="nz-near" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a9a3e"/><stop offset="1" stop-color="#245c36"/></linearGradient>
   </defs>
   <rect width="400" height="180" fill="url(#nz-sky)"/>
-  <circle class="nz-sun" cx="92" cy="46" r="52" fill="url(#nz-sun)"/><circle cx="92" cy="46" r="13" fill="#fffdf0"/>
-  <g class="nz-cloud" fill="#fff" fill-opacity="0.85"><ellipse cx="230" cy="34" rx="30" ry="7"/><ellipse cx="218" cy="28" rx="14" ry="8"/><ellipse cx="240" cy="27" rx="17" ry="9"/></g>
-  <path d="M-10 122 L30 96 L58 106 L96 78 L112 84 L150 104 L196 88 L238 110 L290 92 L330 104 L372 84 L410 100 V124 Z" fill="#5f9fb8"/>
-  <path d="M86 86 L96 78 L112 84 L104 88 L98 85 L92 90 Z M362 90 L372 84 L384 90 L375 92 Z" fill="#fff" fill-opacity="0.85"/>
-  <path d="M-10 122 Q40 104 92 114 T200 112 T300 114 T410 110 V126 H-10 Z" fill="#4c9a6d"/>
-  <rect y="120" width="400" height="60" fill="url(#nz-sea)"/>
-  <g class="nz-boat"><path d="M-9 0 H11 L7 5 H-6 Z" fill="#fff"/><path d="M0 -1 V-24 L13 -3 Z" fill="#fffaf0"/><path d="M-1.5 -3 V-20 L-9 -3 Z" fill="#ff6b4a"/></g>
-  <g class="nz-swell w1">${swell(134, '#1fa5b8', 0.6)}</g>
-  <g class="nz-dolphin"><path d="M-15 4 C-9 -8 6 -9 15 1 C17 2 20 2 20 4 C15 6 9 4 4 3 C-3 2 -9 5 -13 8 C-14 10 -19 13 -22 11 C-19 9 -18 7 -15 4 Z M1 -6 C2 -11 5 -13 8 -13 C6 -10 7 -7 8 -5 Z" fill="#33536b"/><path d="M12 3 C6 4 0 1 -7 4 C0 5 6 6 12 3 Z" fill="#d9e6ea"/></g>
-  <g class="nz-swell w2">${swell(150, '#138ea7', 0.75)}</g>
-  <!-- the island green -->
-  <path d="M232 170 L236 130 Q240 118 252 116 L266 108 H400 V180 H232 Z" fill="url(#nz-rock)"/>
-  <path d="M252 170 L256 134 M284 176 L286 128 M322 176 L318 130 M360 176 L363 128" stroke="#a87b45" stroke-opacity="0.45" stroke-width="2.4" fill="none"/>
-  <path d="M234 134 Q238 116 254 112 Q290 96 330 100 T410 92 V128 Q386 122 366 128 T322 127 T282 131 T234 134 Z" fill="#3f9c4c"/>
-  <ellipse cx="308" cy="112" rx="38" ry="8" fill="#79cf6a"/>
-  <ellipse cx="318" cy="113" rx="3.4" ry="1.2" fill="#174a2a"/>
-  <path d="M318 113 V68" stroke="#fff" stroke-width="1.8"/>
-  <path class="nz-flag" d="M318 68 Q327 64 334 69 T348 69 V81 Q341 85 334 81 T318 82 Z" fill="#ffb627"/>
-  ${tree(368, 108, 1.15)}${tree(388, 104, 0.9)}${tree(262, 118, 0.7)}
-  ${sheep(352, 119, 0.8, 1)}${sheep(276, 121, -0.75, 2)}${sheep(382, 117, 0.7, 3)}
-  <path class="nz-foam" d="M226 170 q7 -7 14 0 t14 0 t14 0 t14 0 t14 0 t14 0 t14 0 t14 0 t14 0 t14 0 t14 0 t14 0 t14 0" stroke="#fff" stroke-width="3" stroke-linecap="round" fill="none"/>
-  <g class="nz-swell w3">${swell(172, '#0f6f8f', 0.9)}</g>
-  ${gull(150, 40, 0.8, 1)}${gull(172, 52, 0.6, 2)}${gull(282, 52, 0.7, 3)}
-</svg></div>`;
+  <!-- the Southern Alps, Aoraki in the middle -->
+  <path d="M-10 104 L22 62 L40 76 L70 40 L92 64 L112 50 L138 78 L176 18 L204 56 L222 44 L256 80 L286 48 L308 70 L338 36 L366 70 L384 58 L410 84 V108 H-10 Z" fill="url(#nz-alp)"/>
+  <path d="M70 40 L92 64 L84 68 L77 60 L70 70 L62 60 L52 67 Z M176 18 L204 56 L196 62 L188 50 L180 66 L170 48 L162 60 L152 57 Z M22 62 L32 70 L24 74 L18 72 L8 81 Z M112 50 L126 65 L117 67 L110 60 L101 61 Z M286 48 L300 62 L292 68 L284 60 L274 66 Z M338 36 L356 58 L348 64 L340 54 L332 66 L320 58 Z M222 44 L238 60 L228 62 L220 56 L212 58 Z" fill="#fff"/>
+  <path d="M176 18 L204 56 L222 82 L190 82 Z M338 36 L366 70 L350 86 Z M70 40 L92 64 L98 84 L78 80 Z" fill="#3f5a70" fill-opacity="0.22"/>`)}
+  ${layer('nz-cloud', -40, 66, 480, 34, `<g fill="#fff"><path fill-opacity="0.9" d="M-40 82 Q-20 72 10 77 T70 75 T130 77 T190 73 T260 77 T330 74 T440 80 Q400 89 330 86 T190 88 T60 87 T-40 82 Z"/><path fill-opacity="0.55" d="M60 92 Q120 84 190 89 T330 88 Q290 97 200 95 T60 92 Z"/></g>`)}
+  ${layer('', 0, 0, 400, 180, `<!-- the lake, glacier blue -->
+  <path d="M-10 100 H410 V126 H-10 Z" fill="#5fc0c6"/>
+  <g stroke="#e6fbf8" stroke-width="1.4" stroke-linecap="round" stroke-opacity="0.8"><path d="M96 108 h22 M150 105 h16 M190 111 h26 M128 114 h14 M238 107 h14"/></g>
+  <!-- the hills -->
+  <path d="M-10 106 Q30 88 74 99 Q112 108 150 122 L160 136 H-10 Z" fill="#7fb356"/>
+  <path d="M230 124 Q290 92 344 94 T410 88 V140 H220 Z" fill="#86ba58"/>
+  <path d="M-10 122 Q50 106 120 120 T250 124 T410 110 V182 H-10 Z" fill="#69a548"/>
+  ${sheep(28, 104, 0.5)}${sheep(48, 103, 0.45)}${sheep(66, 106, -0.5)}${sheep(94, 112, 0.5)}${sheep(262, 113, -0.5)}${sheep(280, 106, 0.45)}${sheep(384, 97, -0.5)}
+  ${sheep(22, 124, 0.8)}${sheep(56, 122, -0.75)}${sheep(82, 126, 0.85)}${sheep(128, 129, -0.75)}${sheep(196, 130, 0.75)}
+  <!-- the green and its flag -->
+  <ellipse cx="300" cy="124" rx="52" ry="9.5" fill="#a5dd79"/><ellipse cx="310" cy="124" rx="4" ry="1.4" fill="#1d4a28"/>
+  <path d="M310 124 V72" stroke="#fff" stroke-width="2"/>
+  
+  ${fern(366, 134, 1.05)}${fern(390, 142, 1.35)}${fern(4, 142, 0.95)}
+  <path d="M-10 146 Q70 130 160 143 T310 143 T410 136 V182 H-10 Z" fill="url(#nz-near)"/>
+  <path d="M20 178 l-3 -9 M24 178 l1 -11 M28 178 l4 -8 M196 178 l-3 -8 M200 178 l1 -10 M204 178 l4 -8 M318 178 l-3 -9 M322 178 l1 -11 M326 178 l4 -8" stroke="#2f7a3f" stroke-width="2" stroke-linecap="round"/>`)}
+  ${layer('nz-flag', 310, 66, 36, 24, `<path d="M311 72 Q320 68 327 73 T342 73 V86 Q335 90 327 86 T311 87 Z" fill="#17191c"/><path d="M317 82 Q322 74 336 77 M320 79 l-1 -3 M324 77.4 l-.6 -3 M328 76.6 l0 -2.8 M321 80 l3 2 M325 78.4 l2.6 2.4 M329 77.4 l2.4 2.4" stroke="#fff" stroke-width="1.3" stroke-linecap="round" fill="none"/>`)}
+  ${near(238, 145, -1.1, 1)}${near(272, 148, 1.15, 3)}${near(338, 147, -1.15, 2)}
+  ${layer('nz-kiwi chick', -22, -20, 60, 42, kiwi)}${layer('nz-kiwi', -22, -20, 60, 42, kiwi)}
+</div></div>`;
