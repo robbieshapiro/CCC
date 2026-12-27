@@ -3181,3 +3181,43 @@ button.btn.np-hat { width: 100%; margin: 4px 0 10px; background: #c4202a; color:
 /* a two-part spin label grows in from the screen's edge, never off it */
 .g3-ui.g3-ui .g3-strike > b.long { justify-self: end; }
 .g3-ui.g3-ui.lefty .g3-strike > b.long { justify-self: start; }
+
+/* New Zealand's tile (src/nztile.ts): the scene along the top, fading into the tile, moving gently */
+.play-hero.nz { overflow: hidden; gap: 0; background: radial-gradient(120% 80% at 100% 110%, rgba(255, 214, 130, 0.35), transparent 60%), linear-gradient(#0f6f8f, #0a3a6b 62%); }
+.nz-scene { grid-column: 1 / -1; order: -2; height: 176px; margin: -20px -20px 0; overflow: hidden; -webkit-mask-image: linear-gradient(#000 86%, transparent); mask-image: linear-gradient(#000 86%, transparent); }
+.nz-scene svg { display: block; width: 100%; height: 100%; }
+.nz .play-main { padding-top: 10px; }
+.nz .play-main h1 { font-size: clamp(42px, 12vw, 56px); line-height: 0.95; margin: 6px 0 8px; }
+.nz .play-main h1 small { display: block; font-size: 0.5em; line-height: 1.15; }
+.nz-scene :is(.nz-sun, .nz-flag, .nz-graze, .nz-gull) { transform-box: fill-box; }
+.nz-sun { transform-origin: center; animation: nz-glow 7s ease-in-out infinite; }
+.nz-cloud { animation: nz-drift 60s linear infinite alternate; }
+.nz-boat { animation: nz-sail 48s linear -16s infinite; }
+.nz-swell { animation: nz-swell 7s linear infinite; }
+.nz-swell.w2 { animation-duration: 5.5s; animation-direction: reverse; }
+.nz-swell.w3 { animation-duration: 4.5s; }
+.nz-flag { transform-origin: 0 50%; animation: nz-flag 1.8s ease-in-out infinite; }
+.nz-graze { transform-origin: 0 0; animation: nz-graze 6s ease-in-out infinite; }
+.nz-graze.s2 { animation-delay: -2.4s; }
+.nz-graze.s3 { animation-delay: -4.1s; }
+.nz-gull { transform-origin: center; animation: nz-gull 9s ease-in-out infinite; }
+.nz-gull.g2 { animation-delay: -3s; }
+.nz-gull.g3 { animation-delay: -5.5s; }
+.nz-foam { opacity: 0.6; animation: nz-foam 3.6s ease-in-out infinite; }
+.nz-dolphin { opacity: 0; animation: nz-leap 9s linear infinite; }
+@keyframes nz-glow { 50% { transform: scale(1.14); } }
+@keyframes nz-drift { from { transform: translateX(-30px); } to { transform: translateX(60px); } }
+@keyframes nz-sail { from { transform: translate(-30px, 130px); } to { transform: translate(250px, 130px); } }
+@keyframes nz-swell { to { transform: translateX(30px); } }
+@keyframes nz-flag { 50% { transform: skewY(7deg) scaleX(0.9); } }
+@keyframes nz-graze { 0%, 30%, 100% { transform: none; } 45%, 80% { transform: translateY(3px) rotate(25deg); } }
+@keyframes nz-gull { 0%, 100% { transform: translate(0, 0); } 25% { transform: translate(9px, -5px) scaleY(0.6); } 50% { transform: translate(18px, 1px); } 75% { transform: translate(8px, 4px) scaleY(1.25); } }
+@keyframes nz-foam { 50% { opacity: 0.2; } }
+@keyframes nz-leap { 0%, 4% { opacity: 0; transform: translate(112px, 180px) rotate(-55deg); } 5% { opacity: 1; } 10% { transform: translate(136px, 136px) rotate(-32deg); } 14.5% { transform: translate(160px, 122px) rotate(0deg); } 19% { transform: translate(184px, 136px) rotate(34deg); } 24% { opacity: 1; } 25%, 100% { opacity: 0; transform: translate(208px, 182px) rotate(57deg); } }
+@media (min-width: 900px) {
+  .play-hero.nz { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); background: linear-gradient(100deg, #0a3a6b 45%, #0f6f8f); }
+  .nz-scene { grid-column: 2; order: 1; align-self: stretch; height: auto; min-height: 300px; margin: -28px -28px -28px 0; position: relative; -webkit-mask-image: linear-gradient(90deg, transparent, #000 22%); mask-image: linear-gradient(90deg, transparent, #000 22%); }
+  .nz-scene svg { position: absolute; inset: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .nz-scene * { animation: none !important; } .nz-boat { transform: translate(180px, 130px); } }
+.board.looked #board-list > .muted { color: var(--soft); }

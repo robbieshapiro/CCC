@@ -331,7 +331,7 @@ const COURSES: Course[] = ([
       { head: 'Graphics', lines: [['🌅', 'Lifelike light, water, grass and trees.'], ['🏌️', 'New golfers. Restyle yours in the locker.']] },
       { head: 'Gameplay', lines: [['🌀', 'Backspin bites. Topspin runs.'], ['🚀', 'Swing into the red to nuke a drive.'], ['🎯', 'Tap Stock for a punch or a flop.'], ['⛳', 'Hit the flagstick and it bounces off.'], ['🕳️', 'Smaller hole, faster greens.']] },
     ],
-    name: 'Aotearoa New Zealand',
+    name: 'The New Zealand Invitational',
     tagline: 'Nine holes over the islands at midsummer: cliffs, turquoise water, dolphins and sheep, from the Bay of Islands to the Sky Tower.',
     holes: [steamer, keapoint, tepaki, shotover, theledge, cellardoor, skippers, tiritiri, bungy],
     par: par([steamer, keapoint, tepaki, shotover, theledge, cellardoor, skippers, tiritiri, bungy]),

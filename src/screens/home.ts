@@ -13,6 +13,7 @@ import { bindPlayTiles, playTiles } from './playtiles';
 import { bindDailyShot, dailyShotCard } from './daily';
 import { bindPole, poleCard } from './northpole';
 import { barStrip, bindBarCta, bindBarStrip } from './barstrip';
+import { nzScene } from '../nztile';
 import { openName } from '../season';
 import { openFeedback } from './feedback';
 import { bindCardNote, cardTile, tileState } from './cardnote';
@@ -167,12 +168,13 @@ export function home(snap: Snapshot) {
       ${noticesStrip()}
       <section class="live-invite" id="live-invite" hidden></section>
       ${shoutStrip()}
-      <section class="play-hero${look(course)}${snowsOn(course.holes[0] ?? {}) ? ' snowy' : ''}${course.holes[0]?.theme === 'canyon' ? ' dusty' : ''}"${lookAttrs(course)}>
+      <section class="play-hero${look(course)}${snowsOn(course.holes[0] ?? {}) ? ' snowy' : ''}${course.holes[0]?.theme === 'canyon' ? ' dusty' : ''}${course.id === 'southernlakes' ? ' nz' : ''}"${lookAttrs(course)}>
+        ${course.id === 'southernlakes' ? nzScene() : ''}
         ${snowsOn(course.holes[0] ?? {}) ? snowFlakes(18) : ''}
         ${course.holes[0]?.theme === 'canyon' ? desertAir() : ''}
         <div class="play-main">
           <p class="eyebrow">${leaf(course)}${mine ? '' : 'Now open · '}${periodName(snap.month)}</p>
-          <h1>${esc(course.name)}</h1>
+          <h1>${course.id === 'southernlakes' ? '<small>The New Zealand</small> Invitational' : esc(course.name)}</h1>
           ${snowsOn(course.holes[0] ?? {}) ? `<p class="snow-line${snowfallOn(snap.today) === 'heavy' ? ' heavy' : ''}">❄️ ${esc(SNOW_LINE[snowfallOn(snap.today)])}</p>` : ''}
           <p class="muted">${course.holes.length} holes · par ${course.par}${mine ? ` · your best <b>${toParLabel(mine.total - mine.par)}</b>` : ''}</p>
           ${
