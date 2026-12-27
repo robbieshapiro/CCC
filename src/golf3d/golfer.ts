@@ -726,6 +726,7 @@ const bump = (t: number, a: number, b: number) => (t <= a || t >= b ? 0 : Math.s
 
 export class Golfer {
   readonly group = new THREE.Group();
+  stride: number | null = null; // walking: how far through the steps they are, in radians (null: standing)
   mate: Golfer | null = null; // your caddie, if you have one
   private hips = new THREE.Group();
   private spine = new THREE.Group();
@@ -1775,6 +1776,13 @@ export class Golfer {
       const heel = side < 0 ? thru : 0.0;
       const kk = side < 0 ? kick : 0;
       const on = this.va.set(side * c.stance + (side < 0 ? 0.14 * heel : 0), 0.28 + 0.36 * heel + 0.35 * kk, 0.1 * heel + 0.95 * kk);
+      // a walk: each foot reaches forward, comes down and passes under, the other half a step behind
+      const walk = this.stride === null ? null : this.stride + (side < 0 ? Math.PI : 0);
+      if (walk !== null) {
+        on.x = side * 0.17;
+        on.y += 0.3 * Math.max(0, Math.cos(walk));
+        on.z += 0.72 * Math.sin(walk);
+      }
       on.applyMatrix4(inv);
       if (air > 0) {
         // off the ground the legs come with the hips: knees up for the flip, hanging either side of a broom
@@ -1787,6 +1795,7 @@ export class Golfer {
       this.rig.leg(side, on, pole, at);
       f.position.copy(at.applyMatrix4(this.hips.matrix));
       const flat = this.qa.setFromEuler(this.eu.set(0.95 * heel - 0.5 * kk, side * 0.2 + (side < 0 ? 0.6 * heel : 0), 0, 'YXZ'));
+      if (walk !== null) flat.multiply(this.qc.setFromEuler(this.eu.set(0.35 * Math.max(0, Math.cos(walk)) - 0.3 * Math.max(0, Math.sin(walk)), 0, 0)));
       if (air > 0) flat.slerp(this.qb.copy(this.hips.quaternion).multiply(this.qc.setFromEuler(this.eu.set(0.35, side * 0.15, 0))), air);
       f.quaternion.copy(flat);
     });

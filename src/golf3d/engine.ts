@@ -880,8 +880,10 @@ export class Course3D {
     this.setStrokes();
     this.miniBase = null;
     this.placeGhosts();
+    const diff = total.strokes - total.par;
+    const mood = total.par && diff < 0 ? 'hot' : diff > 2 ? 'cold' : 'even';
     if (opts.cart && !hole.noCart && !hole.putterOnly)
-      this.cart = opts.cart === 'reginald' ? new ReginaldTray(this.scene, hole, (k) => this.order(k)) : new CartGirl(this.scene, hole, (k) => this.order(k), opts.cart === 'shots');
+      this.cart = opts.cart === 'reginald' ? new ReginaldTray(this.scene, hole, (k, said) => this.order(k, said), mood) : new CartGirl(this.scene, hole, (k, said) => this.order(k, said), opts.cart === 'shots', mood);
     // the 1st tee's cooler (Nov 20): there for whoever finds it, never offered
     this.cooler = null;
     if (opts.cooler && !opts.cart && !hole.noCart && !hole.putterOnly && this.world) this.placeCooler();
@@ -1636,7 +1638,7 @@ export class Course3D {
     const name = this.overlay.querySelector('[data-bag-name]');
     if (name) name.textContent = LABEL[c];
     const far = this.overlay.querySelector('[data-bag-yd]');
-    if (far) far.textContent = c === 'putter' ? 'Drag down, let go' : `${yd(CLUBS[c].carry[1])} full`;
+    if (far) far.textContent = c === 'putter' ? 'Drag down, let go' : yd(CLUBS[c].carry[1]);
   }
 
   // The planned power that would carry this club about to the pin, before wind and slopes: a starting point.
@@ -1891,7 +1893,7 @@ export class Course3D {
 
   // ---------- the beverage cart ----------
 
-  private order(kind: Drink | null) {
+  private order(kind: Drink | null, said = '') {
     this.overlay.classList.remove('carting');
     if (kind) {
       // a fireball is good for one swing; the other drinks for the rest of the hole
@@ -1910,6 +1912,8 @@ export class Course3D {
     }
     this.showDrink();
     this.toAim();
+    // a word from them as they go
+    if (said) this.hint(said);
   }
 
   private mini() {
@@ -3428,7 +3432,7 @@ export class Course3D {
   private openApres() {
     this.apres?.parent?.remove(this.apres);
     this.apres = null;
-    this.cart = new ReginaldTray(this.scene, this.hole, (k) => this.order(k));
+    this.cart = new ReginaldTray(this.scene, this.hole, (k, said) => this.order(k, said));
     this.mode = 'cart';
     this.overlay.classList.add('carting');
     this.cart.arrive(this.pos, this.aim, this.overlay.querySelector('[data-cart]') as HTMLElement);
