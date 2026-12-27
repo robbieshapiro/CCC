@@ -1,4 +1,4 @@
-// Hole 6, Waiheke, the vineyard island (par 5, 605 yd as shown), a double dogleg, all of it on land (Dec 26, Robbie:
+// Hole 6, Kawarau, the Central Otago vineyards (par 5, 605 yd as shown), a double dogleg, all of it on land (Dec 26, Robbie:
 // "too many holes are the same, these island fairways; a couple can be just normal holes"). One fairway from a terrace
 // down beside the vineyards, which run all along the left (out of bounds), right round a stand of trees at the waterfall, then back
 // left round another, up to a green below the winery. Somewhere out on the left is the cellar door, with a glass poured.
@@ -48,7 +48,7 @@ const traps = [greenside(GREEN, 145, 804, 7, 10, 3, 4.2, 0), greenside(GREEN, 88
 
 export const cellardoor: Hole = {
   id: 'cellardoor',
-  name: 'Waiheke',
+  name: 'Kawarau',
   par: 5,
   theme: 'lakes',
   tour: true,
@@ -59,7 +59,7 @@ export const cellardoor: Hole = {
   chipDrop: 0.7,
   greenFirm: 0.6,
   yards: 605,
-  blurb: 'The vineyard island. Down beside the vines to the waterfall, right at the trees, then back left and up to a green in two shelves below the winery. The vines are out of bounds.',
+  blurb: 'Pinot country, in the Kawarau Gorge. Down beside the vines to the waterfall, right at the trees, then back left and up to a green in two shelves below the winery. The vines are out of bounds.',
   teeTip: 'Driver at the waterfall. Hug the corner on the right and you can go for it in two.',
   tee: { x: 0, y: 0 },
   cup: pinsOn(GREEN, [[10, 5]])[0],
@@ -129,7 +129,6 @@ export const cellardoor: Hole = {
     { kind: 'winery', x: 134, y: 890, rot: 3.1 },
     { kind: 'falls', x: FALLS.x, y: FALLS.y, rot: 0, scale: 96 },
     { kind: 'woolshed', x: 224, y: 350, rot: -0.9 },
-    { kind: 'dolphins', x: 330, y: 560, rot: 1.3 },
-    { kind: 'yacht', x: 440, y: 380, rot: 1.5, color: '#e6392f' },
+    { kind: 'kea', x: 24, y: 22 },
   ],
 };

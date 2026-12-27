@@ -1,5 +1,5 @@
-// New Zealand on its islands (Dec 23, Robbie: "more NZ, more kiwi, sheep, like hundreds more"): sheep on the grass,
-// kiwi poking about by the tees, silver ferns, cabbage trees, flax and pohutukawa in their Christmas red; a kiwi
+// New Zealand's paddocks and bush (Dec 23, Robbie: "more NZ, more kiwi, sheep, like hundreds more"): sheep on the grass,
+// kiwi poking about by the tees, silver ferns, cabbage trees, flax, beech, lupins and golden tussock; a kiwi
 // crossing sign, a woolshed, a rugby paddock, the flag, and a long white cloud on the horizon.
 // Scenery only: a ball goes straight through all of it.
 import * as THREE from 'three';
@@ -10,6 +10,7 @@ import { mat, mesh } from '../props';
 import { heightAt, inPoly, surfaceAt } from '../terrain';
 import type { Hole, V2 } from '../types';
 import { grazing } from './livestock';
+import { beech, drifts, LUPINS, lupin, tussock } from './southisland';
 
 type Rng = { next(): number };
 type Ground = (x: number, y: number) => number;
@@ -79,8 +80,7 @@ function paddocks(h: Hole, rng: Rng, ground: Ground, count: number) {
     const d = t < 60 ? 60 + rng.next() * 150 : 40 + rng.next() * (len + 40);
     const side = (rng.next() < 0.5 ? -1 : 1) * (46 + rng.next() * (t < 60 ? 70 : 150));
     const c = { x: h.tee.x + dir.x * d - dir.y * side, y: h.tee.y + dir.y * d + dir.x * side };
-    // (the gannets have their rock to themselves)
-    if (!grazing(h, c) || h.decor.some((d) => d.kind === 'gannets' && Math.hypot(d.x - c.x, d.y - c.y) < 70)) continue;
+    if (!grazing(h, c)) continue;
     const mob = 10 + Math.floor(rng.next() * 16);
     const way = rng.next() * Math.PI * 2;
     for (let i = 0; i < mob && n < count; i++) {
@@ -182,16 +182,8 @@ function tikouka() {
   return mergeGeometries(parts);
 }
 
-// nikau, New Zealand's own palm: a ringed grey trunk, a fat green shaft, and fronds held up like a feather duster
-function nikau() {
-  const parts = [part(new THREE.CylinderGeometry(0.42, 0.55, 14, 7), '#8d8a7c', at(0, 7, 0)), part(new THREE.CylinderGeometry(0.5, 0.75, 2.6, 7), '#6f9a4a', at(0, 14.8, 0))];
-  for (let i = 0; i < 6; i++) parts.push(part(new THREE.CylinderGeometry(0.56, 0.56, 0.16, 7), '#6d6a5e', at(0, 2 + i * 2, 0)));
-  for (let i = 0; i < 14; i++) parts.push(part(blade(6.2 - (i % 3), 0.95, 7.5 - (i % 3) * 1.6, 0.5, i * 2.4, 15.6, 6), i % 3 ? '#4f7f35' : '#6b9a45'));
-  return mergeGeometries(parts);
-}
-
-// one tree on its own, in play: a tree fern, a cabbage tree or a nikau palm
-const NATIVE = { ponga: { make: ponga, h: 17 }, tikouka: { make: tikouka, h: 22 }, nikau: { make: nikau, h: 22 } };
+// one tree on its own, in play: a tree fern or a cabbage tree
+const NATIVE = { ponga: { make: ponga, h: 17 }, tikouka: { make: tikouka, h: 22 } };
 const cut = new Map<string, THREE.BufferGeometry>();
 export function native(kind: keyof typeof NATIVE, hgt: number, seed: number) {
   // the shape is worked out once; each tree has its own copy, which goes when the hole does
@@ -521,7 +513,7 @@ export function aotearoa(h: Hole, floor: number, anim: Anim) {
       const p = { x: x0 + (x1 - x0) * rng.next(), y: y0 + (y1 - y0) * rng.next() };
       if (surfaceAt(h, p) !== 'rough' || heightAt(h, p.x, p.y) < 5) continue;
       if (Array.from({ length: 8 }, (_, i) => (i * Math.PI) / 4).some((a) => mown({ x: p.x + Math.cos(a) * clear, y: p.y + Math.sin(a) * clear }))) continue;
-      if (h.posts.some((q) => Math.hypot(q.x - p.x, q.y - p.y) < 6) || h.decor.some((d) => Math.hypot(d.x - p.x, d.y - p.y) < (d.kind === 'gannets' ? 70 : 20))) continue;
+      if (h.posts.some((q) => Math.hypot(q.x - p.x, q.y - p.y) < 6) || h.decor.some((d) => Math.hypot(d.x - p.x, d.y - p.y) < 20)) continue;
       // the tall ones stay off the line from the tee to the pin
       const u = Math.max(0, Math.min(1, ((p.x - h.tee.x) * dirx + (p.y - h.tee.y) * diry) / len2));
       if (Math.hypot(p.x - h.tee.x - dirx * u, p.y - h.tee.y - diry * u) < far || (far > 40 && ahead(p))) continue;
@@ -531,8 +523,7 @@ export function aotearoa(h: Hole, floor: number, anim: Anim) {
     root.add(o);
   };
   plant(ponga(), 30, 10, 0.7, 1.1, 44);
-  plant(tikouka(), 26, 10, 0.7, 1.1, 44);
-  plant(nikau(), 18, 10, 0.7, 1, 44);
+  plant(tikouka(), 22, 10, 0.7, 1.1, 44);
   // the big trees, one here and one there, on every hole alike (Dec 27, Robbie: too heavy on 6 and 7, scatter them)
   const big: [number, number, number, number][][] = [[], []];
   for (let t = 0; big[0].length + big[1].length < 22 && t < 900; t++) {
@@ -542,16 +533,37 @@ export function aotearoa(h: Hole, floor: number, anim: Anim) {
       const p = { x: c.x + (rng.next() - 0.5) * 40, y: c.y + (rng.next() - 0.5) * 40 };
       if (surfaceAt(h, p) !== 'rough' || heightAt(h, p.x, p.y) < 5 || !inPoly(p, h.border)) continue;
       if ([20, 10].some((r) => Array.from({ length: 10 }, (_, k) => (k * Math.PI) / 5).some((a) => mown({ x: p.x + Math.cos(a) * r, y: p.y + Math.sin(a) * r })))) continue;
-      if (Math.hypot(p.x - h.tee.x, p.y - h.tee.y) < 45 || h.posts.some((q) => Math.hypot(q.x - p.x, q.y - p.y) < 13) || h.decor.some((d) => Math.hypot(d.x - p.x, d.y - p.y) < (['gannets', 'falls'].includes(d.kind) ? 70 : 26))) continue;
+      if (Math.hypot(p.x - h.tee.x, p.y - h.tee.y) < 45 || h.posts.some((q) => Math.hypot(q.x - p.x, q.y - p.y) < 13) || h.decor.some((d) => Math.hypot(d.x - p.x, d.y - p.y) < (d.kind === 'falls' ? 70 : 26))) continue;
       if (big.some((l) => l.some((q) => Math.hypot(q[0] - p.x, -q[2] - p.y) < 11))) continue;
       const u = Math.max(0, Math.min(1, ((p.x - h.tee.x) * dirx + (p.y - h.tee.y) * diry) / len2));
       if (Math.hypot(p.x - h.tee.x - dirx * u, p.y - h.tee.y - diry * u) < 46 || ahead(p)) continue;
       big[rng.next() < 0.7 ? 0 : 1].push([p.x, ground(p.x, p.y) - 0.4, -p.y, 1.1 + rng.next() * 0.6]);
     }
   }
-  if (big[0].length) root.add(pohutukawaGrove(big[0]));
+  if (big[0].length) root.add(pohutukawaGrove(big[0], beech(1)));
   if (big[1].length) root.add(pohutukawaGrove(big[1], totara(1)));
-  plant(flax(), 44, 7, 0.45, 0.75, 30);
+  plant(flax(), 26, 7, 0.45, 0.75, 30);
+  // lupins in drifts of purple, pink and blue, thickest by the tee, and golden tussock all over the rough
+  // (never in front of the ball off the tee: they stand either side of the line)
+  const inView = (p: V2) => {
+    const [ax, ay] = [Math.sin(h.aim), Math.cos(h.aim)];
+    const along = (p.x - h.tee.x) * ax + (p.y - h.tee.y) * ay;
+    return along > -30 && along < 170 && Math.abs((p.x - h.tee.x) * ay - (p.y - h.tee.y) * ax) < 9 + Math.max(0, along) * 0.07;
+  };
+  const wild = (clear: number) => (p: V2) =>
+    !inView(p) &&
+    surfaceAt(h, p) === 'rough' && heightAt(h, p.x, p.y) > 5 && !Array.from({ length: 6 }, (_, i) => (i * Math.PI) / 3).some((a) => mown({ x: p.x + Math.cos(a) * clear, y: p.y + Math.sin(a) * clear }));
+  const spots = (n: number, clear: number, near: number) => {
+    const out: V2[] = [];
+    for (let t = 0; out.length < n && t < 1500; t++) {
+      const p = out.length < near ? { x: h.tee.x + (rng.next() - 0.5) * 110, y: h.tee.y + 12 + rng.next() * 90 } : { x: x0 + (x1 - x0) * rng.next(), y: y0 + (y1 - y0) * rng.next() };
+      if (t > 500 && out.length < near) near = out.length;
+      if (wild(clear)(p)) out.push(p);
+    }
+    return out;
+  };
+  for (const [bloom, tip] of LUPINS) root.add(drifts(lupin(bloom, tip), spots(9, 5, 5), 15, 8, [0.5, 0.85], ground, wild(4), rng));
+  root.add(drifts(tussock(), spots(38, 5, 6), 13, 15, [0.6, 1.05], ground, wild(4), rng));
   // kiwi in the grass, near the tee and up by the green
   for (const [c, r] of [[h.tee, 60], [h.tee, 80], [h.cup, 70], [h.cup, 60], [h.cup, 90]] as [V2, number][]) {
     for (let t = 0; t < 60; t++) {

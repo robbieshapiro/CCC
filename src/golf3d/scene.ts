@@ -22,8 +22,9 @@ import type { SkyUniforms } from './hd/sky';
 
 export const w3 = (x: number, y: number, h: number) => new THREE.Vector3(x, h, -y);
 
-// New Zealand's cliffs and the sand under its shallows
-const CREAM_CLIFF = new THREE.Color('#bfa36c');
+// New Zealand's schist cliffs and the pale silt under its shallows
+const SCHIST = new THREE.Color('#7f8482');
+const SILT = new THREE.Color('#a9b3a8');
 const SURFACE: Record<Surface, string> = {
   green: '#66b25a',
   fairway: '#5aa64c',
@@ -252,9 +253,9 @@ function terrainMesh(h: Hole, hd: boolean) {
   const pos = new Float32Array(nx * ny * 3);
   const highs = new Float64Array(nx * ny); // the same heights, unrounded, so nothing below works them out twice
   const bed = new THREE.Color('#58705a');
-  const beds: Record<string, THREE.Color> = { lake: bed, sea: h.theme === 'coastal' ? PACIFIC_BED : h.theme === 'lakes' ? CREAM_CLIFF : new THREE.Color('#2f5560'), lava: new THREE.Color('#1a0d09'), slime: new THREE.Color('#244a16') };
+  const beds: Record<string, THREE.Color> = { lake: bed, sea: h.theme === 'coastal' ? PACIFIC_BED : h.theme === 'lakes' ? SILT : new THREE.Color('#2f5560'), lava: new THREE.Color('#1a0d09'), slime: new THREE.Color('#244a16') };
   // the cliffs: basalt on the island, sandstone on the California coast, grey scree in the mountains
-  const cliff = h.theme === 'volcanic' ? BASALT : h.theme === 'coastal' ? SANDSTONE : h.theme === 'lakes' ? CREAM_CLIFF : ROCK;
+  const cliff = h.theme === 'volcanic' ? BASALT : h.theme === 'coastal' ? SANDSTONE : h.theme === 'lakes' ? SCHIST : ROCK;
   for (let j = 0; j < ny; j++)
     for (let i = 0; i < nx; i++) {
       const k = (j * nx + i) * 3;
@@ -992,7 +993,7 @@ export function buildWorld(h: Hole, number: number, hd?: HdScene): World {
   root.add(liner);
   const pin = new THREE.Group();
   pin.add(mesh(new THREE.CylinderGeometry(PIN_R, PIN_R, PIN_H, 6), mat(P.white, { rough: 0.3 })).translateY(PIN_H / 2));
-  const flagTex = props.textTexture([{ text: h.flag ?? String(number), font: `600 ${h.flag ? 64 : 90}px Georgia, serif`, color: haunted ? '#1a0f22' : P.gold, y: 68 }], 192, 128, haunted ? '#e8742a' : P.green);
+  const flagTex = kit?.pinFlag?.(number) ?? props.textTexture([{ text: h.flag ?? String(number), font: `600 ${h.flag ? 64 : 90}px Georgia, serif`, color: haunted ? '#1a0f22' : P.gold, y: 68 }], 192, 128, haunted ? '#e8742a' : P.green);
   const flag = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 1.7, 10, 3), new THREE.MeshStandardMaterial({ map: flagTex, side: THREE.DoubleSide, roughness: 0.9 }));
   flag.geometry.translate(1.3, 0, 0);
   flag.position.y = 6.6;

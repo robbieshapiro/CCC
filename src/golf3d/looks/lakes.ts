@@ -1,8 +1,8 @@
-// New Zealand's islands (Dec 24, Robbie: "more island-y, cliff-y", "more colourful, sunny, more wild life"): the coast
-// from the Bay of Islands to Auckland, noon at midsummer. Bright turquoise sea, cream cliffs, green pasture on top,
-// pohutukawa in red flower round the rims, green islands along the skyline. Its pieces (the Hole in the Rock, Cathedral
-// Cove, the ferry, yachts, the bungy bridge, a vineyard and the cellar door, the Sky Tower and the fireworks) and its
-// life (in lakeslife.ts). Scenery only: a ball goes straight through all of it.
+// New Zealand's South Island at midsummer (Dec 27, Robbie: like the tile on home). A milky turquoise lake under the
+// Southern Alps, grey schist, green pasture, lupins, tussock and mountain beech. The holes are the same islands they were
+// when this was the northern coast; only what they look like changed. Its pieces (the steamer, jet boats, the bungy
+// bridge, a vineyard and the cellar door, the miners' hut, the waterfalls); the country itself is in southisland.ts and
+// aotearoa.ts, its life in lakeslife.ts. Scenery only: a ball goes straight through all of it.
 import * as THREE from 'three';
 import { makeRng } from '../../seed';
 import type { Anim, Kit } from '../kits';
@@ -10,17 +10,19 @@ import { mat, mesh } from '../props';
 import { heightAt, inPoly, levelOf } from '../terrain';
 import type { Decor, Hole } from '../types';
 import { coastalDecor } from '../coastal';
-import { aotearoa, fuse, kiwiSign, native, nzFlag, pohutukawa, pohutukawaGrove, rugby, totara, woolshed } from './aotearoa';
+import { aotearoa, fuse, kiwiSign, native, nzFlag, pohutukawaGrove, rugby, totara, woolshed } from './aotearoa';
 import { yacht } from './cape';
 import { penguins } from './capelife';
-import { dolphins, gannets, person, sealRock, seaLife, whale } from './lakeslife';
+import { dolphins, lakeLife, person, sealRock } from './lakeslife';
+import { alps, beech, boulders, church, fernFlag, icebergs, kea, queenstown, wanakaTree } from './southisland';
 
-const CREAM = ['#c4ab76', '#b89f6b', '#a68d5c', '#bda36f'];
-const SEA = '#0f9fb4';
+const SCHIST = ['#85888a', '#767a7c', '#6a6e71', '#919390'];
+// rock flour off the glaciers makes the lakes this colour
+const LAKE = '#2fabb8';
 
 // how far the water's surface sits above the ground at a decor's spot (0 on dry land)
 function afloat(h: Hole, d: { x: number; y: number }) {
-  // (out past the grounds it's all sea too)
+  // (out past the grounds it's all lake too)
   const w = h.water.find((wt) => inPoly(d, wt.poly)) ?? h.water[0];
   return Math.max(0, levelOf(w) - heightAt(h, d.x, d.y));
 }
@@ -37,18 +39,18 @@ export function poplar(hgt = 46, seed = 0) {
 }
 
 // one weathered piece of cliff: a block the realistic look turns to rock (hd/nature.ts)
-function crag(w: number, tall: number, d: number, i: number, stone = CREAM) {
+function crag(w: number, tall: number, d: number, i: number, stone = SCHIST) {
   const o = mesh(new THREE.BoxGeometry(w, tall, d), mat(stone[Math.abs(i) % stone.length]));
   o.userData.hd = 'rock';
   return o;
 }
 const scrub = (w: number, d: number, i: number) => {
-  const o = mesh(new THREE.IcosahedronGeometry(1, 1), mat(i % 4 ? (i % 2 ? '#4f8a3a' : '#5d9a3c') : '#c2222e'));
+  const o = mesh(new THREE.IcosahedronGeometry(1, 1), mat(i % 4 ? (i % 2 ? '#4f7a38' : '#5d8a3c') : '#a89a4a'));
   o.scale.set(w, Math.min(w, d) * 0.4, d);
   return o;
 };
 
-// a sea stack: one tall pillar of cream rock with a broken shoulder, a tuft of green on the top
+// a sea stack: one tall pillar of schist with a broken shoulder, a tuft of green on the top
 function stack(hgt: number, seed = 0) {
   const g = new THREE.Group();
   const main = crag(13, hgt * 1.25, 13, seed);
@@ -61,69 +63,11 @@ function stack(hgt: number, seed = 0) {
   return g;
 }
 
-// An island on the skyline: green, rounded hills. cone: Rangitoto, the volcano in Auckland's harbour
-function island(hgt: number, r: number, seed: number, cone = false) {
-  const g = new THREE.Group();
-  g.add(mesh(new THREE.ConeGeometry(r, hgt, 9, 2), mat('#5f8f4a'), false).translateY(hgt / 2));
-  g.rotation.y = seed * 1.7;
-  // (the realistic look draws it: hd/nature.ts)
-  g.userData.peak = { h: hgt, r, seed, rock: '#6f8f4c', low: cone ? '#33682c' : seed % 2 ? '#4f8a30' : '#437c2c', snow: 0, cone };
-  return g;
-}
-
-// A great rock with a hole clean through it (local x across, the hole looking along z): the Hole in the Rock, and
-// Cathedral Cove's arch. Two shoulders of cliff, blocks bridging them, green on the top.
-// w, tall, deep: its size; hole: the opening's half-width and height
-function rockArch(level: number, w: number, tall: number, deep: number, hole: [number, number], seed: number) {
-  const g = new THREE.Group();
-  const rng = makeRng(`arch:${seed}`);
-  const [hw, hh] = hole;
-  const block = (x: number, y: number, z: number, bw: number, bh: number, bd: number, i: number, turn = 0.5) => {
-    const o = crag(bw, bh, bd, i);
-    o.position.set(x, level + y, z);
-    o.rotation.y = (rng.next() - 0.5) * turn;
-    g.add(o);
-  };
-  for (const side of [-1, 1]) {
-    // the shoulders: a great block by the hole, a lower one outside it, a slab at the water
-    const room = w / 2 - hw;
-    block(side * (hw + room * 0.42), tall * 0.38, 0, room * 1.25, tall * 1.35, deep * 1.25, seed + side);
-    block(side * (hw + room * 0.86), tall * 0.2, deep * 0.1, room * 0.95, tall * 0.92, deep, seed + 2);
-    block(side * (hw + room * 1.05), 0, -deep * 0.2, room * 0.9, tall * 0.42, deep * 0.9, seed + 3);
-    g.add(scrub(room * 0.4, deep * 0.4, 1).translateX(side * (hw + room * 0.42)).translateY(level + tall * 0.86));
-    g.add(scrub(room * 0.3, deep * 0.32, 4).translateX(side * (hw + room * 0.88)).translateY(level + tall * 0.53));
-  }
-  // over the top, one long lintel, a boss of rock on it, and the roof of the vault curving down to the shoulders
-  block(0, (hh + tall) / 2 + 10, 0, hw * 4.2, (tall - hh) * 1.2, deep * 1.2, seed, 0.15);
-  for (const side of [-1, 1]) block(side * hw * 1.1, hh * 1.02, 0, hw * 0.9, hh * 0.5, deep * 1.1, seed + 1, 0.3);
-  g.add(scrub(hw * 1.5, deep * 0.44, 2).translateY(level + tall * 0.97));
-  return g;
-}
-
-// the Hole in the Rock, and the tour boat that goes through it and back
-function holeInRock(level: number, anim: Anim) {
-  const g = rockArch(level, 230, 165, 62, [36, 84], 3);
-  const boat = new THREE.Group();
-  boat.add(mesh(new THREE.BoxGeometry(34, 5, 11), mat('#ffffff')).translateY(2));
-  boat.add(mesh(new THREE.BoxGeometry(34.3, 1.2, 11.3), mat('#1673c8')).translateY(1));
-  boat.add(mesh(new THREE.BoxGeometry(20, 5, 9), mat('#eef4f6')).translateY(7).translateX(-3));
-  boat.add(mesh(new THREE.BoxGeometry(20.2, 2, 9.2), mat('#24404f', { rough: 0.2 })).translateY(7.4).translateX(-3));
-  for (let i = 0; i < 6; i++) boat.add(person(['#ff5a4a', '#ffd23b', '#2fa36b', '#ff7ad9', '#2b6cd4', '#ffffff'][i], '#e0b48c').translateY(9.4).translateX(-11 + i * 3.2));
-  g.add(boat);
-  anim.push((clock) => {
-    const t = (clock * 0.02 + 0.2) % 2;
-    const k = t < 1 ? t : 2 - t;
-    boat.position.set(0, level + Math.sin(clock * 1.1) * 0.3, (k - 0.5) * 420);
-    boat.rotation.y = t < 1 ? -Math.PI / 2 : Math.PI / 2;
-  });
-  return g;
-}
-
 // A waterfall (Dec 26, Robbie), facing local +z: a green-topped cliff with a white river going over its lip, down to a
 // ledge and off that into the water, streaks running down it and spray at the foot.
 let streaks: HTMLCanvasElement | null = null;
 // stone, trees: another country's rock, and the trees along its top (looks/izu.ts)
-export function falls(level: number, hgt: number, seed: number, anim: Anim, stone = CREAM, trees = [pohutukawa(1), totara(2)]) {
+export function falls(level: number, hgt: number, seed: number, anim: Anim, stone = SCHIST, trees = [beech(1), totara(2)]) {
   const g = new THREE.Group();
   g.position.y = level;
   const root = new THREE.Group();
@@ -213,32 +157,6 @@ export function falls(level: number, hgt: number, seed: number, anim: Anim, ston
   root.add(pohutukawaGrove(top(6, 1), trees[0]), pohutukawaGrove(top(9, 2), trees[1]));
   for (let i = 0; i < 6; i++) root.add(scrub(6 + rng.next() * 3, 5, i % 3 ? 1 : 2).translateX((i < 3 ? -1 : 1) * w * (0.12 + (i % 3) * 0.12)).translateY(hgt * (0.3 + (i % 3) * 0.17)).translateZ(-5));
   g.position.y = 0;
-  return g;
-}
-
-// Auckland over the harbour: the Sky Tower and the towers round it, on their own green shore
-function skyTower(level: number) {
-  const g = new THREE.Group();
-  const rng = makeRng('auckland');
-  const shore = mesh(new THREE.CylinderGeometry(330, 360, 24, 40), mat('#6a9a4c'), false);
-  shore.scale.z = 0.4;
-  shore.position.y = level + 2;
-  g.add(shore);
-  const y = level + 13;
-  const pale = mat('#e9edee');
-  g.add(mesh(new THREE.CylinderGeometry(7, 9, 330, 14), pale).translateY(y + 165));
-  g.add(mesh(new THREE.CylinderGeometry(22, 12, 16, 20), pale).translateY(y + 298));
-  g.add(mesh(new THREE.CylinderGeometry(23, 23, 14, 20), mat('#3c6f8c', { rough: 0.2, metal: 0.4 })).translateY(y + 313));
-  g.add(mesh(new THREE.CylinderGeometry(14, 20, 14, 20), pale).translateY(y + 327));
-  g.add(mesh(new THREE.CylinderGeometry(2, 6, 90, 10), pale).translateY(y + 378));
-  g.add(mesh(new THREE.CylinderGeometry(0.8, 1.6, 60, 6), mat('#d8352c')).translateY(y + 450));
-  const glass = ['#7fa6bb', '#a9bcc6', '#56788c', '#c9d2d4', '#8fb0a6'];
-  for (let i = 0; i < 34; i++) {
-    const x = (rng.next() - 0.5) * 560;
-    if (Math.abs(x) < 26) continue;
-    const tall = 50 + rng.next() * 150 * (1 - Math.abs(x) / 380);
-    g.add(mesh(new THREE.BoxGeometry(22 + rng.next() * 20, tall, 24), mat(glass[i % glass.length], { rough: 0.35, metal: 0.2 }), false).translateX(x).translateY(y + tall / 2).translateZ((rng.next() - 0.5) * 120));
-  }
   return g;
 }
 
@@ -538,21 +456,26 @@ function fireworks(anim: Anim) {
 }
 
 export const lakes: Kit = {
-  surface: { green: '#3f9f45', fairway: '#4d9f35', fringe: '#418c30', rough: '#3f7426', sand: '#e3d3ab', path: '#bfac82', rock: '#b99f6c' },
-  floor: '#b09a68',
-  // a warm Pacific turquoise
-  lake: SEA,
-  sea: SEA,
-  light: { sky: '#e6f4ff', ground: '#5c6e42', hemi: 0.95, sunColor: '#ffe8c0', sun: 2.95, fog: '#a9cfe2', near: 1000, far: 3400, env: 0.75 },
-  skyColors: ['#0f4fae', '#3f93d8', '#b4d9ec'],
+  surface: { green: '#46a549', fairway: '#57a53b', fringe: '#4a9135', rough: '#5b8634', sand: '#d6d0c0', path: '#b3aea2', rock: '#7f8385' },
+  floor: '#8b8f88',
+  // glacier blue
+  lake: LAKE,
+  sea: LAKE,
+  light: { sky: '#e6f4ff', ground: '#5c6e42', hemi: 0.95, sunColor: '#fff0d6', sun: 2.95, fog: '#b4d2e2', near: 1100, far: 4600, env: 0.75 },
+  skyColors: ['#1a5cae', '#5ba3d6', '#cfe5ec'],
   sun: { color: '#fffbe8', at: [-800, 560, -500], size: 42, glow: '#fff3cf' },
   clouds: true,
-  // pohutukawa stamens, red on the breeze
-  drift: { colors: ['#e0323c', '#c2222e', '#f05a58'], size: 0.16, fall: 0.35, count: 70 },
-  post(_h, p) {
+  // thistledown on the breeze
+  drift: { colors: ['#ffffff', '#f6f2e6'], size: 0.14, fall: 0.3, count: 50 },
+  pinFlag: fernFlag,
+  post(h, p) {
+    // a tree just behind the tee would stand between you and your golfer, so it isn't drawn (no ball goes back there)
+    if (p.look !== 'rock' && p.y < h.tee.y - 6 && Math.hypot(p.x - h.tee.x, p.y - h.tee.y) < 42) return new THREE.Group();
     if (p.look === 'beech') {
-      const t = pohutukawa(Math.round(p.x * 3 + p.y));
-      t.scale.setScalar(p.h / 17);
+      // mountain beech, and one in seven a rata in flower
+      const n = Math.abs(Math.round(p.x * 3 + p.y));
+      const t = beech(n, n % 7 === 0);
+      t.scale.setScalar(p.h / 18);
       return t;
     }
     if (p.look === 'oak') {
@@ -560,7 +483,8 @@ export const lakes: Kit = {
       t.scale.setScalar(p.h / 22);
       return t;
     }
-    if (p.look === 'ponga' || p.look === 'tikouka' || p.look === 'nikau') return native(p.look, p.h, p.x + p.y);
+    // (no palms this far south: a hole's nikau are cabbage trees here)
+    if (p.look === 'ponga' || p.look === 'tikouka' || p.look === 'nikau') return native(p.look === 'ponga' ? 'ponga' : 'tikouka', p.h, p.x + p.y);
     if (p.look === 'poplar') return poplar(p.h, Math.round(p.x + p.y));
     if (p.look === 'rock') {
       const t = stack(p.h, Math.round(p.x + p.y));
@@ -589,18 +513,19 @@ export const lakes: Kit = {
     const sea = afloat(h, d);
     const seed = Math.round(d.x + d.y);
     if (d.kind === 'dolphins') return dolphins(anim, sea, seed);
-    if (d.kind === 'whale') return whale(anim, sea, seed);
+    if (d.kind === 'kea') return kea(anim, Math.abs(seed));
+    if (d.kind === 'church') return church(sea);
+    if (d.kind === 'wanakatree') return wanakaTree(sea);
+    if (d.kind === 'boulders') return boulders(sea, seed);
+    if (d.kind === 'icebergs') return icebergs(sea, seed, anim);
+    if (d.kind === 'queenstown') return queenstown(sea, anim);
     if (d.kind === 'penguins') {
       const colony = penguins(anim, seed, 10);
       colony.children.forEach((p) => fuse(p.userData.body as THREE.Object3D));
       return colony;
     }
     if (d.kind === 'furseals') return sealRock(sea, coastalDecor({ ...d, kind: 'sealions' }, anim)!);
-    if (d.kind === 'gannets') return gannets(h, d, 26, anim);
-    if (d.kind === 'holeinrock') return holeInRock(sea, anim);
     if (d.kind === 'falls') return falls(sea, d.scale ?? 110, Math.round(d.x + d.y), anim);
-    if (d.kind === 'cove') return rockArch(sea, 260, 128, 70, [44, 72], 8);
-    if (d.kind === 'skytower') return skyTower(sea);
     if (d.kind === 'yacht') {
       const g = new THREE.Group();
       g.add(yacht({ ...h, water: [] }, d, anim).translateY(sea));
@@ -609,36 +534,23 @@ export const lakes: Kit = {
     return null;
   },
   frame(h: Hole, root, anim, floor) {
-    const rng = makeRng(`lakes:${h.id}`);
     const { x0, y0, x1, y1 } = h.bounds;
-    const cx = (x0 + x1) / 2;
-    const cy = (y0 + y1) / 2;
-    // the sea carries on past the hole's edge (where its own water stops) to the horizon, on all four sides
+    // the lake carries on past the hole's edge (where its own water stops) to the horizon, on all four sides
     const bx = h.border.map((q) => q.x);
     const by = h.border.map((q) => q.y);
     const [ex0, ey0, ex1, ey1] = [Math.min(...bx), Math.min(...by), Math.max(...bx), Math.max(...by)];
     const level = h.water[0]?.level ?? 0;
     const far = 3200;
     for (const [a, b, c, d] of [[x0 - far, y0 - far, ex0, y1 + far], [ex1, y0 - far, x1 + far, y1 + far], [ex0, y0 - far, ex1, ey0], [ex0, ey1, ex1, y1 + far]]) {
-      const sea = mesh(new THREE.PlaneGeometry(c - a, d - b), new THREE.MeshStandardMaterial({ color: SEA, roughness: 0.1, metalness: 0.2 }), false);
+      const sea = mesh(new THREE.PlaneGeometry(c - a, d - b), new THREE.MeshStandardMaterial({ color: LAKE, roughness: 0.1, metalness: 0.2 }), false);
       sea.rotation.x = -Math.PI / 2;
       sea.position.set((a + c) / 2, level, -(b + d) / 2);
       sea.receiveShadow = true;
-      sea.userData.openWater = SEA;
+      sea.userData.openWater = LAKE;
       root.add(sea);
     }
-    // green islands along the skyline, with gaps between them, and Rangitoto, the volcano, off to one side
-    for (let i = 0; i < 15; i++) {
-      const a = (i / 15) * Math.PI * 2 + rng.next() * 0.25;
-      const r = 1500 + rng.next() * 900;
-      const o = island(90 + rng.next() * 170, 170 + rng.next() * 230, i);
-      o.position.set(cx + Math.cos(a) * r, level - 4, -(cy + Math.sin(a) * r));
-      root.add(o);
-    }
-    const volcano = island(330, 640, 4, true);
-    volcano.position.set(cx - 1150, level - 4, -(cy + 1900));
-    root.add(volcano);
-    root.add(seaLife(h, level, anim));
+    root.add(alps(h, level));
+    root.add(lakeLife(h, level, anim));
     root.add(aotearoa(h, floor, anim));
   },
 };

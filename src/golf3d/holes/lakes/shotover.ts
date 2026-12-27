@@ -1,12 +1,12 @@
-// Hole 4, Te Whanganui-a-Hei, Cathedral Cove (par 5, 655 yd as shown), a dogleg left through the islands. Off a cliff
-// 56 ft above the sea to one of two islands side by side, then over more water to the green, the cove's great cream arch
-// off to the right.
+// Hole 4, Piopiotahi, Milford Sound (par 5, 655 yd as shown), a dogleg left through the islands. Off a cliff
+// 56 ft above the sea to one of two islands side by side, then over more water to the green, waterfalls
+// down the walls of the fiord.
 // The bold line: a driver left over the channel to the far island, 54 ft of grass. From its end the green is one
 // nuked driver away.
 // The safe line: the longer island straight ahead, a second onto the next one, and an iron: three shots.
 // The green (Dec 23): three shelves, the front, then up to the back left, then up again to the back right.
 // The second fairway (Dec 26, Robbie: it lay sideways across the gap): straight on, 100 ft of run, toward the green.
-// The secret: Gemstone Bay. Low tide leaves a bar of hard sand off its end, pointing at the green. Run a ball out along
+// The secret: the Sandbar. The river leaves a bar of hard sand off its end, pointing at the green. Run a ball out along
 // it and you have a short pitch in.
 import { band, blob, rect } from '../../terrain';
 import type { Hole, V2 } from '../../types';
@@ -43,7 +43,7 @@ const clearOf = (p: V2) => Math.hypot((p.x + 115) / 33, (p.y - 373) / 80) > 1 &&
 
 export const shotover: Hole = {
   id: 'shotover',
-  name: 'Te Whanganui-a-Hei',
+  name: 'Piopiotahi',
   par: 5,
   theme: 'lakes',
   tour: true,
@@ -54,7 +54,7 @@ export const shotover: Hole = {
   chipDrop: 0.7,
   greenFirm: 0.6,
   yards: 655,
-  blurb: 'Cathedral Cove. Off the cliff to two islands side by side. The far one on the left is the only way to reach in two. Three shelves up there.',
+  blurb: 'Milford Sound. Waterfalls off the walls, seals on the rocks. Down to two islands side by side, and the far one on the left is the only way to reach in two. Three shelves up there.',
   teeTip: 'Left over the channel, then a nuke, to go for it in two. Three good ones over the islands if not.',
   tee: { x: 0, y: 0 },
   cup: pinsOn(GREEN, [[-9, 8]])[0],
@@ -98,7 +98,7 @@ export const shotover: Hole = {
   movers: [],
   pushes: [],
   zones: [{ id: 'island', poly: band([{ x: -82, y: 742 }, { x: -98, y: 790 }], 9) }],
-  secret: { name: 'Gemstone Bay', zone: 'island', hint: 'Low tide leaves a bar of hard sand off the end of the second fairway, pointing at the green. Run one out along it for a flick in.' },
+  secret: { name: 'The Sandbar', zone: 'island', hint: 'The river leaves a bar of hard sand off the end of the second fairway, pointing at the green. Run one out along it for a flick in.' },
   flyover: [
     { x: 0, y: -24 },
     { x: -30, y: 400 },
@@ -109,11 +109,10 @@ export const shotover: Hole = {
     { kind: 'falls', x: -330, y: 560, rot: 0.75, scale: 150 },
     { kind: 'teebox', x: 0, y: 0 },
     { kind: 'sign', x: 22, y: -12, rot: 0 },
-    { kind: 'woolshed', x: 194, y: 384, rot: -0.9 },
-    { kind: 'cove', x: 180, y: 932, rot: -0.5 },
+    { kind: 'falls', x: 210, y: 960, rot: -0.35, scale: 190 },
     { kind: 'furseals', x: 70, y: 710, rot: 0.3 },
     { kind: 'jetboat', x: 108, y: 440, rot: 1.6, size: [240, 0, 0] },
-    { kind: 'whale', x: -420, y: 760, rot: 0.6 },
+    { kind: 'falls', x: -400, y: 300, rot: 1.1, scale: 170 },
     { kind: 'dolphins', x: -46, y: 300, rot: 1.5 },
     { kind: 'yacht', x: 330, y: 620, rot: 1.2, color: '#ffb627' },
   ],

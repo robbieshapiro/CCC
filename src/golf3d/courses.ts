@@ -325,12 +325,11 @@ const COURSES: Course[] = ([
   },
   {
     id: 'southernlakes',
-    // New Zealand's islands at noon: deep blue into turquoise and the cream of the cliffs, a golden button
+    // the tile's own colours (nztile.ts): deep blue into turquoise, a golden button
     look: { colors: ['#0a3a6b', '#12a5b8', '#e8cf8f'], glow: 'rgba(255, 226, 160, 0.5)', accent: '#ffb627', ink: '#1d2a33', soft: '#e6f6f8', icon: '🏞️', pattern: 'peaks' },
-    // New Zealand's islands, the week after Christmas (reworked Dec 24, Robbie: "more island-y, cliff-y, broken up
-    // fairways, more colourful, sunny, more wild life"): noon at midsummer on the coast from the Bay of Islands to
-    // Auckland, cliff-topped islands in a turquoise sea (looks/lakes.ts), with 6 and 7 doglegs on land, each at a waterfall (Dec 26, Robbie). The Hole in the Rock,
-    // Cathedral Cove, the vineyards, the gannets, and the harbour with the bungy bridge and the New Year's fireworks.
+    // New Zealand's South Island, the week after Christmas (Dec 27, Robbie: "based on the South Island", like the tile;
+    // the northern coast until then): the Southern Alps over glacier lakes, from Takapo to Queenstown (looks/lakes.ts and
+    // southisland.ts), 6, 7 and 9 all on land. Every fairway, green and tree is where it was when the week opened.
     // out for practice early, so there's time to get used to real flight (Dec 22, Robbie)
     practiceFrom: '2026-12-22',
     opens: '2026-12-27',
@@ -339,7 +338,7 @@ const COURSES: Course[] = ([
       { head: 'Gameplay', lines: [['🌀', 'Backspin bites. Topspin runs.'], ['🚀', 'Swing into the red to nuke a drive.'], ['🎯', 'Tap Stock for a punch or a flop.'], ['⛳', 'Hit the flagstick and it bounces off.'], ['🕳️', 'Smaller hole, faster greens.']] },
     ],
     name: 'The New Zealand Invitational',
-    tagline: 'Nine holes over the islands at midsummer: cliffs, turquoise water, dolphins and sheep, from the Bay of Islands to the Sky Tower.',
+    tagline: 'Nine holes on the South Island at midsummer: glacier lakes, lupins and sheep under the Southern Alps, from Takapō to Queenstown.',
     holes: [steamer, keapoint, tepaki, shotover, theledge, cellardoor, skippers, tiritiri, bungy],
     par: par([steamer, keapoint, tepaki, shotover, theledge, cellardoor, skippers, tiritiri, bungy]),
     playoff: { hole: bungy, from: { x: -28, y: 592 }, label: 'Along the harbour to the point' },

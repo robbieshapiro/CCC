@@ -1,5 +1,4 @@
-// New Zealand's sea life (Dec 24, Robbie: "more wild life"): pods of dolphins jumping between the islands, a humpback
-// that blows and breaches, orca cruising past, fur seals on the rocks, a gannet colony, an albatross and gulls overhead,
+// New Zealand's lake life (Dec 27: the South Island): dolphins in the fiord, fur seals on the rocks, kea and gulls overhead,
 // sheep on every farm island offshore, and a paraglider. Scenery only: a ball goes straight through all of it.
 import * as THREE from 'three';
 import { makeRng } from '../../seed';
@@ -7,7 +6,8 @@ import type { Anim } from '../kits';
 import { mat, mesh } from '../props';
 import { heightAt } from '../terrain';
 import type { Hole } from '../types';
-import { compose, fuse, instanced, merge, part, pohutukawaGrove, sheepShape } from './aotearoa';
+import { compose, fuse, instanced, pohutukawaGrove, sheepShape } from './aotearoa';
+import { beech, keaFlying } from './southisland';
 
 // a person: a body in a coloured top and a head. sitting: legs out in front (in a kayak)
 export function person(top: string, skin: string, sitting = false) {
@@ -114,46 +114,11 @@ export function dolphins(anim: Anim, level: number, seed = 0, n = 5) {
   return g;
 }
 
-// a humpback, 44 ft: it rolls up and blows twice, then comes right out of the water and crashes back
-export function whale(anim: Anim, level: number, seed = 0) {
-  const g = new THREE.Group();
-  const w = swimmer({ len: 44, back: '#2f3d47', belly: '#d5dadb', fin: 0.035, flipper: 0.3 });
-  const s = splash(26);
-  const puff = new THREE.MeshStandardMaterial({ color: '#ffffff', transparent: true, opacity: 0.5, roughness: 1, depthWrite: false });
-  const blow = Array.from({ length: 6 }, (_, i) => mesh(new THREE.SphereGeometry(1.2 + i * 0.35, 6, 5), puff, false));
-  g.add(w, s, ...blow);
-  anim.push((clock) => {
-    const t = (clock + (Math.abs(seed) % 17)) % 22;
-    let blown = -1;
-    if (t < 10) {
-      // two slow rolls at the surface, a blow at the top of each
-      const k = (t % 5) / 5;
-      w.position.set(-30 + t * 5, level - 5.5 + Math.sin(k * Math.PI) * 4.5, 0);
-      w.rotation.z = Math.cos(k * Math.PI) * 0.22;
-      blown = (k - 0.35) / 0.4;
-    } else if (t > 13 && t < 16.4) {
-      const k = (t - 13) / 3.4;
-      w.position.set(20 + k * 22, level - 24 + Math.sin(k * Math.PI) * 38, 0);
-      w.rotation.z = 1.25 - k * 1.5;
-    } else {
-      w.position.set(0, level - 60, 0);
-    }
-    s.position.set(40, level, 0);
-    (s.userData.at as (k: number) => void)((t - 15.7) / 2.2);
-    blow.forEach((b, i) => {
-      b.visible = blown > 0 && blown < 1;
-      b.position.set(-30 + t * 5 + 13 - blown * 3, level + 2 + i * 2.6 * Math.min(1, blown * 3), Math.sin(i * 2) * blown * 2);
-    });
-    puff.opacity = 0.55 * Math.max(0, 1 - blown);
-  });
-  return g;
-}
-
 // fur seals hauled out on a flat rock, one with its nose in the air
 export function sealRock(level: number, seals: THREE.Object3D) {
   const g = new THREE.Group();
   for (const [x, z, w, d, hgt] of [[0, 0, 22, 15, 8], [9, 6, 12, 10, 6.6], [-10, -4, 11, 9, 6]] as const) {
-    const r = mesh(new THREE.BoxGeometry(w, hgt, d), mat('#b9a27c'));
+    const r = mesh(new THREE.BoxGeometry(w, hgt, d), mat('#7d8183'));
     r.position.set(x, level - 3.4 + hgt / 2 - 0.6, z);
     r.rotation.y = x * 0.1;
     r.userData.hd = 'rock';
@@ -202,52 +167,7 @@ function seabird(span: number, tips: string, head = '#f6f6f2') {
 }
 const beat = (b: THREE.Object3D, up: number) => (b.userData.wings as THREE.Object3D[]).forEach((w, i) => (w.rotation.x = (i ? -1 : 1) * up));
 
-// Muriwai's gannets: a couple of hundred sitting on the rock, white with gold heads, and a score more wheeling round it
-export function gannets(h: Hole, at: { x: number; y: number }, r: number, anim: Anim) {
-  const g = new THREE.Group();
-  const rng = makeRng(`gannets:${h.id}`);
-  const geo = birdSitting();
-  const n = 220;
-  const o = instanced(geo, n);
-  const base = heightAt(h, at.x, at.y);
-  const m = new THREE.Matrix4();
-  let k = 0;
-  for (let t = 0; k < n && t < 900; t++) {
-    const x = (rng.next() - 0.5) * 2 * r;
-    const y = (rng.next() - 0.5) * 3.4 * r;
-    const z = heightAt(h, at.x + x, at.y + y);
-    if (z < base - 5) continue;
-    o.setMatrixAt(k++, compose(x, z - base, -y, rng.next() * 6.28, 0.9 + rng.next() * 0.25, m));
-  }
-  o.count = k;
-  g.add(o);
-  for (let i = 0; i < 20; i++) {
-    const b = seabird(6, '#1c1c1c', '#e2b04a');
-    g.add(b);
-    const R = 34 + rng.next() * 60;
-    const up = 14 + rng.next() * 46;
-    const sp = 0.24 + rng.next() * 0.2;
-    const a0 = rng.next() * 6.28;
-    anim.push((clock) => {
-      const a = a0 + clock * sp;
-      b.position.set(Math.cos(a) * R, up + Math.sin(clock * 0.6 + a0) * 4, Math.sin(a) * R);
-      b.rotation.set(0.3, -a - Math.PI / 2, 0, 'YXZ');
-      beat(b, 0.1 + Math.max(0, Math.sin(clock * 0.7 + a0)) * Math.sin(clock * 9 + a0) * 0.4);
-    });
-  }
-  return g;
-}
-function birdSitting() {
-  const m = (x: number, y: number, rz = 0) => new THREE.Matrix4().makeRotationZ(rz).setPosition(x, y, 0);
-  return merge([
-    part(new THREE.CapsuleGeometry(0.42, 1.2, 2, 6), '#f7f7f3', m(0, 0.7, 1.15)),
-    part(new THREE.SphereGeometry(0.34, 6, 5), '#e6bd62', m(0.72, 1.45)),
-    part(new THREE.ConeGeometry(0.1, 0.6, 4), '#c8cfd0', m(1.2, 1.42, -Math.PI / 2)),
-    part(new THREE.BoxGeometry(0.8, 0.12, 0.5), '#1f1f1f', m(-0.85, 0.5, 0.4)),
-  ]);
-}
-
-// A farm island offshore: cream cliffs, a green dome on top, sheep all over it and pohutukawa round the rim.
+// A farm island offshore: schist cliffs, a green dome on top, sheep all over it and beech round the rim.
 // Returns the island and how high its grass is at a spot.
 function farmIsland(r: number, tall: number, seed: number) {
   const rng = makeRng(`farmisland:${seed}`);
@@ -260,9 +180,9 @@ function farmIsland(r: number, tall: number, seed: number) {
   const pos: number[] = [];
   const col: number[] = [];
   const A = 72;
-  const grassy = new THREE.Color('#6fa544');
-  const light = new THREE.Color('#e2cf9f');
-  const dark = new THREE.Color('#bfa273');
+  const grassy = new THREE.Color('#78a848');
+  const light = new THREE.Color('#999c9a');
+  const dark = new THREE.Color('#6c7072');
   const rings = [0, 0.3, 0.6, 0.85, 0.97, 1, 1.02, 1.05, 1.07, 1.1, 1.14];
   rings.forEach((k, j) => {
     for (let i = 0; i <= A; i++) {
@@ -295,10 +215,10 @@ function farmIsland(r: number, tall: number, seed: number) {
 }
 
 // The life round a hole: the farm islands offshore, orca, the birds and the paraglider
-export function seaLife(h: Hole, level: number, anim: Anim) {
+export function lakeLife(h: Hole, level: number, anim: Anim) {
   const root = new THREE.Group();
-  root.name = 'sealife';
-  const rng = makeRng(`sealife:${h.id}`);
+  root.name = 'lakelife';
+  const rng = makeRng(`lakelife:${h.id}`);
   const { x0, y0, x1, y1 } = h.bounds;
   const cx = (x0 + x1) / 2;
   const cy = (y0 + y1) / 2;
@@ -327,27 +247,10 @@ export function seaLife(h: Hole, level: number, anim: Anim) {
       grove.push([x + Math.cos(a) * d, level + isle.top(Math.cos(a) * d, Math.sin(a) * d) - 0.4, -y + Math.sin(a) * d, 1 + rng.next() * 0.6]);
     }
   }
-  root.add(pohutukawaGrove(grove));
+  root.add(pohutukawaGrove(grove, beech(3)));
   flock.count = n;
   root.add(flock);
-  // four orca cruising past the end, tall fins first
-  const orca = Array.from({ length: 4 }, (_, i) => {
-    const o = swimmer({ len: i ? 21 : 26, back: '#15181b', belly: '#f2f4f2', fin: i ? 0.15 : 0.24, patch: true });
-    root.add(o);
-    return o;
-  });
-  const off = rng.next() * 100;
-  anim.push((clock) => {
-    const t = ((clock + off) * 0.011) % 2;
-    const way = t < 1 ? 1 : -1;
-    const k = t < 1 ? t : 2 - t;
-    orca.forEach((o, i) => {
-      const p = ((clock * 0.16 + i * 0.21) % 1) * Math.PI * 2;
-      o.position.set(cx + (k - 0.5) * 760 - way * i * 26, level - 2.4 + Math.sin(p) * 2.3, -(y1 + 60 + (i % 2) * 24));
-      o.rotation.set(0, way > 0 ? 0 : Math.PI, Math.cos(p) * 0.16);
-    });
-  });
-  // gulls about the tee and the green, and an albatross out over the water, hardly moving a wing
+  // gulls about the tee and the green, 
   for (let i = 0; i < 12; i++) {
     const b = seabird(5, '#3a3d40');
     root.add(b);
@@ -363,15 +266,23 @@ export function seaLife(h: Hole, level: number, anim: Anim) {
       beat(b, 0.12 + Math.max(0, Math.sin(clock * 0.6 + i)) * Math.sin(clock * 8 + i) * 0.45);
     });
   }
-  const big = seabird(15, '#24282b');
-  big.scale.setScalar(1.25);
-  root.add(big);
-  anim.push((clock) => {
-    const a = clock * 0.07 + off;
-    big.position.set(cx + Math.cos(a) * 190, level + 62 + Math.sin(clock * 0.35) * 14, -cy + Math.sin(a) * (len * 0.4));
-    big.rotation.set(0.35, Math.atan2(-Math.cos(a) * len * 0.4, -Math.sin(a) * 190), 0, 'YXZ');
-    beat(big, 0.06 + Math.sin(clock * 0.8) * 0.04);
-  });
+  // kea off the tops, three of them, flapping and gliding round the hole
+  for (let i = 0; i < 3; i++) {
+    const b = keaFlying();
+    b.scale.setScalar(1.3);
+    root.add(b);
+    const a0 = rng.next() * 6.28;
+    const R = 70 + i * 40;
+    const c = i ? h.cup : { x: h.tee.x, y: h.tee.y + 190 };
+    const up = Math.max(level, heightAt(h, c.x, c.y)) + 30 + i * 12;
+    anim.push((clock) => {
+      const a = a0 + clock * 0.2;
+      b.position.set(c.x + Math.cos(a) * R, up + Math.sin(clock * 0.45 + i) * 6, -c.y + Math.sin(a) * R);
+      b.rotation.set(0.45, -a - Math.PI / 2, 0, 'YXZ');
+      const flap = 0.15 + Math.max(0, Math.sin(clock * 0.8 + i * 2)) * Math.sin(clock * 11 + i) * 0.5;
+      (b.userData.wings as THREE.Object3D[]).forEach((w, k) => (w.rotation.x = (k ? -1 : 1) * flap));
+    });
+  }
   // a paraglider off the hills, drifting down on a long slow spiral
   const glider = fuse(paraglider(Math.floor(rng.next() * 5)), false);
   root.add(glider);

@@ -1,7 +1,7 @@
-// Hole 9, Waitemata, Auckland's harbour (par 5, 635 yd as shown), the finale: a classic three-shot closer (Dec 27, 2026,
+// Hole 9, Tahuna, Queenstown (par 5, 635 yd as shown), the finale: a classic three-shot closer (Dec 27, 2026,
 // Robbie: "make 9 more classic"; from the rough a wood couldn't reach the second island). One fairway, tee to green, along
-// the clifftop with the harbour all the way down the right, bending left and then back right to a green out on the point,
-// the Sky Tower and the New Year's fireworks behind it.
+// the clifftop with the lake all the way down the right, bending left and then back right to a green out on the point,
+// Queenstown and the New Year's fireworks behind it.
 // The bold line: down the right, by the edge: it's shorter, and the second can get near the front.
 // The safe line: left centre, a wood, and a short iron in.
 // The green (Dec 23): three shelves, the front, then up to the back right, then up again to the back left.
@@ -43,7 +43,7 @@ const traps = [greenside(GREEN, 41, 911, 7, 9, 2, 4, 0), greenside(GREEN, 85, 87
 
 export const bungy: Hole = {
   id: 'bungy',
-  name: 'Waitematā',
+  name: 'Tāhuna',
   par: 5,
   theme: 'lakes',
   tour: true,
@@ -54,8 +54,8 @@ export const bungy: Hole = {
   chipDrop: 0.7,
   greenFirm: 0.6,
   yards: 635,
-  blurb: "Auckland's harbour, down the right all the way home. One long fairway along the clifftop to a three-shelf green on the point, under the Sky Tower.",
-  teeTip: 'Driver, left centre. The harbour is right all the way. Then a wood, and a short iron in.',
+  blurb: "Queenstown's lake, down the right all the way home. One long fairway along the clifftop to a three-shelf green on the point, the town and the mountains behind it.",
+  teeTip: 'Driver, left centre. The lake is right all the way. Then a wood, and a short iron in.',
   tee: { x: 0, y: 30 },
   cup: pinsOn(GREEN, [[10, 9]])[0],
   pins: pinsOn(GREEN, [[-7, -10], [7, -10], [-11, 9], [10, 9]]),
@@ -108,14 +108,13 @@ export const bungy: Hole = {
     { kind: 'nzflag', x: -34, y: 32, rot: 0 },
     { kind: 'rugby', x: -170, y: 330, rot: 1.5 },
     { kind: 'woolshed', x: -190, y: 560, rot: 0.9 },
-    // the harbour bridge, out on the right, and its jumpers
+    // the bungy bridge, out on the right, and its jumpers
     { kind: 'bungybridge', x: 170, y: 250, rot: 0, size: [12, 260, 0] },
-    { kind: 'skytower', x: 190, y: 1500 },
+    { kind: 'queenstown', x: 40, y: 1500 },
     { kind: 'fireworks', x: 300, y: 1450 },
     { kind: 'steamer', x: 420, y: 1060, rot: 0 },
     { kind: 'yacht', x: 260, y: 470, rot: 1.4, color: '#e6392f' },
     { kind: 'yacht', x: 380, y: 900, rot: 1.3, color: '#2b6cd4' },
-    { kind: 'dolphins', x: 110, y: 400, rot: 1.2 },
-    { kind: 'whale', x: 250, y: 800, rot: 0.8 },
+    { kind: 'jetboat', x: 230, y: 660, rot: 1.6, size: [300, 0, 0] },
   ],
 };

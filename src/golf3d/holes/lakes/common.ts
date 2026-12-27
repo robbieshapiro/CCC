@@ -1,8 +1,7 @@
-// New Zealand's islands (Dec 24, Robbie: "more island-y, cliff-y, with broken up fairways, like the volcanic course";
-// "more colourful, sunny"): the coast from the Bay of Islands down to Auckland, high summer. Every hole is a string of
-// cream-cliffed islands in a turquoise sea: the tee on one, each landing on another, the green on the last (6 and 7 are all on land). Off the grass
-// is green island pasture: it grabs a landing ball and takes a little off the next swing. The fairways run firm and dry.
-// The sea breeze never blows more than 9 mph. (The files and ids are still called lakes: it began on one, Dec 27.)
+// New Zealand's South Island (Dec 27, Robbie), high summer: every hole a string of islands in a glacier lake: the tee on
+// one, each landing on another, the green on the last (6, 7 and 9 are all on land). The shapes are from when this was the
+// northern coast (Dec 24, Robbie: "more island-y, cliff-y, with broken up fairways"); their look is in looks/lakes.ts.
+// Off the grass is pasture: it grabs a landing ball and takes a little off the next swing. The fairways run firm and dry.
 import type { Hole, Piece, Post, Region, V2, Water } from '../../types';
 import { makeRng } from '../../../seed';
 import { treeLine } from '../woods';
@@ -11,10 +10,10 @@ import { treeLine } from '../woods';
 // face; firm, dry summer fairways; coarse schist sand in the bunkers
 export const TUSSOCK_TURF: NonNullable<Hole['turf']> = { roughKeep: 0.25, roughDrag: 1.8, roughLie: 0.6, roughScatter: 0.36, fairwayRoll: 0.86, sandLie: 0.62, sandScatter: 0.4 };
 
-// pohutukawa, New Zealand's Christmas tree, on the islands' rims: soft, so a ball flies on through the leaves [x, y, ft]
+// mountain beech, with a red rata here and there, on the islands' rims (pohutukawa until Dec 27, and still called so): soft, so a ball flies on through the leaves [x, y, ft]
 export const pohutukawas = (at: [number, number, number][]): Post[] => at.map(([x, y, h]) => ({ x, y, r: h * 0.24, h, soft: true, look: 'beech' as const }));
 
-// Native trees in play, scattered: pohutukawa, cabbage trees, tree ferns, nikau palms and the odd totara, about `every` ft apart in each circle [x, y, r], never within
+// Native trees in play, scattered: beech, cabbage trees (the 'nikau' too), tree ferns and the odd totara, about `every` ft apart in each circle [x, y, r], never within
 // `clear` ft of the lines given (a fairway's or a lane's middle, with its half-width)
 export function bush(circles: [number, number, number][], every: number, seed: string, keep: { pts: V2[]; half: number }[], clear = 9): Post[] {
   const rng = makeRng(`bush:${seed}`);

@@ -29,6 +29,7 @@ export type Kit = {
   light: { sky: string; ground: string; hemi: number; sunColor: string; sun: number; fog: string; near: number; far: number; env: number };
   skyColors: [string, string, string]; // overhead, mid, horizon
   sun?: { color: string; at: [number, number, number]; size: number; glow?: string };
+  pinFlag?: (hole: number) => THREE.Texture; // the flag on the pin, if not the club's own
   clouds?: boolean;
   stars?: boolean; // the night sky's moonless stars over it
   rail?: boolean; // the edge of the hole is a low rail rather than the stone curb

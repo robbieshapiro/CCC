@@ -1,4 +1,4 @@
-// Hole 7, Koura, gold (par 4, 460 yd as shown), on the Coromandel, where the gold rush was. On land from tee to green
+// Hole 7, Kimiakau, the Shotover (par 4, 460 yd as shown), where the Otago gold rush was. On land from tee to green
 // (Dec 26, Robbie: "a couple can be just normal holes"): off a rise, up a valley to a waterfall in
 // a cliff, and there it turns hard left through the bush, climbing to a green under the old miners' hut.
 // The bold line: a driver over the trees on the corner, for a wedge in.
@@ -39,7 +39,7 @@ const traps = [greenside(GREEN, -166, 532, 7, 9, 3, 4, 0.2), greenside(GREEN, -1
 
 export const skippers: Hole = {
   id: 'skippers',
-  name: 'Kōura',
+  name: 'Kimiākau',
   par: 4,
   theme: 'lakes',
   tour: true,
@@ -50,7 +50,7 @@ export const skippers: Hole = {
   chipDrop: 0.7,
   greenFirm: 0.6,
   yards: 480,
-  blurb: 'Gold, on the Coromandel. Up the valley at the waterfall, then hard left through the bush to a two-shelf green by the old diggings.',
+  blurb: 'The Shotover, and its gold. Up the valley at the waterfall, then hard left through the beech to a two-shelf green by the old diggings.',
   teeTip: 'Driver straight at the falls, then an iron up the hill on the left. Or take on the trees at the corner.',
   tee: { x: 0, y: -41 },
   cup: pinsOn(GREEN, [[-7, -9]])[0],
@@ -108,8 +108,7 @@ export const skippers: Hole = {
     { kind: 'kiwisign', x: -30, y: 60, rot: 0.3 },
     { kind: 'miners', x: -248, y: 546, rot: 1.2 },
     { kind: 'falls', x: FALLS.x, y: FALLS.y, rot: 0, scale: 96 },
-    { kind: 'dolphins', x: 220, y: 330, rot: 1.6 },
-    { kind: 'yacht', x: 340, y: 560, rot: 1.4, color: '#8a3bd2' },
-    { kind: 'whale', x: -430, y: 520, rot: 1.5 },
+    { kind: 'kea', x: 24, y: -20 },
+    { kind: 'jetboat', x: 230, y: 330, rot: 1.6, size: [260, 0, 0] },
   ],
 };
