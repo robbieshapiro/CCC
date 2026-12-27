@@ -12,7 +12,7 @@ import { wildlife } from './wildlife';
 import { zooAnimal } from './zoo';
 import { COASTAL_SURFACE, coastalDecor, coastalFrame, lighthouse, montereyCypress, torreyPine, PACIFIC, PACIFIC_BED, SANDSTONE, surf } from './coastal';
 import { mat, mesh, P } from './props';
-import { gradAt, heightAt, inPoly, levelOf, surfaceAt, wetIn } from './terrain';
+import { gradAt, heightAt, inPoly, levelOf, surfaceAt, wetUnder } from './terrain';
 import type { Hole, Surface, V2, Wall, Water } from './types';
 import { kitOf } from './kits';
 import { grass, groundMaterial, groundUniforms, type Ground, type Grid } from './hd/ground';
@@ -250,6 +250,7 @@ function terrainMesh(h: Hole, hd: boolean) {
   const nx = Math.ceil((x1 - x0) / S) + 1;
   const ny = Math.ceil((y1 - y0) / S) + 1;
   const pos = new Float32Array(nx * ny * 3);
+  const highs = new Float64Array(nx * ny); // the same heights, unrounded, so nothing below works them out twice
   const bed = new THREE.Color('#58705a');
   const beds: Record<string, THREE.Color> = { lake: bed, sea: h.theme === 'coastal' ? PACIFIC_BED : h.theme === 'lakes' ? CREAM_CLIFF : new THREE.Color('#2f5560'), lava: new THREE.Color('#1a0d09'), slime: new THREE.Color('#244a16') };
   // the cliffs: basalt on the island, sandstone on the California coast, grey scree in the mountains
@@ -260,7 +261,7 @@ function terrainMesh(h: Hole, hd: boolean) {
       const x = x0 + i * S;
       const y = y0 + j * S;
       pos[k] = x;
-      pos[k + 1] = heightAt(h, x, y);
+      pos[k + 1] = highs[j * nx + i] = heightAt(h, x, y);
       pos[k + 2] = -y;
     }
   const map = surfaceTexture(h, hd, (paint) => {
@@ -268,7 +269,7 @@ function terrainMesh(h: Hole, hd: boolean) {
       for (let i = 0; i < nx; i++) {
         const p = { x: x0 + i * S, y: y0 + j * S };
         if (!inPoly(p, h.border)) continue;
-        const wet = wetIn(h, p);
+        const wet = wetUnder(h, p, highs[j * nx + i]);
         if (wet) {
           // on the coast the sandy shallows go turquoise, then deep blue a few feet down, the same as the open sea
           const depth = wet.look === 'sea' && h.theme === 'coastal' ? Math.min(1, Math.max(0, (wet.level - heightAt(h, p.x, p.y) - 1.5) / 5)) : 0;
