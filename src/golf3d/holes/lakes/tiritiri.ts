@@ -77,6 +77,7 @@ export const tiritiri: Hole = {
     { x: GREEN.x, y: GREEN.y },
   ],
   decor: [
+    { kind: 'falls', x: -66, y: 400, rot: 0.15, scale: 110 },
     { kind: 'teebox', x: 0, y: 0 },
     { kind: 'sign', x: 22, y: -12, rot: 0 },
     { kind: 'kiwisign', x: -26, y: 8, rot: 0.3 },

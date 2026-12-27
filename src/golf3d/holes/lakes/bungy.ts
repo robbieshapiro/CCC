@@ -94,6 +94,7 @@ export const bungy: Hole = {
     { x: GREEN.x, y: GREEN.y },
   ],
   decor: [
+    { kind: 'falls', x: -250, y: 760, rot: 0.55, scale: 150 },
     { kind: 'teebox', x: 0, y: -30 },
     { kind: 'sign', x: 22, y: -42, rot: 0 },
     { kind: 'nzflag', x: -34, y: -28, rot: 0 },

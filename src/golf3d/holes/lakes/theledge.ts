@@ -90,6 +90,7 @@ export const theledge: Hole = {
     { x: GREEN.x, y: GREEN.y },
   ],
   decor: [
+    { kind: 'falls', x: -90, y: 450, rot: 0.2, scale: 120 },
     { kind: 'teebox', x: 0, y: -105 },
     { kind: 'sign', x: 22, y: -117, rot: 0 },
     { kind: 'gannets', x: 108, y: 263, rot: 0 },
