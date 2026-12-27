@@ -46,6 +46,19 @@ export const RATINGS: Record<string, Rated> = {
       { id: "capepoint", member: 1.8, strong: 1.0 },
     ],
   },
+  izusprings: {
+    at: "2026-12-27",
+    seeds: 8,
+    holes: [
+      { id: "sakura", member: 1.0, strong: 0.8 },
+      { id: "teaterraces", member: 1.3, strong: 0.0 },
+      { id: "hotspring", member: 1.1, strong: 0.1 },
+      { id: "bamboopath", member: 0.8, strong: 0.6 },
+      { id: "sevenfalls", member: 1.3, strong: 1.0 },
+      { id: "hangingbridge", member: 0.3, strong: 0.3 },
+      { id: "greattorii", member: 1.5, strong: 0.6 },
+    ],
+  },
   southernlakes: {
     at: "2026-12-25",
     seeds: 8,

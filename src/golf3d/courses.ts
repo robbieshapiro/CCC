@@ -72,6 +72,13 @@ import { chapmans } from './holes/cape/chapmans';
 import { constantia } from './holes/cape/constantia';
 import { muizenberg } from './holes/cape/muizenberg';
 import { capepoint } from './holes/cape/capepoint';
+import { sakura } from './holes/izu/sakura';
+import { teaterraces } from './holes/izu/teaterraces';
+import { hotspring } from './holes/izu/hotspring';
+import { bamboopath } from './holes/izu/bamboopath';
+import { sevenfalls } from './holes/izu/sevenfalls';
+import { hangingbridge } from './holes/izu/hangingbridge';
+import { greattorii } from './holes/izu/greattorii';
 import { herons } from './holes/lab/herons';
 import { hoodoogap } from './holes/lab/hoodoogap';
 import { oldkeep } from './holes/lab/oldkeep';
@@ -360,6 +367,30 @@ const COURSES: Course[] = ([
     holes: [apostles, bouldersbeach, chapmans, constantia, muizenberg, capepoint],
     par: par([apostles, bouldersbeach, chapmans, constantia, muizenberg, capepoint]),
     playoff: { hole: capepoint, from: { x: -40, y: 640 }, label: 'Out along the point' },
+  },
+  {
+    id: 'izusprings',
+    // a January morning in Izu: deep pine and tea green into cherry blossom, a torii-red button, and the bay's waves
+    look: { colors: ['#12281f', '#3f6b45', '#cf7f98'], glow: 'rgba(255, 214, 226, 0.5)', accent: '#ff6a45', ink: '#ffffff', soft: '#f3f0dc', icon: '⛩️', pattern: 'waves' },
+    // the Izu Peninsula, south-west of Tokyo, built by the Architect for the week of Jan 10: a still, clear winter
+    // morning, hot springs steaming and the first cherry trees in Japan in blossom, in its own look (looks/izu.ts).
+    // Seven holes: a river road of cherry trees, tea terraces, a hot spring gorge, a bamboo grove, a valley of
+    // waterfalls, a hanging bridge on the lava coast, and round the bay past a great red gate standing in the sea.
+    // Capybaras in the bath, monkeys, deer, herons and kites about, Fuji over everything, and a bath house to find.
+    opens: '2027-01-10',
+    // a draft for now (Dec 27, the Architect): it rated a member +1.04 a hole, just under the +1.2 floor. Playable from
+    // Admin; on the calendar only once Robbie puts it on a week (a pick plays even a draft)
+    draft: true,
+    whatsNew: [
+      'Japan in January. The cherry trees are early.',
+      'Bamboo grass off the fairway. It grabs.',
+      'Somewhere there is warm sake.',
+    ],
+    name: 'The Izu Springs',
+    tagline: 'Seven holes under Mount Fuji: cherry blossom, tea terraces, a hot spring, a bamboo grove, seven waterfalls and a great red gate in the sea.',
+    holes: [sakura, teaterraces, hotspring, bamboopath, sevenfalls, hangingbridge, greattorii],
+    par: par([sakura, teaterraces, hotspring, bamboopath, sevenfalls, hangingbridge, greattorii]),
+    playoff: { hole: greattorii, from: { x: -100, y: 660 }, label: 'Round the bay to the point' },
   },
   // ---------- the Hole Lab: one test hole in each new look, for the Committee to play (Admin > Course) ----------
   ...(

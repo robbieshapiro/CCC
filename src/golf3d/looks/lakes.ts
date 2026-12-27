@@ -37,8 +37,8 @@ export function poplar(hgt = 46, seed = 0) {
 }
 
 // one weathered piece of cliff: a block the realistic look turns to rock (hd/nature.ts)
-function crag(w: number, tall: number, d: number, i: number) {
-  const o = mesh(new THREE.BoxGeometry(w, tall, d), mat(CREAM[Math.abs(i) % CREAM.length]));
+function crag(w: number, tall: number, d: number, i: number, stone = CREAM) {
+  const o = mesh(new THREE.BoxGeometry(w, tall, d), mat(stone[Math.abs(i) % stone.length]));
   o.userData.hd = 'rock';
   return o;
 }
@@ -122,7 +122,8 @@ function holeInRock(level: number, anim: Anim) {
 // A waterfall (Dec 26, Robbie), facing local +z: a green-topped cliff with a white river going over its lip, down to a
 // ledge and off that into the water, streaks running down it and spray at the foot.
 let streaks: HTMLCanvasElement | null = null;
-function falls(level: number, hgt: number, seed: number, anim: Anim) {
+// stone, trees: another country's rock, and the trees along its top (looks/izu.ts)
+export function falls(level: number, hgt: number, seed: number, anim: Anim, stone = CREAM, trees = [pohutukawa(1), totara(2)]) {
   const g = new THREE.Group();
   g.position.y = level;
   const root = new THREE.Group();
@@ -134,17 +135,17 @@ function falls(level: number, hgt: number, seed: number, anim: Anim) {
   // the cliff: columns of rock either side, set back behind the water
   for (let i = -3; i <= 3; i++) {
     const tall = hgt * (i ? 1.06 - Math.abs(i) * 0.1 + rng.next() * 0.08 : 0.97);
-    const o = crag(w / 5.4, tall + 14, 34, seed + i + 9);
+    const o = crag(w / 5.4, tall + 14, 34, seed + i + 9, stone);
     o.position.set((i * w) / 7, tall / 2 - 7, -24 - (i ? rng.next() * 6 - Math.abs(i) * -3 : 5));
     o.rotation.y = -i * 0.12;
     root.add(o);
   }
   for (const x of [-1, 1]) {
-    const o = crag(w * 0.2, ledge * 1.1, 22, seed + x + 3);
+    const o = crag(w * 0.2, ledge * 1.1, 22, seed + x + 3, stone);
     o.position.set(x * w * 0.2, ledge * 0.4, -6);
     root.add(o);
   }
-  const step = crag(w * 0.26, ledge, 20, seed + 5);
+  const step = crag(w * 0.26, ledge, 20, seed + 5, stone);
   step.position.set(0, ledge / 2 - 3, -8);
   root.add(step);
   // the water
@@ -209,7 +210,7 @@ function falls(level: number, hgt: number, seed: number, anim: Anim) {
       const x = ((i + 0.5) / n - 0.5) * w * 0.94;
       return [Math.abs(x) < w * 0.09 ? x + Math.sign(x || 1) * w * 0.08 : x, hgt * (1 - Math.abs(x / w) * 0.45) - 4, -20 - ((i * 7 + keep) % 3) * 8, 1 + rng.next() * 0.5];
     });
-  root.add(pohutukawaGrove(top(6, 1)), pohutukawaGrove(top(9, 2), totara(2)));
+  root.add(pohutukawaGrove(top(6, 1), trees[0]), pohutukawaGrove(top(9, 2), trees[1]));
   for (let i = 0; i < 6; i++) root.add(scrub(6 + rng.next() * 3, 5, i % 3 ? 1 : 2).translateX((i < 3 ? -1 : 1) * w * (0.12 + (i % 3) * 0.12)).translateY(hgt * (0.3 + (i % 3) * 0.17)).translateZ(-5));
   g.position.y = 0;
   return g;
