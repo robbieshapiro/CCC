@@ -4,6 +4,8 @@ import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 const dist = 'dist';
 const html = readFileSync(`${dist}/index.html`, 'utf8');
 const css = [...html.matchAll(/<link rel="stylesheet"[^>]*href="\/(assets\/[^"]+)"/g)].map((m) => readFileSync(`${dist}/${m[1]}`, 'utf8'));
+// (the build puts the styles in the page itself: vite.config.ts)
+css.push(...[...html.matchAll(/<style>([\s\S]*?)<\/style>/g)].map((m) => m[1]));
 const js = [...html.matchAll(/<script type="module"[^>]*src="\/?([^"]+)"/g)].map((m) =>
   readFileSync(`${dist}/${m[1]}`, 'utf8').replace(/<\/script/gi, '<\\/script'),
 );
