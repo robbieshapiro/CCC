@@ -18,8 +18,8 @@ const LAND = isles(BOUNDS, [
   { pts: [[-22, -109], [0, -83]], w: 40, h: TOP },
   // the first island: the drive's
   { pts: [[4, 240], [8, 302]], w: 50, h: [15, 17] },
-  // the second, a step on
-  { pts: [[24, 536], [32, 572]], w: 40, h: 28 },
+  // the second, a step on: long toward you (Dec 27, Robbie), so a wood out of the first island's rough gets over
+  { pts: [[12, 454], [32, 572]], w: 40, h: 28 },
   // the green's
   { pts: [[-34, 793], [-56, 815]], w: 40, h: BASE },
   // off the line, for the sheep
@@ -60,14 +60,14 @@ export const steamer: Hole = {
     ...LAND.land,
     { poly: rect(-14, -79, 14, -51), surface: 'fairway' },
     { poly: band([{ x: 4, y: 216 }, { x: 6, y: 280 }, { x: 8, y: 340 }], 33), surface: 'fairway' },
-    { poly: blob(28, 554, 27, 42, 2, 0.05), surface: 'fairway' },
+    { poly: band([{ x: 10, y: 432 }, { x: 18, y: 500 }, { x: 32, y: 594 }], 29), surface: 'fairway' },
     { poly: band(TRACK, 8), surface: 'fairway' },
     { poly: blob(GREEN.x, GREEN.y, GREEN.rx + 5, GREEN.ry + 5, 3, 0.06), surface: 'fringe' },
     { poly: blob(GREEN.x, GREEN.y, GREEN.rx, GREEN.ry, 3, 0.06), surface: 'green' },
     ...traps.map((t) => t.region),
   ],
   water: LAND.sea,
-  drops: [{ x: 6, y: 266 }, { x: 29, y: 548 }],
+  drops: [{ x: 6, y: 266 }, { x: 22, y: 520 }],
   terrain: [
     ...LAND.pieces,
     { kind: 'disc', x: 0, y: -65, r: 16, h: TOP + 1, edge: 8, op: 'set' },
@@ -78,7 +78,7 @@ export const steamer: Hole = {
   ],
   walls: [],
   posts: [
-    ...bush([[6, 270, 46], [30, 556, 40], [-46, 806, 38], [-155, 376, 32], [146, 726, 30], [-24, -104, 34]], 26, 'steamer', [{ pts: [{ x: 4, y: 216 }, { x: 8, y: 340 }], half: 34 }, { pts: TRACK, half: 9 }, { pts: [{ x: 0, y: -65 }, { x: 28, y: 554 }], half: 26 }, { pts: [GREEN], half: 30 }], 5),
+    ...bush([[6, 270, 46], [26, 530, 40], [-46, 806, 38], [-155, 376, 32], [146, 726, 30], [-24, -104, 34]], 26, 'steamer', [{ pts: [{ x: 4, y: 216 }, { x: 8, y: 340 }], half: 34 }, { pts: [{ x: 10, y: 432 }, { x: 32, y: 594 }], half: 30 }, { pts: TRACK, half: 9 }, { pts: [{ x: 0, y: -65 }, { x: 28, y: 554 }], half: 26 }, { pts: [GREEN], half: 30 }], 5),
     ...pohutukawas([[-32, -97, 24], [56, 226, 24], [-40, 326, 22], [-86, 832, 24], [-22, 842, 22]]),
     ...stacks([[-70, 200, 34], [96, 420, 40], [-110, 640, 30]]),
   ],
