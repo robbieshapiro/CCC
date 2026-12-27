@@ -1491,6 +1491,7 @@ export class Course3D {
     const label = this.overlay.querySelector('[data-strike-label]');
     if (label) {
       const parts = [this.spin > 0 ? 'Backspin' : this.spin < 0 ? 'Topspin' : '', this.shape < 0 ? 'Draw' : this.shape > 0 ? 'Fade' : ''].filter(Boolean);
+      label.classList.toggle('long', parts.length > 1);
       label.textContent = parts.join(' · ') || (this.real ? 'Center' : 'Stock');
     }
   }

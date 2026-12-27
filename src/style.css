@@ -3178,3 +3178,6 @@ button.btn.np-hat { width: 100%; margin: 4px 0 10px; background: #c4202a; color:
   .g3-ui .g3-bottom > .g3-view { bottom: calc(14px + env(safe-area-inset-bottom, 0px)) !important; }
   .g3-ui.lefty .g3-bottom > .g3-view { bottom: calc(92px + env(safe-area-inset-bottom, 0px)) !important; }
 }
+/* a two-part spin label grows in from the screen's edge, never off it */
+.g3-ui.g3-ui .g3-strike > b.long { justify-self: end; }
+.g3-ui.g3-ui.lefty .g3-strike > b.long { justify-self: start; }
