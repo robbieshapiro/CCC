@@ -8,6 +8,13 @@ const MINE = import.meta.env.VITE_COMMIT ?? 'dev';
 const BUSY = new Set(['play', 'northpole', 'round', 'practice', 'daily', 'preview', 'rehearse', 'classic', 'facility', 'playoff', 'bar', 'blackjack', 'popashot', 'billiards', 'room', 'design', 'midway', 'welcome', 'join', 'invite']);
 let stale = false;
 
+// the app is up, so the page's own retries (vite.config.ts) start fresh next time
+try {
+  sessionStorage.removeItem('ccc-retry');
+} catch {
+  // no session storage
+}
+
 const busy = () => BUSY.has(location.hash.replace(/^#\/?/, '').split('/')[0]);
 
 function reload(live: string) {
