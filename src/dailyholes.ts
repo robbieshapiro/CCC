@@ -48,7 +48,7 @@ const LONG_STEPS = [
 // From Monday Nov 23 (Robbie: Nov 22 played far too hard, everyone's medians 45 to 50 ft on holes 2 and 3; holes 1 and
 // 2 irons, 3 a wood, less wind, somewhere in the middle): hole 2 back inside a full iron (132 yd), so a spun iron can
 // reach the green and bite; hole 3 an easy wood. (The steps set their own
-// wind until Dec 25; now it's the day's, 5 mph at most, everywhere.) The open fronts and side bunkers of the long steps stay.
+// wind until Dec 25; now it's the day's, 9 mph at most, everywhere.) The open fronts and side bunkers of the long steps stay.
 export const MID_FROM = '2026-11-23';
 const MID_STEPS = [
   { yards: [100, 108], green: 'large', bunkers: 1, carry: false, pin: 'middle', tilt: 0 },

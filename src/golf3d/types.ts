@@ -83,7 +83,7 @@ export type Hole = {
   turf?: { roughKeep: number; roughDrag: number; roughLie: number; roughScatter: number; fairwayRoll: number; fairwayKeep?: number; greenRoll?: number; sandLie: number; sandScatter: number };
   windByHeight?: boolean; // wind scales with how high a shot climbs (none below 3 ft of apex, all of it from 23 ft), on its first flight only
   gusts?: boolean; // not used since Dec 25, 2026: one light wind a day everywhere (conditions.ts)
-  weather?: 'storm' | 'gale' | 'soft'; // how the day looks, not how hard it blows (that's 5 mph at most everywhere, conditions.ts). storm: rain on some days. soft: a drizzle for looks. gale: nothing now
+  weather?: 'storm' | 'gale' | 'soft'; // how the day looks, not how hard it blows (that's 9 mph at most everywhere, conditions.ts). storm: rain on some days. soft: a drizzle for looks. gale: nothing now
   wet?: boolean; // raining today: greens and fairways run a little slower
   drizzle?: boolean; // a light drizzle always falling, for the feel only (it never slows the ground)
   maxTime?: number; // seconds a shot may run before the physics calls it (default 24): long roads need longer

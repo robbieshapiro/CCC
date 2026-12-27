@@ -2,7 +2,7 @@
 // "more colourful, sunny"): the coast from the Bay of Islands down to Auckland, high summer. Every hole is a string of
 // cream-cliffed islands in a turquoise sea: the tee on one, each landing on another, the green on the last (6 and 7 are all on land). Off the grass
 // is green island pasture: it grabs a landing ball and takes a little off the next swing. The fairways run firm and dry.
-// The sea breeze never blows more than 5 mph. (The files and ids are still called lakes: it began on one, Dec 27.)
+// The sea breeze never blows more than 9 mph. (The files and ids are still called lakes: it began on one, Dec 27.)
 import type { Hole, Piece, Post, Region, V2, Water } from '../../types';
 import { makeRng } from '../../../seed';
 import { treeLine } from '../woods';
