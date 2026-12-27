@@ -1,3 +1,4 @@
+import { clubNews } from '../clubnews';
 import { freshBeforeCard } from '../version';
 // A full round: every hole of this period's course in one go, then the card goes up on the board. From Nov 8 that's
 // today's card: one a day counts, locked at the first swing, and picked up where it left off if it's cut short.
@@ -12,7 +13,7 @@ import { Course3D, planVisits, scoreName, type Ghost } from '../golf3d/engine';
 import { cardsFor, cardsOn, openPurseOn, todayInGameTz } from '../day';
 import { inPoly, isWater, surfaceAt } from '../golf3d/terrain';
 import { BONUS, FIR_GIR_FROM, MONSTER_PUTT_FT, puttBonus, SECRET_FEATS, shotBonus, shotName } from '../bonus';
-import type { CardToday, RoundShot, Spot } from '../api/types';
+import type { CardToday, FieldRow, RoundShot, Spot } from '../api/types';
 import { courseFor, type Course } from '../golf3d/courses';
 import { conditionsFor, WIND_PER_MPH } from '../golf3d/conditions';
 import { CLUB_SWING, SCALE } from '../golf3d/clubs';
@@ -278,14 +279,28 @@ export async function round(snap: Snapshot, opts: { course?: Course; holes?: num
   if (!preview) {
     game.setGhosts(todaysField(snap));
     const g = game;
-    void api
-      .courseField(requireSession(), course.id)
-      .then((rows) =>
-        g.setGhosts(
-          rows.filter((r) => !r.mine).map((r) => ({ id: r.localId ?? undefined, pid: r.localId ?? undefined, name: r.name, avatar: r.avatar, spots: r.spots, holes: r.holes, club: r.club, away: !r.localId, going: r.going })),
-        ),
-      )
-      .catch(() => {});
+    let seen: FieldRow[] | null = null;
+    let asked = 0;
+    const field = () => {
+      if (Date.now() - asked < 90_000 || document.hidden) return;
+      asked = Date.now();
+      void api
+        .courseField(requireSession(), course.id)
+        .then((rows) => {
+          if (game !== g) return;
+          g.setGhosts(
+            rows.filter((r) => !r.mine).map((r) => ({ id: r.localId ?? undefined, pid: r.localId ?? undefined, name: r.name, avatar: r.avatar, spots: r.spots, holes: r.holes, club: r.club, away: !r.localId, going: r.going })),
+          );
+          // who just did what, out there now: said quietly between shots
+          // (not in a live round: the group's own strip is there)
+          if (!opts.live) for (const line of clubNews(seen, rows, course.holes.map((h) => h.par))) g.news(line);
+          seen = rows;
+        })
+        .catch(() => {});
+    };
+    field();
+    // asked again only while you're walking up to a ball, and at most every minute and a half
+    g.onLineUp = field;
   }
   // the rehearsal puts a few of the club's members out on the course, as Sunday's field would look
   else if (!opts.practice && !opts.classic) game.setGhosts(sampleField(snap, course));
