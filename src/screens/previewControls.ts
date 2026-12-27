@@ -1,5 +1,6 @@
 // The Committee's control centre in a course preview: change the conditions, pour any drink, call the cart, and move
 // the ball about, all while playing. Nothing here is on a member's card; it only shows in the Committee's preview.
+import { WIND_MAX } from '../golf3d/conditions';
 import type { Course3D, Visit } from '../golf3d/engine';
 import { drinksOn, type Drink } from '../golf3d/clubs';
 import { pour } from '../golf3d/drinks';
@@ -57,7 +58,7 @@ export function bindPreviewControls(game: Course3D, host: HTMLElement, restart: 
           ${seg('night', [['day', '☀️ Day', night === 'day', !hasNight(h)], ['night', '🌙 Night', night === 'night', !hasNight(h)], ['', 'By the clock', night === '']])}
           ${hasNight(h) ? '' : '<p class="pc-note">This course has no night look yet.</p>'}
           <label>Wind <output data-mph>${mph} mph</output>${wind ? '' : ' <i>(today&rsquo;s)</i>'}</label>
-          <input type="range" min="0" max="5" step="1" value="${mph}" data-pc-wind aria-label="Wind speed" />
+          <input type="range" min="0" max="${WIND_MAX}" step="1" value="${mph}" data-pc-wind aria-label="Wind speed" />
           <div class="pc-dirs" data-dirs>${DIRS.map(([a, t, v]) => `<button data-toward="${v}" title="${t}" class="${near(toward, v) ? 'on' : ''}">${a}</button>`).join('')}</div>
           <label>Pin</label>
           ${seg('pin', [['', "Today's", game.lab.pin == null], ...pins.map((_, i): [string, string, boolean] => [String(i), String(i + 1), game.lab.pin === i])])}

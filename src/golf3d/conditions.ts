@@ -17,15 +17,25 @@ export type Conditions = {
 // a 10 mph wind moves a mid-iron about 13 ft over its flight
 export const WIND_PER_MPH = 0.42;
 
-// The most the wind ever blows, on every course and game (Robbie, Dec 25: "5 mph or less from here on out")
-export const WIND_MAX = 5;
+// The most the wind ever blows, on every course and game (Robbie, Dec 27: "1mph is fine some days but others need more;
+// up to 9 max, and consistent across the course for that day". It was 5 for two days, Dec 25 and 26.)
+export const WIND_MAX = 9;
+// a day's wind is one of these: mostly 3 to 7, now and then a still day or a proper blow
+const WIND_DAYS = [1, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, WIND_MAX];
+// days Robbie set himself
+const WIND_SET: Record<string, number> = { '2026-12-27': 5 };
 
-// One wind a day: the same on every hole and for every shot, 1 to 5 mph, no gusts. (Until Dec 25 it blew up to 20, was
-// different hole to hole on some courses, and swung by up to a third from shot to shot, so nobody could tell what it
-// would do.) A hole's windCap, from its file or the Committee's dials, can only bring it down.
+const mphOn = (day: string, light: number) =>
+  WIND_SET[day] ??
+  // the days before keep the wind they were played in (1 to 5), for their replays
+  (day < '2026-12-27' ? 1 + Math.floor(light * 5) : makeRng(`${day}:breeze`).pick(WIND_DAYS));
+
+// One wind a day: the same on every hole and for every shot, no gusts. (Until Dec 25 it blew up to 20, was different
+// hole to hole on some courses, and swung by up to a third from shot to shot, so nobody could tell what it would do.)
+// A hole's windCap, from its file or the Committee's dials, can only bring it down.
 export function windOn(day: string, cap = WIND_MAX): Pick<Conditions, 'mph' | 'toward' | 'accel'> {
   const rng = makeRng(`${day}:wind`);
-  const mph = Math.min(1 + Math.floor(rng.next() * WIND_MAX), cap);
+  const mph = Math.min(mphOn(day, rng.next()), cap);
   const toward = rng.next() * Math.PI * 2;
   return { mph, toward, accel: { x: Math.sin(toward) * mph * WIND_PER_MPH, y: Math.cos(toward) * mph * WIND_PER_MPH } };
 }

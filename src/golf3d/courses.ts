@@ -197,7 +197,7 @@ const COURSES: Course[] = ([
       'Three cards a day count, and the best one is your score for the day. Each locks at its first swing.',
       'Thick rough. Find the fairway.',
       'Quick, tiered greens.',
-      'Light wind, never more than 5 mph.',
+      'Light wind, never more than 9 mph.',
       'A calmer chip meter.',
       'Drinks now suit the hole.',
       'Tap a member to send kudos or a chirp.',
@@ -218,7 +218,7 @@ const COURSES: Course[] = ([
     opens: '2026-11-15',
     whatsNew: [
       'Chicago in November. Bring a coat.',
-      'A light wind off the lake, never more than 5 mph.',
+      'A light wind off the lake, never more than 9 mph.',
       'Buildings are in play. Most roofs drop a ball to the street; on Wrigleyville, a ball that stops on the roof is a penalty.',
       'Six holes, with Lincoln Park Zoo: the animals are in play.',
       'Greens tilt: up to two and a half degrees.',
@@ -351,7 +351,7 @@ const COURSES: Course[] = ([
     // Admin; on the calendar only once Robbie puts it on a week (a pick plays even a draft)
     draft: true,
     whatsNew: [
-      'The southeaster blows. 11 to 17 mph, gusting.',
+      'The southeaster blows, the same on every hole.',
       'Fynbos off the grass. It grabs.',
       'Somewhere there are fish and chips.',
     ],
