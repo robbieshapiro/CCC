@@ -229,6 +229,7 @@ function offRoof(h: Hole, roof: { poly: V2[] }, p: V2, clock: number): V2 | null
 
 // How a surface takes a landing ball on this hole: a green by its firmness, thick rough and soft fairways by the
 // course's own turf, and rain softens everything
+const HOP = 0.6; // on a green the first bounce only half grabs: the ball hops on, bites on the next one, then zips back
 const SKID = 0.5; // a ball skidding along the ground is gripped about half as hard as one coming down on it
 const turfs = new WeakMap<Hole, Partial<Record<Surface, { mu: number; up: number; keep: number }>>>();
 export function turfOf(h: Hole, s: Surface) {
@@ -239,9 +240,11 @@ export function turfOf(h: Hole, s: Surface) {
   const t = { ...BITE[s] };
   if (s === 'green') {
     const f = Math.max(0, Math.min(1.2, (h.greenFirm ?? 0) / 0.5));
-    t.up += 0.12 * f;
-    t.keep += 0.2 * f;
-    t.mu -= 0.1 * f;
+    // Backspin holds a firm green too (Dec 26, Robbie: until then a firm one gripped less and kept far more pace, so spin
+    // hardly showed). The Emerald Coast (plainLook) keeps the greens its week was played on.
+    t.up += (h.plainLook ? 0.12 : 0.14) * f;
+    t.keep += (h.plainLook ? 0.2 : 0.08) * f;
+    t.mu += (h.plainLook ? -0.1 : 0.02) * f;
   } else if (s === 'rough' && h.turf) t.keep *= h.turf.roughKeep / 0.58;
   else if (s === 'fairway' && h.turf?.fairwayKeep != null) t.keep *= h.turf.fairwayKeep / 0.9;
   if (h.wet) {
@@ -508,7 +511,7 @@ export function simulate(h: Hole, from: V2, shot: Shot, keepFrames = true): Resu
           // the turf grabs its underside: backspin is spent holding it, topspin throws it on
           const slip = Math.hypot(vx + sx, vy + sy);
           if (slip > 1e-6) {
-            const grab = Math.min(g.mu * (1 + g.up) * -vzRel, (2 / 7) * slip) / slip;
+            const grab = Math.min(g.mu * (1 + g.up) * -vzRel * (flying && surf === 'green' && !h.plainLook ? HOP : 1), (2 / 7) * slip) / slip;
             const jx = grab * (vx + sx);
             const jy = grab * (vy + sy);
             vx -= jx;
