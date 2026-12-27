@@ -37,6 +37,10 @@ const SPIT: V2[] = [
 ];
 const traps = [greenside(GREEN, -134, 907, 11, 6, 3, 4, 0.1), greenside(GREEN, -153, 868, 7, 8, 5, 4, 0)];
 
+// Nothing grows on the far island's fairway, across the front of the long island or in front of the green (Dec 27,
+// Robbie): those trees stand on the rims and further back now
+const clearOf = (p: V2) => Math.hypot((p.x + 115) / 33, (p.y - 373) / 80) > 1 && !(p.y > 800 && p.y < 870 && Math.abs(p.x + 116) < 28) && !(p.y < 335 && Math.abs(p.x - 28) < 60);
+
 export const shotover: Hole = {
   id: 'shotover',
   name: 'Te Whanganui-a-Hei',
@@ -87,8 +91,8 @@ export const shotover: Hole = {
   ],
   walls: [],
   posts: [
-    ...bush([[24, 400, 44], [-115, 380, 40], [-54, 660, 36], [-122, 878, 38], [181, 364, 42], [-218, 620, 30], [22, 330, 42]], 26, 'shotover', [{ pts: [{ x: 28, y: 276 }, { x: 30, y: 400 }, { x: 16, y: 530 }], half: 29 }, { pts: [{ x: -26, y: 588 }, { x: -76, y: 720 }], half: 26 }, { pts: SPIT, half: 10 }, { pts: [GREEN], half: 30 }], 5),
-    ...pohutukawas([[40, -34, 26], [66, 474, 24], [-146, 440, 24], [-168, 910, 26], [-96, 924, 24], [156, 330, 26]]),
+    ...bush([[24, 400, 44], [-115, 380, 40], [-54, 660, 36], [-122, 878, 38], [181, 364, 42], [-218, 620, 30], [22, 330, 42]], 26, 'shotover', [{ pts: [{ x: 28, y: 276 }, { x: 30, y: 400 }, { x: 16, y: 530 }], half: 29 }, { pts: [{ x: -26, y: 588 }, { x: -76, y: 720 }], half: 26 }, { pts: SPIT, half: 10 }, { pts: [GREEN], half: 30 }], 5).filter(clearOf),
+    ...pohutukawas([[40, -34, 26], [66, 474, 24], [-146, 440, 24], [-168, 910, 26], [-96, 924, 24], [156, 330, 26], [-147, 412, 24], [-147, 344, 25], [-132, 927, 26], [-168, 886, 24], [-14, 446, 24], [63, 439, 23]]),
     ...stacks([[-60, 190, 46], [100, 230, 38], [-250, 440, 44], [60, 780, 50]]),
   ],
   movers: [],
