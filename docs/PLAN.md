@@ -411,7 +411,7 @@ Last updated Dec 27, 2026 (the Architect builds the Izu Springs for the week of 
 
 ## Setup status
 
-- [ ] #526: the Izu Springs' `course_pars` row (`izusprings`, `{4,5,3,4,4,3,5}`), to apply live right after it merges
+- [x] #526: the Izu Springs' `course_pars` row (`izusprings`, `{4,5,3,4,4,3,5}`) applied live (Dec 27, checked)
 - [x] #509's `rounds_player` index, `month_bests`, `bonus_places`, `bonus_with`, `person_bonus`, `get_snapshot` and `season_standings` applied live (Dec 26, checked: same output as before, home 0.9 s to 0.25 s, season table 1 s to 0.33 s)
 - [x] #496's `northpole_start`, `northpole_finish`, `northpole_settled` and `northpole_playoff_start` applied live
 - [x] #495's `northpole_playoff_start` applied live
