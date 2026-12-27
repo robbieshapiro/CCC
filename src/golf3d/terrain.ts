@@ -134,9 +134,65 @@ export function heightAt(h: Hole, x: number, y: number): number {
   return exactHeight(h, x, y);
 }
 
+// Which pieces can touch a point (Dec 27: a hole can have a hundred, and only a few are ever near the ball). The ground
+// is cut into squares, each with its own short list, in the hole's own order. A piece that isn't on the list would have
+// added nothing there, so heights come out exactly the same, many times quicker.
+type Index = { n: number; x0: number; y0: number; nx: number; ny: number; cells: Piece[][]; open: Piece[] };
+const SQUARE = 24;
+const indexed = new WeakMap<Piece[], Index>();
+function reachOf(p: Piece): [number, number, number, number] | null {
+  switch (p.kind) {
+    case 'swell':
+    case 'tilt':
+      return null; // everywhere
+    case 'lean':
+    case 'shelf':
+    case 'hill':
+    case 'disc':
+      return [p.x - p.r, p.y - p.r, p.x + p.r, p.y + p.r];
+    case 'box':
+    case 'ramp':
+      return [p.x0, p.y0, p.x1, p.y1];
+    case 'embankment':
+    case 'channel': {
+      const w = p.kind === 'channel' ? p.width : p.width + Math.abs(p.wobble ?? 0) + p.edge;
+      const xs = p.pts.map((q) => q.x);
+      const ys = p.pts.map((q) => q.y);
+      return [Math.min(...xs) - w, Math.min(...ys) - w, Math.max(...xs) + w, Math.max(...ys) + w];
+    }
+  }
+}
+function indexOf(t: Piece[]): Index {
+  const had = indexed.get(t);
+  if (had && had.n === t.length) return had;
+  const reach = t.map((p) => {
+    const r = reachOf(p);
+    return r && ([r[0] - 1, r[1] - 1, r[2] + 1, r[3] + 1] as const);
+  });
+  const some = reach.filter((r) => r !== null);
+  const x0 = Math.min(0, ...some.map((r) => r[0]));
+  const y0 = Math.min(0, ...some.map((r) => r[1]));
+  const nx = Math.floor((Math.max(1, ...some.map((r) => r[2])) - x0) / SQUARE) + 1;
+  const ny = Math.floor((Math.max(1, ...some.map((r) => r[3])) - y0) / SQUARE) + 1;
+  const cells: Piece[][] = [];
+  for (let j = 0; j < ny; j++)
+    for (let i = 0; i < nx; i++) {
+      const cx = x0 + i * SQUARE;
+      const cy = y0 + j * SQUARE;
+      cells.push(t.filter((_, k) => { const r = reach[k]; return !r || (r[0] <= cx + SQUARE && r[2] >= cx && r[1] <= cy + SQUARE && r[3] >= cy); }));
+    }
+  const made = { n: t.length, x0, y0, nx, ny, cells, open: t.filter((_, k) => !reach[k]) };
+  indexed.set(t, made);
+  return made;
+}
+
 export function exactHeight(h: Hole, x: number, y: number): number {
+  const at = indexOf(h.terrain);
+  const i = Math.floor((x - at.x0) / SQUARE);
+  const j = Math.floor((y - at.y0) / SQUARE);
+  const near = i >= 0 && j >= 0 && i < at.nx && j < at.ny ? at.cells[j * at.nx + i] : at.open;
   let z = 0;
-  for (const p of h.terrain) {
+  for (const p of near) {
     const [v, w] = piece(p, x, y);
     if (!w) continue;
     if (p.kind === 'embankment' || (p.kind !== 'tilt' && p.kind !== 'swell' && p.kind !== 'channel' && p.op === 'set')) z += (v - z) * w;
@@ -150,7 +206,26 @@ export function gradAt(h: Hole, x: number, y: number): V2 {
   return { x: (heightAt(h, x + e, y) - heightAt(h, x - e, y)) / (2 * e), y: (heightAt(h, x, y + e) - heightAt(h, x, y - e)) / (2 * e) };
 }
 
+// a shape's outer box, kept, so a point well outside it costs one look instead of a walk round every corner
+type Box = { n: number; x0: number; y0: number; x1: number; y1: number };
+const boxes = new WeakMap<V2[], Box>();
+function boxOf(poly: V2[]): Box {
+  const b: Box = { n: poly.length, x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
+  for (const q of poly) {
+    b.x0 = Math.min(b.x0, q.x - 1e-3);
+    b.y0 = Math.min(b.y0, q.y - 1e-3);
+    b.x1 = Math.max(b.x1, q.x + 1e-3);
+    b.y1 = Math.max(b.y1, q.y + 1e-3);
+  }
+  boxes.set(poly, b);
+  return b;
+}
 export function inPoly(p: V2, poly: V2[]): boolean {
+  if (poly.length > 8) {
+    let b = boxes.get(poly);
+    if (!b || b.n !== poly.length) b = boxOf(poly);
+    if (p.x < b.x0 || p.x > b.x1 || p.y < b.y0 || p.y > b.y1) return false;
+  }
   let inside = false;
   for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
     const a = poly[i];
@@ -171,7 +246,10 @@ export function isWater(h: Hole, p: V2, t = 0): boolean {
 // The lake (or sea, or lava) a point is under, if any.
 export function wetIn(h: Hole, p: V2, t = 0): Water | undefined {
   if (!h.water.length) return undefined;
-  const g = heightAt(h, p.x, p.y);
+  return wetUnder(h, p, heightAt(h, p.x, p.y), t);
+}
+// the same, with the ground's height already in hand
+export function wetUnder(h: Hole, p: V2, g: number, t = 0): Water | undefined {
   return h.water.find((w) => g < levelOf(w, t) - 0.25 && inPoly(p, w.poly));
 }
 

@@ -405,6 +405,7 @@ export class Course3D {
   private scripted: Result | null = null;
   // a hole just built: tell the loading card (screens/loader.ts) once its first frame is drawn
   private firstFrame = false;
+  private kept = new WeakSet<object>(); // shaders held from one hole to the next
   // Hank the Starter's word on the first tee of a round
   starter = '';
   // told after every swing, for the practice log
@@ -430,6 +431,8 @@ export class Course3D {
     this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     this.renderer.shadowMap.enabled = true;
+    // asking whether each shader built makes the phone stop and wait for it, so only while developing
+    this.renderer.debug.checkShaderErrors = !import.meta.env.PROD;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.08;
@@ -808,6 +811,12 @@ export class Course3D {
     this.closeUntil = 0;
     this.holedFrames = null;
     if (this.world) {
+      // the next hole draws with the same shaders: hold on to them, or the phone builds every one again (Dec 27)
+      for (const p of (this.renderer.info.programs ?? []) as unknown as { usedTimes: number }[])
+        if (!this.kept.has(p)) {
+          this.kept.add(p);
+          p.usedTimes++;
+        }
       this.scene.remove(this.world.root);
       this.world.dispose();
     }
