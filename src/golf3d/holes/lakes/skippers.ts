@@ -12,30 +12,30 @@ import { bunker, FAIRWAY_DEPTH, greenside } from '../woods';
 import { TUSSOCK_TURF, edgeOf, isles, pinsOn, bush, pohutukawas, shelfGreen } from './common';
 
 const TOP = 38;
-const GREEN = { x: -178, y: 500, rx: 20, ry: 18 };
+const GREEN = { x: -190, y: 526, rx: 20, ry: 18 };
 const SHELF = 29;
 const BOUNDS = { x0: -400, y0: -200, x1: 260, y1: 800 };
 const LAND = isles(BOUNDS, [
-  { pts: [[-64, 40], [-64, 200], [-64, 330], [-64, 450]], w: 218, h: [32, 18, 20, SHELF] },
+  { pts: [[-64, 40], [-64, 200], [-64, 340], [-64, 476]], w: 218, h: [32, 18, 20, SHELF] },
 ]);
 // the miners' road, up to the green
 const ROAD: V2[] = [
   { x: -58, y: 356 },
   { x: -96, y: 398 },
-  { x: -158, y: 482 },
+  { x: -171, y: 508 },
 ];
 const FAIRWAY: V2[] = [
   { x: 0, y: 110 },
   { x: 4, y: 290 },
   { x: -12, y: 344 },
   { x: -56, y: 392 },
-  { x: -126, y: 458 },
+  { x: -138, y: 480 },
 ];
 // the falls, dead ahead off the tee: a cliff across the end of the valley, and their pool
 const FALLS = { x: 22, y: 500 };
 const POOL = { x: 22, y: 474 };
 const sand = [bunker(-34, 296, 7, 14, 3, FAIRWAY_DEPTH, 0.1), bunker(6, 398, 14, 8, 6, FAIRWAY_DEPTH, -0.6)];
-const traps = [greenside(GREEN, -154, 506, 7, 9, 3, 4, 0.2), greenside(GREEN, -186, 524, 10, 6, 5, 4, 0)];
+const traps = [greenside(GREEN, -166, 532, 7, 9, 3, 4, 0.2), greenside(GREEN, -198, 550, 10, 6, 5, 4, 0)];
 
 export const skippers: Hole = {
   id: 'skippers',
@@ -49,10 +49,10 @@ export const skippers: Hole = {
   weather: 'gale',
   chipDrop: 0.7,
   greenFirm: 0.6,
-  yards: 460,
+  yards: 480,
   blurb: 'Gold, on the Coromandel. Up the valley at the waterfall, then hard left through the bush to a two-shelf green by the old diggings.',
   teeTip: 'Driver straight at the falls, then an iron up the hill on the left. Or take on the trees at the corner.',
-  tee: { x: 0, y: -25 },
+  tee: { x: 0, y: -41 },
   cup: pinsOn(GREEN, [[-7, -9]])[0],
   pins: pinsOn(GREEN, [[-7, -9], [6, -9], [-8, 9], [7, 9]]),
   aim: 0,
@@ -61,7 +61,7 @@ export const skippers: Hole = {
   base: 'rock',
   regions: [
     ...LAND.land,
-    { poly: rect(-14, -39, 14, -11), surface: 'fairway' },
+    { poly: rect(-14, -55, 14, -27), surface: 'fairway' },
     { poly: band(FAIRWAY, 25), surface: 'fairway' },
     { poly: band(ROAD, 7), surface: 'path' },
     { poly: rect(FALLS.x - 66, FALLS.y - 2, FALLS.x + 66, FALLS.y + 54), surface: 'rock' },
@@ -73,7 +73,7 @@ export const skippers: Hole = {
   drops: [{ x: 4, y: 280 }, { x: -56, y: 392 }, { x: 0, y: 344 }],
   terrain: [
     ...LAND.pieces,
-    { kind: 'disc', x: 0, y: -25, r: 26, h: TOP, edge: 16, op: 'set' },
+    { kind: 'disc', x: 0, y: -41, r: 26, h: TOP, edge: 16, op: 'set' },
     // the ridges down both sides, and a roll in the landing
     ...[[-112, 150, 66, 14], [-104, 240, 62, 15], [-190, 320, 70, 12], [92, 190, 60, 14], [100, 300, 64, 18], [94, 400, 50, 14]].map(([x, y, r, h]) => ({ kind: 'hill' as const, x, y, r, h })),
     { kind: 'hill', x: 6, y: 240, r: 34, h: 1.8 },
@@ -90,23 +90,23 @@ export const skippers: Hole = {
   posts: [
     ...pohutukawas([[38, -10, 24], [-40, 20, 24]]),
     // the bush: the corner on the left, both sides of the valley, and round the green
-    ...bush([[-74, 270, 46], [-104, 336, 44], [-66, 180, 34], [66, 200, 34], [72, 300, 36], [70, 390, 30], [-60, 470, 36], [-230, 470, 34], [-196, 556, 34], [-130, 540, 34], [-170, 410, 34]], 19, 'koura', [{ pts: FAIRWAY, half: 25 }, { pts: ROAD, half: 7 }, { pts: [GREEN], half: 34 }, { pts: [{ x: -30, y: 470 }, { x: 74, y: 470 }], half: 12 }]),
+    ...bush([[-74, 270, 46], [-104, 336, 44], [-66, 180, 34], [66, 200, 34], [72, 300, 36], [70, 390, 30], [-60, 480, 38], [-236, 480, 36], [-206, 584, 34], [-130, 566, 38], [-172, 414, 36]], 19, 'koura', [{ pts: FAIRWAY, half: 25 }, { pts: ROAD, half: 7 }, { pts: [GREEN], half: 34 }, { pts: [{ x: -30, y: 470 }, { x: 74, y: 470 }], half: 12 }]),
   ],
   movers: [],
   pushes: [],
   zones: [{ id: 'minersroad', poly: band(ROAD, 9) }],
   secret: { name: "The Miners' Road", zone: 'minersroad', hint: 'The old cart road still climbs from the corner of the fairway to the green, packed hard. A low runner from its foot rides it all the way.' },
   flyover: [
-    { x: 0, y: -49 },
+    { x: 0, y: -65 },
     { x: 0, y: 220 },
     { x: -30, y: 366 },
     { x: GREEN.x, y: GREEN.y },
   ],
   decor: [
-    { kind: 'teebox', x: 0, y: -25 },
-    { kind: 'sign', x: 22, y: -37, rot: 0 },
+    { kind: 'teebox', x: 0, y: -41 },
+    { kind: 'sign', x: 22, y: -53, rot: 0 },
     { kind: 'kiwisign', x: -30, y: 60, rot: 0.3 },
-    { kind: 'miners', x: -236, y: 520, rot: 1.2 },
+    { kind: 'miners', x: -248, y: 546, rot: 1.2 },
     { kind: 'falls', x: FALLS.x, y: FALLS.y, rot: 0, scale: 96 },
     { kind: 'dolphins', x: 220, y: 330, rot: 1.6 },
     { kind: 'yacht', x: 340, y: 560, rot: 1.4, color: '#8a3bd2' },
