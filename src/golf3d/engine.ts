@@ -1341,7 +1341,7 @@ export class Course3D {
       <div class="g3-intro" data-intro aria-live="polite"></div>
       <div class="g3-hint" data-hint></div>
       <div class="g3-read" data-read hidden></div>
-      <div class="g3-read g3-land" data-land hidden></div>
+      <div class="g3-land" data-land hidden></div>
       <div class="g3-cart" data-cart hidden></div>
       <div class="g3-bottom">
         <div class="g3-bag" role="group" aria-label="Pick a club">
@@ -1541,12 +1541,10 @@ export class Course3D {
     const el = this.overlay.querySelector('[data-land]') as HTMLElement | null;
     if (!el) return;
     const lie = surfaceAt(this.hole, this.pos);
-    const wet = !!wetIn(this.hole, at);
-    const surf = surfaceAt(this.hole, at);
     // the slope you're standing on, when it's enough to move the ball: the marker has it in already
     const lean = slopeLie(this.hole, this.pos, this.aim, this.club);
     const side = !lean || Math.abs(lean.across) < 0.04 ? '' : lean.across > 0 ? 'left' : 'right';
-    const tilt = !lean || Math.abs(lean.along) < 0.05 ? '' : lean.along > 0 ? 'Uphill: <b>shorter</b>' : 'Downhill: <b>longer</b>';
+    const tilt = !lean || Math.abs(lean.along) < 0.05 ? '' : lean.along > 0 ? 'Uphill, shorter' : 'Downhill, longer';
     let breeze = '';
     if (this.wind?.mph) {
       const w = this.windMoves(plan, at);
@@ -1556,19 +1554,16 @@ export class Course3D {
     }
     const does = this.overlay.querySelector('[data-wind-does]');
     if (does && does.textContent !== breeze) does.textContent = breeze;
-    const key = [this.club, this.type, plan.power.toFixed(2), this.spin.toFixed(1), plan.boost, plan.cleanLie, lie, surf, wet, side, tilt, this.hole.id].join();
-    if (key === this.landKey) return;
-    this.landKey = key;
-    const box = (r: number) => [{ x: -r, y: -r }, { x: r, y: -r }, { x: r, y: r }, { x: -r, y: r }];
-    const flat: Hole = { ...this.hole, terrain: [], water: [], movers: [], pushes: [], walls: [], posts: [], roofs: [], ceilings: [], portals: [], zones: [], stuck: undefined, lift: undefined, base: surf, regions: [{ poly: box(2), surface: lie }], cup: { x: 0, y: 5000 }, border: box(9000) };
-    const r = simulate(flat, { x: 0, y: 0 }, { ...plan, angle: 0, shape: 0, wind: undefined }, false);
-    const run = r.data ? (r.end.y - r.data.land.y) * SCALE : 0;
-    const act = wet ? 'Wet' : surf === 'sand' ? 'Plugs' : run < -3 ? 'Zips back' : run < 6 ? 'Stops' : run < 22 ? 'Checks up' : run < 55 ? 'Releases' : 'Runs out';
-    const firm = this.hole.greenFirm ?? 0;
-    const ground = wet ? 'Water' : surf === 'green' ? `${firm < 0.2 ? 'Soft' : firm < 0.38 ? 'Medium' : 'Firm'} green` : GROUND[surf];
-    const lies = lie === 'rough' && !plan.cleanLie ? '<span>Rough: <b>less spin</b></span>' : lie === 'sand' && !plan.cleanLie ? '<span>Sand: <b>less spin</b></span>' : '';
-    const lay = side ? `<span>Sidehill: <b>curves ${side}</b></span>` : tilt ? `<span>${tilt}</span>` : '';
-    el.innerHTML = `${lay}${lies}<span><b>${act}</b> · ${ground}</span>`;
+    // only what's wrong with the lie, in one short line up by the wind: a clean one says nothing (Dec 27, Robbie)
+    const off = plan.cleanLie || (lie !== 'rough' && lie !== 'sand') ? 1 : lieFactor(this.hole, this.pos, this.club);
+    const bits: string[] = [];
+    if (!plan.cleanLie && (lie === 'rough' || lie === 'sand')) bits.push(`<b>${GROUND[lie]}</b> ${off < 0.97 ? `${Math.round((1 - off) * 100)}% shorter` : 'less spin'}`);
+    if (side) bits.push(`Slope curves it ${side}`);
+    else if (tilt) bits.push(tilt);
+    const words = bits.join(' · ');
+    if (words === this.landKey) return;
+    this.landKey = words;
+    el.innerHTML = words;
   }
 
   // a pitch mark where a ball came down on the green
