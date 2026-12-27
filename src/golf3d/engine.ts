@@ -1457,7 +1457,7 @@ export class Course3D {
       }
       this.setStrike(y, x);
     };
-    // a tap puts the dot there; a drag moves it from where it is, with the ball blown up so it shows round your thumb
+    // a tap puts the dot there; a drag moves it from where it is
     let from = { x: 0, y: 0, shape: 0, spin: 0 };
     ball.onpointerdown = (e) => {
       if (this.mode !== 'aim') return;
@@ -1465,7 +1465,6 @@ export class Course3D {
       ball.setPointerCapture(e.pointerId);
       set(e);
       from = { x: e.clientX, y: e.clientY, shape: this.shape, spin: this.spin };
-      ball.classList.add('big');
     };
     ball.onpointermove = (e) => {
       if (!down || this.mode !== 'aim') return;
@@ -1479,7 +1478,6 @@ export class Course3D {
     ball.onpointerup = ball.onpointercancel = () => {
       if (down) sfx('tick');
       down = false;
-      ball.classList.remove('big');
     };
   }
 
@@ -1493,6 +1491,7 @@ export class Course3D {
     const label = this.overlay.querySelector('[data-strike-label]');
     if (label) {
       const parts = [this.spin > 0 ? 'Backspin' : this.spin < 0 ? 'Topspin' : '', this.shape < 0 ? 'Draw' : this.shape > 0 ? 'Fade' : ''].filter(Boolean);
+      label.classList.toggle('long', parts.length > 1);
       label.textContent = parts.join(' · ') || (this.real ? 'Center' : 'Stock');
     }
   }
