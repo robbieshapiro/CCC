@@ -3027,3 +3027,104 @@ button.btn.np-hat { width: 100%; margin: 4px 0 10px; background: #c4202a; color:
 .g3-hurry small { margin-top: 5px; font-size: 10px; font-weight: 800; letter-spacing: 0.06em; }
 /* sideways there's room for it beside the bar, clear of the map */
 @media (orientation: landscape) and (max-height: 500px) { .g3-bottom > .g3-hurry { bottom: calc(14px + env(safe-area-inset-bottom, 0px)); } }
+
+/* The play screen, uncrowded (Dec 27, 2026, Robbie): one line along the top (hole, distance, score), one club button that
+   opens the bag, one line for what the ball will do, and only the meter while you swing */
+.g3-ui :is(.g3-strike, .g3-view, .g3-wind, .g3-land, .g3-read, .g3-caddie, .g3-bottom > *) { transition: opacity 0.18s; }
+.g3-ui.swinging :is(.g3-strike, .g3-view, .g3-wind, .g3-land, .g3-read, .g3-caddie, .g3-tip, .g3-news, .g3-drink, .g3-hint, .g3-bottom > :not(.g3-hurry)) { opacity: 0 !important; visibility: hidden; pointer-events: none !important; }
+.g3-ui.swinging .g3-bottom { background: none !important; }
+.g3-title { flex: 1 1 0; }
+.g3-title b { font-size: 18px; }
+.g3-dist { display: grid; align-content: center; justify-items: center; margin-left: -8px; padding: 6px 10px; line-height: 1; background: rgba(10, 24, 18, 0.82); border-left: 1px solid rgba(243, 236, 220, 0.16); }
+.g3-dist b { font: 800 22px var(--font); line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.g3-dist b small { margin-left: 2px; font-size: 12px; font-weight: 700; color: #dfe6da; }
+.g3-dist span { margin-top: 4px; font-size: 11px; font-weight: 600; white-space: nowrap; color: #dfe6da; }
+.g3-score { min-width: 50px; margin-left: -8px; }
+.g3-score small { display: none; }
+.g3-score b { font: 800 22px var(--font); line-height: 1; }
+.g3-score span { margin-top: 4px; font-weight: 600; color: #dfe6da; }
+.g3-score span:empty { display: none; }
+.g3-ui[data-theme="coastal"] .g3-dist { background: rgba(9, 36, 56, 0.82); }
+.g3-wind span { font-weight: 600; color: #dfe6da; }
+.g3-wind span:empty { display: none; }
+.g3-mini { width: 88px; height: 112px; top: var(--hud-top, 78px); }
+.g3-ui .g3-view { position: absolute; right: max(12px, env(safe-area-inset-right, 0px)); top: calc(var(--hud-top, 78px) + 118px); width: 88px; min-height: 44px; border: 0; border-radius: 10px; background: rgba(10, 24, 18, 0.72); color: var(--cream); font-size: 13px; font-weight: 800; cursor: pointer; }
+.g3-ui .g3-view.on { background: var(--gold); color: var(--green); }
+.g3-news { position: absolute; left: max(14px, env(safe-area-inset-left, 0px)); top: calc(var(--hud-top, 78px) + 38px); max-width: calc(100vw - 134px); box-sizing: border-box; padding: 6px 11px; border-radius: 10px; background: rgba(10, 24, 18, 0.6); font-size: 13px; font-weight: 600; line-height: 1.25; animation: news-in 0.5s ease-out; }
+.g3-news[hidden] { display: none; }
+.g3-ui:has(.g3-drink:not([hidden])) .g3-news { top: calc(var(--hud-top, 78px) + 96px); }
+@keyframes news-in { from { opacity: 0; transform: translateY(-5px); } }
+@media (prefers-reduced-motion: reduce) { .g3-news { animation: none; } }
+
+/* the bottom row: aim left, the club, aim right */
+.g3-bottom { flex-wrap: nowrap; gap: 8px; }
+.g3-ui .g3-bottom > .g3-nudge { flex: 0 0 60px; height: 56px; border: 0; border-radius: 14px; display: grid; place-items: center; background: rgba(10, 24, 18, 0.82); cursor: pointer; touch-action: none; }
+.g3-nudge i { width: 0; height: 0; border: 9px solid transparent; border-left: 0; border-right: 13px solid var(--cream); margin-left: -4px; }
+.g3-nudge.right i { border: 9px solid transparent; border-right: 0; border-left: 13px solid var(--cream); margin: 0 -4px 0 0; }
+.g3-ui .g3-nudge:active { background: rgba(184, 149, 90, 0.75); }
+.g3-ui .g3-bottom > .g3-pick { flex: 0 1 230px; min-width: 0; height: 56px; padding: 0 12px; border: 0; border-radius: 14px; display: grid; align-content: center; justify-items: center; gap: 2px; background: var(--gold); color: var(--green); cursor: pointer; }
+.g3-pick b { font-size: 18px; font-weight: 800; line-height: 1.1; }
+.g3-pick small { font-size: 12px; font-weight: 700; opacity: 0.85; }
+.g3-bag { position: absolute; left: 50%; bottom: calc(100% - 18px); z-index: 8; transform: translateX(-50%); width: min(400px, calc(100vw - 24px)); box-sizing: border-box; display: grid; grid-template-columns: repeat(auto-fit, minmax(78px, 1fr)); gap: 6px; padding: 8px; border-radius: 16px; background: rgba(10, 24, 18, 0.95); box-shadow: 0 14px 34px rgba(0, 0, 0, 0.45); }
+.g3-bag[hidden] { display: none; }
+.g3-ui .g3-bag button { min-height: 54px; padding: 4px; border: 0; border-radius: 10px; display: grid; align-content: center; justify-items: center; gap: 2px; background: rgba(243, 236, 220, 0.1); color: var(--cream); font-size: 14px; cursor: pointer; }
+.g3-ui .g3-bag button[hidden] { display: none; }
+.g3-ui .g3-bag button:disabled { opacity: 0.32; }
+.g3-ui .g3-bag button.on { background: var(--gold); color: var(--green); }
+.g3-bag small { font-size: 12px; opacity: 0.8; }
+.g3-ui:has(.g3-bag:not([hidden])) :is(.g3-land, .g3-read, .g3-hint, .g3-caddie, .g3-tip, .g3-strike) { visibility: hidden; }
+
+/* what the shot will do: one line just over the row */
+.g3-ui .g3-read { left: 50%; right: auto; top: auto; bottom: calc(82px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); padding: 7px 13px; }
+.g3-ui .g3-land { flex-wrap: nowrap; }
+.g3-ui .g3-hint { bottom: calc(132px + env(safe-area-inset-bottom, 0px)) !important; }
+
+/* the spin ball: no words round it, and it grows clear of your thumb while you drag */
+.g3-ui.g3-ui .g3-strike { top: auto !important; bottom: calc(136px + env(safe-area-inset-bottom, 0px)); transform: none; grid-template-columns: 70px !important; grid-template-areas: 'ball' 'lab'; justify-items: center; }
+.g3-ui .g3-strike > small { display: none; }
+.g3-ui.g3-ui .g3-strike .g3-ball { width: 66px; height: 66px; transition: transform 0.15s; transform-origin: 100% 100%; z-index: 2; }
+.g3-ui .g3-strike .g3-ball.big { transform: translate(-46px, -56px) scale(2); }
+.g3-ui.g3-ui .g3-strike > b { font-size: 12px; padding: 3px 10px; border: 0; white-space: nowrap; background: rgba(10, 24, 18, 0.72); }
+.g3-ui .g3-strike .g3-type { min-width: 70px; min-height: 40px; margin-top: 4px; border: 0; background: rgba(10, 24, 18, 0.82); font-size: 13px; }
+.g3-ui .g3-strike .g3-type.on { background: #ffd23f; }
+
+/* your caddie, or Hank on the tee, by the left thumb */
+.g3-ui .g3-caddie { position: absolute; left: max(14px, env(safe-area-inset-left, 0px)); bottom: calc(136px + env(safe-area-inset-bottom, 0px)); width: 62px; padding: 0; border: 0; background: none; color: var(--cream); display: grid; justify-items: center; gap: 0; cursor: pointer; }
+.g3-ui.lefty .g3-caddie { left: auto; right: max(14px, env(safe-area-inset-right, 0px)); }
+.g3-ui.lefty .g3-strike { right: auto; left: max(14px, env(safe-area-inset-left, 0px)); }
+.g3-ui.lefty .g3-strike .g3-ball { transform-origin: 0 100%; }
+.g3-ui.lefty .g3-strike .g3-ball.big { transform: translate(46px, -56px) scale(2); }
+.g3-ui .g3-caddie[hidden] { display: none; }
+.g3-caddie img { width: 56px; height: 56px; border-radius: 50%; object-fit: cover; background: rgba(10, 24, 18, 0.72); box-shadow: 0 0 0 2px var(--gold); }
+.g3-caddie span { margin-top: -7px; padding: 2px 9px; border-radius: 999px; background: rgba(10, 24, 18, 0.92); font-size: 11px; font-weight: 800; }
+.g3-tip { position: absolute; left: max(14px, env(safe-area-inset-left, 0px)); top: calc(var(--hud-top, 78px) + 40px); z-index: 7; width: max-content; max-width: min(330px, calc(100vw - 130px)); box-sizing: border-box; padding: 10px 14px 11px; border-radius: 14px; background: #f7f0df; color: #1c2a20; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35); pointer-events: auto; cursor: pointer; }
+.g3-tip[hidden] { display: none; }
+.g3-ui:has(.g3-tip:not([hidden])) :is(.g3-news, .g3-drink) { visibility: hidden; }
+.g3-tip small { font-size: 12px; font-weight: 800; color: #7a5a22; }
+.g3-tip p { margin: 2px 0 0; font-size: 16px; font-weight: 600; line-height: 1.35; }
+
+/* the swing: the bar, the number you're going for, and one line at the bottom to say when to tap */
+.g3-tap { position: absolute; left: 50%; bottom: calc(40px + env(safe-area-inset-bottom, 0px)); margin: 0; transform: translateX(-50%); width: max-content; max-width: calc(100vw - 40px); padding: 10px 20px; border-radius: 999px; background: rgba(10, 24, 18, 0.82); font-size: 17px; font-weight: 800; text-align: center; }
+.g3-tap:empty { display: none; }
+.g3-ui:not(.swinging) .g3-tap { display: none; }
+.g3-swing.clear.vertical .g3-swing-track, .g3-swing.clear.vertical .g3-swing-bar { width: 48px; }
+.g3-swing.clear.vertical .g3-swing-bar { height: min(50vh, 420px); border-radius: 24px; background: linear-gradient(0deg, #14201a, #27362d); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45); }
+.g3-swing.clear .g3-swing-ticks i.aim { font-size: 17px; color: #ffd23f; }
+.g3-swing.clear .g3-swing-ticks i.aim::before { width: 12px; height: 4px; background: #ffd23f; }
+.g3-swing.clear.accuracy .g3-swing-ticks { opacity: 0.35; }
+.watching :is(.g3-caddie, .g3-view, .g3-tip) { display: none !important; }
+.g3-ui.carting :is(.g3-strike, .g3-caddie, .g3-view, .g3-land, .g3-read, .g3-tip, .g3-news) { visibility: hidden; }
+.g3-ui:has(.g3-skip.show) :is(.g3-caddie, .g3-view, .g3-news) { visibility: hidden; }
+
+/* sideways: everything hugs its own edge and the middle stays clear */
+@media (orientation: landscape) and (max-height: 500px) {
+  .g3-title { flex: 0 1 300px; }
+  .g3-mini { width: 70px; height: 90px; }
+  .g3-ui .g3-view { top: calc(var(--hud-top, 70px) + 94px); width: 70px; }
+  .g3-ui.g3-ui .g3-strike { right: calc(max(14px, env(safe-area-inset-right, 0px)) + 84px); bottom: calc(14px + env(safe-area-inset-bottom, 0px)); }
+  .g3-ui.lefty .g3-strike { left: calc(max(14px, env(safe-area-inset-left, 0px)) + 84px); }
+  .g3-ui .g3-caddie { bottom: calc(14px + env(safe-area-inset-bottom, 0px)); }
+  .g3-ui .g3-bottom > .g3-pick { flex-basis: 160px; }
+}
+/* a game's running count needs its label: there's no Shot 2 under it */
+.g3-score:has([data-shots], [data-strokes]) small { display: block; margin-bottom: 3px; }

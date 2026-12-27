@@ -15,7 +15,8 @@ import { SNOW_LOOK } from './snowfall';
 import { bagFor, carryOf, CLUB_SWING, CLUBS, drinksOn, ironIn, isIron, SCALE, type ClubId, type Drink } from './clubs';
 import { MAGNET_FT } from '../powerups';
 import { pour } from './drinks';
-import { Golfer, HANK_SPEC, reactionFor, type GolferSpec, type Reaction } from './golfer';
+import { caddieTip } from './caddietip';
+import { caddieLookOf, Golfer, golferThumb, HANK_SPEC, reactionFor, type GolferSpec, type Reaction } from './golfer';
 import type { WhatsNew } from './courses';
 import { FLIGHT_FROM, isFlier, TYPES, typesFor } from './flight';
 import { BALL_R, cupR, dropPoint, escapeLoft, G, launch, lieFactor, lieScatter, planFlight, simulate, slopeLie, TOUR_GREEN, type Frame, type Result } from './physics';
@@ -409,6 +410,7 @@ export class Course3D {
   // told after every swing, for the practice log
   onShot: (() => void) | null = null;
   // after every counted stroke, with the hole's count so far (a daily card saves itself on each one)
+  onLineUp: (() => void) | null = null; // every time you're over a ball, ready to play
   onStroke: ((strokes: number) => void) | null = null;
   // every counted stroke, for the Committee's hole report and tuning the hole checks (see ShotLog)
   onShotLog: ((s: ShotLog) => void) | null = null;
@@ -418,7 +420,7 @@ export class Course3D {
   quitAsk: (() => AskOpts) | null = null;
   // the Leave sheet's third choice, when quitAsk offers one (alt): a card's Forfeit
   quitAlt: (() => void) | null = null;
-  private drag: { x: number; y: number; aim: number; power: number; kind: '' | 'aim' | 'power' } | null = null;
+  private drag: { x: number; y: number; aim: number; power: number; kind: '' | 'aim' | 'power'; shut: boolean } | null = null;
   private miniBase: HTMLCanvasElement | null = null;
   private faded = new Map<THREE.Object3D, number>();
   private onResize = () => this.resize();
@@ -1264,7 +1266,7 @@ export class Course3D {
 
   // The wind pill and the green read sit just under the hole's title, however many lines the title wraps to on a
   // narrow phone (--hud-top; the stylesheet's 76px until it's measured)
-  private canvasDown = () => {}; // shuts the menu
+  private canvasDown: () => boolean = () => false; // shuts the menu, the bag and the tip; true if one was open
   private fitHud() {
     const title = this.overlay?.querySelector('.g3-title');
     if (!title) return;
@@ -1286,16 +1288,18 @@ export class Course3D {
       <div class="g3-focus" data-focus aria-hidden="true"></div>
       <div class="g3-flash" data-flash aria-hidden="true"></div>
       <div class="g3-top">
-        <div class="g3-left"><button class="g3-menu" data-menu aria-label="Menu" aria-expanded="false"><i></i><i></i><i></i></button><div class="g3-sheet" data-sheet hidden><button class="g3-pill" data-quit>${this.leaveText || 'Leave'}</button><button class="g3-pill g3-help" data-help >How to play</button>${this.menu ? '<button class="g3-pill" data-holes>Holes</button>' : ''}${this.drill ? '' : '<button class="g3-pill" data-flyover>Flyover</button>'}${this.openControls ? '<button class="g3-pill g3-controls" data-controls>Controls</button>' : ''}</div></div>
+        <div class="g3-left"><button class="g3-menu" data-menu aria-label="Menu" aria-expanded="false"><i></i><i></i><i></i></button><div class="g3-sheet" data-sheet hidden><button class="g3-pill" data-quit>${this.leaveText || 'Leave'}</button><button class="g3-pill g3-help" data-help >How to play</button>${this.menu ? '<button class="g3-pill" data-holes>Holes</button>' : ''}${this.drill ? '' : '<button class="g3-pill" data-practice aria-pressed="false" hidden>Practice swings</button><button class="g3-pill" data-flyover>Flyover</button>'}${this.openControls ? '<button class="g3-pill g3-controls" data-controls>Controls</button>' : ''}</div></div>
         ${
           this.drill
             ? `<div class="g3-title"><small>${this.drill.eyebrow ?? 'Practice facility'}</small><b>${this.drill.title}</b><span><em data-station-name>${this.drill.stations[this.drill.at].name}</em>${this.drill.stations.length > 1 ? ' · <i data-dist></i>' : ''}</span></div>
         <div class="g3-score"><small>Shots</small><b data-shots>0</b><span></span></div>`
-            : `<div class="g3-title"><small>Hole ${this.number} of ${this.holesInRound}</small><b>${h.name}</b><span>Par ${h.par} · <i data-dist></i></span></div>
-        <div class="g3-score"><small>Stroke</small><b data-strokes>0</b><span>${total.par ? `Round ${diff === 0 ? 'E' : diff > 0 ? `+${diff}` : diff}` : ''}</span></div>`
+            : `<div class="g3-title"><small>${this.holesInRound > 1 ? `Hole ${this.number} · ` : ''}Par ${h.par}</small><b>${h.name}</b></div>
+        <div class="g3-dist"><b data-dist></b><span data-rise></span></div>
+        <div class="g3-score">${this.holesInRound > 1 ? `<small>Score</small><b>${diff === 0 ? 'E' : diff > 0 ? `+${diff}` : `−${-diff}`}</b>` : '<small>Shots</small><b data-strokes>0</b>'}<span data-shot-no></span></div>`
         }
       </div>
-      <canvas class="g3-mini" width="132" height="168" aria-hidden="true"></canvas>
+      <canvas class="g3-mini" width="264" height="336" aria-hidden="true"></canvas>
+      <button class="g3-view" data-view aria-pressed="false" aria-label="See the target"><span>Target</span></button>
       <div class="g3-drink" data-drink hidden></div>
       <div class="g3-power" aria-hidden="true"><i data-power></i></div>
       <div class="g3-strike" data-strike hidden>
@@ -1305,20 +1309,23 @@ export class Course3D {
         <b data-strike-label>${this.real ? 'Center' : 'Stock'}</b>
         ${this.real ? '<button class="g3-type" data-type aria-label="Shot type">Stock</button>' : ''}
       </div>
-      <div class="g3-wind" data-wind><i data-wind-arrow aria-hidden="true">↑</i><b data-wind-speed></b></div>
+      <div class="g3-wind" data-wind><i data-wind-arrow aria-hidden="true">↑</i><b data-wind-speed></b><span data-wind-does></span></div>
+      <div class="g3-news" data-news aria-live="polite" hidden></div>
       <div class="g3-swing" data-swing hidden>
         <small class="g3-swing-tag" data-swing-tag hidden></small>
         <div class="g3-swing-track">
           <b class="g3-swing-pct" data-pct></b>
-          <div class="g3-swing-ticks" aria-hidden="true"><i data-full style="--at:${barX(1) * 100}%">100</i><i class="nuke" data-nuke style="--at:${barX(1.08) * 100}%" hidden>nuke</i></div>
+          <div class="g3-swing-ticks" aria-hidden="true"><i data-full style="--at:${barX(1) * 100}%">100</i><i class="nuke" data-nuke style="--at:${barX(1.08) * 100}%" hidden>nuke</i><i class="aim" data-planmark></i></div>
           <div class="g3-swing-bar">
             <span class="over"></span><span class="fill" data-fill></span>
             <span class="gold" data-gold></span><span class="pure" data-pure></span>
             <span class="plan" data-plan></span><span class="needle" data-needle></span>
           </div>
         </div>
-        <p data-swing-tip></p>
       </div>
+      <p class="g3-tap" data-swing-tip></p>
+      <button class="g3-caddie" data-caddie hidden></button>
+      <div class="g3-tip" data-tip hidden></div>
       <div class="g3-callout" data-callout></div>
       <div class="g3-ticker" data-ticker hidden></div>
       <div class="g3-intro" data-intro aria-live="polite"></div>
@@ -1327,16 +1334,13 @@ export class Course3D {
       <div class="g3-read g3-land" data-land hidden></div>
       <div class="g3-cart" data-cart hidden></div>
       <div class="g3-bottom">
-        <div class="g3-club${this.bag.length > 6 ? " seven" : ""}" role="group" aria-label="Club">
+        <div class="g3-bag" data-tray role="group" aria-label="Pick a club" hidden>
           ${this.bag.map((c) => `<button data-club="${c}" ${this.hole?.putterOnly && c !== 'putter' ? 'hidden' : ''}><b>${LABEL[c]}</b><small>${c === 'putter' ? 'roll' : yd(CLUBS[c].carry[1])}</small></button>`).join('')}
         </div>
-        <div class="g3-aim">
-          <button data-nudge="-1" aria-label="Aim left">◀</button>
-          <button data-nudge="1" aria-label="Aim right">▶</button>
-        </div>
-        <button class="g3-pill" data-practice aria-pressed="false" hidden>Practice</button>
+        <button class="g3-nudge" data-nudge="-1" aria-label="Aim left"><i aria-hidden="true"></i></button>
+        <button class="g3-pick" data-bag aria-expanded="false" aria-label="Change club"><b data-bag-name></b><small data-bag-yd></small></button>
+        <button class="g3-nudge right" data-nudge="1" aria-label="Aim right"><i aria-hidden="true"></i></button>
         ${this.drill && this.drill.stations.length > 1 ? '<button class="g3-pill" data-station>Next spot</button>' : ''}
-        <button class="g3-pill" data-view aria-pressed="false">Target</button>
         <button class="g3-hurry" data-hurry aria-label="Hold to speed up the ball"><i aria-hidden="true">»</i><small>Hold</small></button>
       </div>
       <button class="g3-skip" data-skip>Skip flyover</button>`;
@@ -1352,7 +1356,29 @@ export class Course3D {
       sfx('tick');
     };
     sheet.addEventListener('click', () => openMenu(false));
-    this.canvasDown = () => openMenu(false);
+    const openTray = (on: boolean) => {
+      q('[data-tray]').hidden = !on;
+      q('[data-bag]').setAttribute('aria-expanded', String(on));
+    };
+    q('[data-bag]').onclick = () => {
+      // nothing to pick from on a mini golf hole, or with one club that fits the lie
+      if (this.mode !== 'aim' || this.hole.putterOnly || this.overlay.querySelectorAll('[data-club]:not(:disabled):not([hidden])').length < 2) return;
+      this.showTip('');
+      openTray(q('[data-tray]').hidden);
+      sfx('tick');
+    };
+    q('[data-caddie]').onclick = () => {
+      openTray(false);
+      this.askCaddie();
+    };
+    q('[data-tip]').onclick = () => this.showTip('');
+    this.canvasDown = () => {
+      const open = !q('[data-tray]').hidden || !q('[data-tip]').hidden || !sheet.hidden;
+      openMenu(false);
+      openTray(false);
+      this.showTip('');
+      return open;
+    };
     q('[data-quit]').onclick = async () => {
       if (this.leaveText) return this.onQuit();
       const o = this.quitAsk?.() ?? { title: 'Leave the round?', body: "<p>An unfinished round doesn't count.</p>", ok: 'Leave', cancel: 'Keep playing' };
@@ -1376,6 +1402,7 @@ export class Course3D {
       b.onclick = () => {
         if (this.mode !== 'aim' || b.disabled) return;
         this.setClub(b.dataset.club as ClubId);
+        openTray(false);
         sfx('tick');
       };
     });
@@ -1430,10 +1457,10 @@ export class Course3D {
     const view = q('[data-view]');
     view.onclick = () => this.setView(this.view === 'play' ? 'target' : 'play');
     const practice = q('[data-practice]');
-    practice.onclick = () => {
+    if (practice) practice.onclick = () => {
       if (this.mode !== 'aim' || this.strokes > 0) return;
       this.practice = !this.practice;
-      practice.textContent = this.practice ? 'Practice: on' : 'Practice';
+      practice.textContent = this.practice ? 'Practice swings: on' : 'Practice swings';
       practice.setAttribute('aria-pressed', String(this.practice));
       practice.classList.toggle('on', this.practice);
       this.hint(this.practice ? "Practice swings don't count. Switch it off to start your round." : '');
@@ -1466,16 +1493,29 @@ export class Course3D {
       }
       this.setStrike(y, x);
     };
+    // a tap puts the dot there; a drag moves it from where it is, with the ball blown up so it shows round your thumb
+    let from = { x: 0, y: 0, shape: 0, spin: 0 };
     ball.onpointerdown = (e) => {
       if (this.mode !== 'aim') return;
       down = true;
       ball.setPointerCapture(e.pointerId);
       set(e);
+      from = { x: e.clientX, y: e.clientY, shape: this.shape, spin: this.spin };
+      ball.classList.add('big');
     };
-    ball.onpointermove = (e) => down && this.mode === 'aim' && set(e);
+    ball.onpointermove = (e) => {
+      if (!down || this.mode !== 'aim') return;
+      let x = from.shape + (e.clientX - from.x) / 46;
+      let y = from.spin + (e.clientY - from.y) / 46;
+      const d = Math.max(1, Math.hypot(x, y));
+      x /= d;
+      y /= d;
+      this.setStrike(y, x);
+    };
     ball.onpointerup = ball.onpointercancel = () => {
       if (down) sfx('tick');
       down = false;
+      ball.classList.remove('big');
     };
   }
 
@@ -1549,9 +1589,11 @@ export class Course3D {
       const w = this.windMoves(plan, at);
       const far = Math.round(Math.abs(w.along) / 3);
       const bits = [Math.abs(w.side) < 2 ? '' : `${Math.round(Math.abs(w.side))} ft ${w.side > 0 ? 'right' : 'left'}`, far < 1 ? '' : `${far} yd ${w.along > 0 ? 'long' : 'short'}`].filter(Boolean);
-      breeze = `<span class="wind">Wind: <b>${bits.join(', ') || 'no effect'}</b></span>`;
+      breeze = bits.join(', ') || 'no effect';
     }
-    const key = [this.club, this.type, plan.power.toFixed(2), this.spin.toFixed(1), plan.boost, plan.cleanLie, breeze, lie, surf, wet, side, tilt, this.hole.id].join();
+    const does = this.overlay.querySelector('[data-wind-does]');
+    if (does && does.textContent !== breeze) does.textContent = breeze;
+    const key = [this.club, this.type, plan.power.toFixed(2), this.spin.toFixed(1), plan.boost, plan.cleanLie, lie, surf, wet, side, tilt, this.hole.id].join();
     if (key === this.landKey) return;
     this.landKey = key;
     const box = (r: number) => [{ x: -r, y: -r }, { x: r, y: -r }, { x: r, y: r }, { x: -r, y: r }];
@@ -1563,7 +1605,7 @@ export class Course3D {
     const ground = wet ? 'Water' : surf === 'green' ? `${firm < 0.2 ? 'Soft' : firm < 0.38 ? 'Medium' : 'Firm'} green` : GROUND[surf];
     const lies = lie === 'rough' && !plan.cleanLie ? '<span>Rough: <b>less spin</b></span>' : lie === 'sand' && !plan.cleanLie ? '<span>Sand: <b>less spin</b></span>' : '';
     const lay = side ? `<span>Sidehill: <b>curves ${side}</b></span>` : tilt ? `<span>${tilt}</span>` : '';
-    el.innerHTML = `${breeze}${lay}${lies}<span>${ground}</span><span><b>${act}</b></span>`;
+    el.innerHTML = `${lay}${lies}<span><b>${act}</b> · ${ground}</span>`;
   }
 
   // a pitch mark where a ball came down on the green
@@ -1579,7 +1621,7 @@ export class Course3D {
     this.view = v;
     const b = this.overlay.querySelector('[data-view]');
     if (!b) return;
-    b.textContent = v === 'target' ? 'Back' : 'Target';
+    b.querySelector('span')!.textContent = v === 'target' ? 'Back' : 'Target';
     b.setAttribute('aria-pressed', String(v === 'target'));
     b.classList.toggle('on', v === 'target');
   }
@@ -1591,6 +1633,10 @@ export class Course3D {
     this.golfer.holdClub(c);
     if (c === 'putter' && this.hole.tour) this.readGreen();
     this.overlay.querySelectorAll<HTMLButtonElement>('[data-club]').forEach((x) => x.classList.toggle('on', x.dataset.club === c));
+    const name = this.overlay.querySelector('[data-bag-name]');
+    if (name) name.textContent = LABEL[c];
+    const far = this.overlay.querySelector('[data-bag-yd]');
+    if (far) far.textContent = c === 'putter' ? 'Drag down, let go' : `${yd(CLUBS[c].carry[1])} full`;
   }
 
   // The planned power that would carry this club about to the pin, before wind and slopes: a starting point.
@@ -1656,6 +1702,8 @@ export class Course3D {
   private setStrokes() {
     const el = this.overlay.querySelector('[data-strokes]');
     if (el) el.textContent = String(this.strokes);
+    const no = this.overlay.querySelector('[data-shot-no]');
+    if (no) no.textContent = this.holesInRound > 1 ? `Shot ${this.strokes + (this.mode === 'aim' || this.mode === 'fly' || this.mode === 'cart' ? 1 : 0)}` : '';
   }
 
   // The how-to card: three picture steps and a button. Shown the first time on this device for each kind of game,
@@ -1760,6 +1808,87 @@ export class Course3D {
     if (this.drink) el.innerHTML = `<b>${pour(this.drink.kind, this.hole, this.houseMenu).name}</b><span>${this.drink.shots >= HOLE_LONG ? 'this hole' : `${this.drink.shots} ${this.drink.shots === 1 ? 'swing' : 'swings'} left`}</span>`;
   }
 
+  // ---------- news from round the club ----------
+  // A line at the top while you're between shots ("Marc birdied 7"), one at a time, never during a swing (Dec 27, Robbie)
+  private newsLine: string[] = [];
+  private newsUntil = 0;
+  private newsNext = 0;
+  news(text: string) {
+    if (!this.newsLine.includes(text)) this.newsLine.push(text);
+    // an old story isn't news: the last few only
+    this.newsLine = this.newsLine.slice(-4);
+  }
+  private stepNews() {
+    const el = this.overlay.querySelector('[data-news]') as HTMLElement | null;
+    if (!el) return;
+    const now = performance.now();
+    const quiet = this.mode === 'aim' && !this.drag?.kind;
+    if (!el.hidden && (!quiet || now > this.newsUntil)) {
+      el.hidden = true;
+      this.newsNext = now + 6000;
+    } else if (el.hidden && quiet && now > this.newsNext && this.newsLine.length) {
+      el.textContent = this.newsLine.shift()!;
+      el.hidden = false;
+      this.newsUntil = now + 4500;
+    }
+  }
+
+  // ---------- the caddie ----------
+  // With a caddie on your bag, tap them (or their button) for how they'd play the shot in front of you. Without one
+  // there's only Hank, on the tee, with his word on the hole.
+  private showCaddie() {
+    const b = this.overlay.querySelector('[data-caddie]') as HTMLElement | null;
+    if (!b) return;
+    this.advice = null;
+    const mine = !!this.golfer.mate && !this.hole.putterOnly;
+    const hank = !mine && !this.drill && this.strokes === 0 && !!(this.hole.teeTip || (this.number === 1 && this.starter));
+    b.hidden = !(mine || hank);
+    if (b.hidden) return;
+    const who = mine ? 'Caddie' : 'Hank';
+    if (b.dataset.who !== who) {
+      b.dataset.who = who;
+      const face = golferThumb(mine ? caddieLookOf(this.golfer.spec) : HANK_SPEC, 96);
+      b.innerHTML = `${face ? `<img src="${face}" alt="">` : ''}<span>${who}</span>`;
+      b.setAttribute('aria-label', mine ? 'Ask your caddie' : "Hank's tip");
+    }
+  }
+  private caddieAt(cx: number, cy: number) {
+    const mate = this.golfer.mate;
+    if (!mate || this.hole.putterOnly) return false;
+    const r = this.renderer.domElement.getBoundingClientRect();
+    const ray = new THREE.Raycaster();
+    ray.setFromCamera(new THREE.Vector2(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1), this.camera);
+    return ray.intersectObject(mate.group, true).length > 0;
+  }
+  private showTip(text: string, who = '') {
+    const el = this.overlay.querySelector('[data-tip]') as HTMLElement | null;
+    if (!el) return;
+    el.hidden = !text;
+    if (text) {
+      el.innerHTML = `<small>${who}</small><p>${text}</p>`;
+      this.hint('');
+    }
+  }
+  private advice: { key: string; text: string } | null = null;
+  private async askCaddie() {
+    if (this.mode !== 'aim') return;
+    const el = this.overlay.querySelector('[data-tip]') as HTMLElement;
+    if (!el.hidden) return this.showTip('');
+    sfx('tick');
+    if (!this.golfer.mate) return this.showTip(this.hole.teeTip ?? this.starter ?? '', 'Hank');
+    const key = `${this.hole.id}:${this.strokes}:${this.pos.x.toFixed(1)}:${this.pos.y.toFixed(1)}`;
+    if (this.advice?.key === key) return this.showTip(this.advice.text, 'Your caddie');
+    this.showTip('Let me look...', 'Your caddie');
+    const wind = this.shotWind();
+    const putt = this.club === 'putter';
+    const { allowed, want } = this.lie();
+    const text = await caddieTip({ hole: this.hole, pos: { ...this.pos }, wind, putt, clubs: allowed, want, boost: this.boost(), cleanLie: !!this.fx()?.clean });
+    // only if they're still standing over the same ball
+    if (this.mode !== 'aim' || key !== `${this.hole.id}:${this.strokes}:${this.pos.x.toFixed(1)}:${this.pos.y.toFixed(1)}`) return;
+    this.advice = { key, text };
+    if (!el.hidden) this.showTip(text, 'Your caddie');
+  }
+
   // ---------- the beverage cart ----------
 
   private order(kind: Drink | null) {
@@ -1788,6 +1917,7 @@ export class Course3D {
     if (!c) return;
     const x = c.getContext('2d')!;
     const { x0, y0, x1, y1 } = this.hole.bounds;
+    const k2 = c.width / 132; // drawn at twice its size, so it's sharp on a phone
     const s = Math.min((c.width - 12) / (x1 - x0), (c.height - 12) / (y1 - y0));
     const ox = (c.width - (x1 - x0) * s) / 2;
     const oy = (c.height - (y1 - y0) * s) / 2;
@@ -1797,7 +1927,7 @@ export class Course3D {
       b.width = c.width;
       b.height = c.height;
       const g = b.getContext('2d')!;
-      const step = 1 / s;
+      const step = k2 / s;
       for (let yy = y0; yy < y1; yy += step * 2)
         for (let xx = x0; xx < x1; xx += step * 2) {
           const p = { x: xx, y: yy };
@@ -1810,10 +1940,10 @@ export class Course3D {
               : '#4d8193'
             : ({ green: '#86c977', fairway: '#62a957', fringe: '#4f8f47', rough: '#3a6533', path: '#cbb88f', wood: '#a77a4e', stone: '#d8cfbd', sand: '#e8d8a8', rock: '#3b3633', cinder: '#6a4436' } as Record<string, string>)[surf];
           const [a, bb] = px(p);
-          g.fillRect(a, bb - 2, 2.2, 2.2);
+          g.fillRect(a, bb - 2 * k2, 2.2 * k2, 2.2 * k2);
         }
       g.strokeStyle = '#1e3a26';
-      g.lineWidth = 1.2;
+      g.lineWidth = 1.2 * k2;
       for (const w of this.hole.walls) {
         g.beginPath();
         g.moveTo(...px(w.a));
@@ -1825,7 +1955,7 @@ export class Course3D {
         if (p.r < 1) continue;
         const [a, bb] = px(p);
         g.beginPath();
-        g.arc(a, bb, 1.6, 0, Math.PI * 2);
+        g.arc(a, bb, 1.6 * k2, 0, Math.PI * 2);
         g.fill();
       }
       this.miniBase = b;
@@ -1835,14 +1965,15 @@ export class Course3D {
     const [cx, cy] = px(this.hole.cup);
     x.fillStyle = '#b8955a';
     x.beginPath();
-    x.arc(cx, cy, 3, 0, Math.PI * 2);
+    x.arc(cx, cy, 3 * k2, 0, Math.PI * 2);
     x.fill();
     const b = this.shot ? { x: this.ball.position.x, y: -this.ball.position.z } : this.pos;
     const [bx, by] = px(b);
     if (this.mode === 'aim' || this.mode === 'meter') {
       const reach = this.club === 'putter' ? 30 : carryOf(this.club, Math.max(this.power, 0.6), this.boost());
       x.strokeStyle = 'rgba(255,255,255,.85)';
-      x.setLineDash([3, 3]);
+      x.lineWidth = k2;
+      x.setLineDash([3 * k2, 3 * k2]);
       x.beginPath();
       x.moveTo(bx, by);
       x.lineTo(bx + Math.sin(this.aim) * reach * s, by - Math.cos(this.aim) * reach * s);
@@ -1852,7 +1983,7 @@ export class Course3D {
     x.fillStyle = '#fff';
     x.strokeStyle = '#163b2c';
     x.beginPath();
-    x.arc(bx, by, 3.2, 0, Math.PI * 2);
+    x.arc(bx, by, 3.2 * k2, 0, Math.PI * 2);
     x.fill();
     x.stroke();
   }
@@ -1962,6 +2093,7 @@ export class Course3D {
     this.power = 0;
     this.onAimStart?.(this.strokes);
     this.onRest?.();
+    this.onLineUp?.();
     // after the tee shot, every shot starts lined up on the pin, unless a building stands in the way (a dogleg round a
     // city block): then down the hole, at the furthest point of its flyover line you can see from here
     if (this.strokes > 0) this.aim = this.openLine();
@@ -1977,17 +2109,21 @@ export class Course3D {
     // the climb or drop to the pin, when it's enough to matter: it changes how far a shot has to fly
     const rise = (heightAt(this.hole, this.hole.cup.x, this.hole.cup.y) - heightAt(this.hole, this.pos.x, this.pos.y)) * SCALE;
     const slope = !putt && Math.abs(rise) >= 6 ? ` · ${Math.round(Math.abs(rise))} ft ${rise < 0 ? 'down' : 'up'}` : '';
-    if (dist) dist.textContent = this.drill ? `${away(d, putt)}${slope}` : `${away(d, putt)} to the pin${slope}`;
+    if (dist && this.drill) dist.textContent = `${away(d, putt)}${slope}`;
+    else if (dist) {
+      const [n, unit] = away(d, putt).split(' ');
+      dist.innerHTML = `${n}<small>${unit}</small>`;
+      this.overlay.querySelector('[data-rise]')!.textContent = slope ? `${Math.round(Math.abs(rise))} ft ${rise < 0 ? 'down' : 'up'}` : 'to the pin';
+    }
+    this.setStrokes();
+    this.showCaddie();
     this.fitHud();
     const first = this.number === 1 && this.strokes === 0 && !this.drill;
-    // on a tee where the hole wants a particular club, Hank says so (the Windy City)
-    const teeTip = this.strokes === 0 && !this.drill && !this.practice ? this.hole.teeTip : undefined;
     const tip = this.number === 1 && this.strokes === 1 && want !== 'putter';
     this.hint(
-      teeTip
-        ? `Hank: ${teeTip}`
-        : first
-        ? this.starter ? `Hank: ${this.starter}` : 'Drag to aim. Tap to swing.'
+      // (what Hank thinks of the hole waits behind his button, so it's never in the way: showCaddie)
+      first
+        ? 'Drag to aim. Tap to swing.'
         : tip
           ? this.real ? 'Drag the dot on the ball for spin. Tap Stock for a punch or a flop.' : 'Drag the dot on the ball for spin, or to bend the shot. Mind the wind.'
           : '',
@@ -2001,7 +2137,8 @@ export class Course3D {
     const el = this.renderer.domElement;
     el.style.touchAction = 'none';
     el.addEventListener('pointerdown', (e) => {
-      this.canvasDown();
+      // a tap away from an open menu or tip only shuts it: it's never a swing
+      const shut = this.canvasDown();
       if (this.mode === 'fly') return this.endFlyover();
       // the hole's over: a tap skips the replay, then the close-up
       if (this.mode === 'done') {
@@ -2012,7 +2149,7 @@ export class Course3D {
       if (this.mode === 'meter') return this.tapSwing();
       if (this.mode !== 'aim') return;
       el.setPointerCapture(e.pointerId);
-      this.drag = { x: e.clientX, y: e.clientY, aim: this.aim, power: this.power, kind: '' };
+      this.drag = { x: e.clientX, y: e.clientY, aim: this.aim, power: this.power, kind: '', shut };
     });
     el.addEventListener('pointermove', (e) => {
       const d = this.drag;
@@ -2033,6 +2170,15 @@ export class Course3D {
       const d = this.drag;
       this.drag = null;
       if (!d || this.mode !== 'aim') return;
+      if (!d.kind && d.shut) {
+        if (this.club === 'putter') this.golfer.setPose('address');
+        return;
+      }
+      // a tap on your caddie: what they'd play
+      if (!d.kind && this.caddieAt(e.clientX, e.clientY)) {
+        if (this.club === 'putter') this.golfer.setPose('address');
+        return this.askCaddie();
+      }
       // a tap on the 1st tee's cooler: Reginald and the tray, not a swing
       if (!d.kind && this.coolerAt(e.clientX, e.clientY)) {
         if (this.club === 'putter') this.golfer.setPose('address');
@@ -2218,10 +2364,16 @@ export class Course3D {
     // righties have the meter on the left, out of the way of the golfer; lefties on the right
     m.classList.toggle('lefty', this.golfer.spec.hand === 'left');
     this.mark(this.overlay.querySelector('[data-plan]') as HTMLElement, barX(this.meterAt(this.power)));
+    const goal = this.overlay.querySelector('[data-planmark]') as HTMLElement;
+    goal.style.setProperty('--at', `${barX(this.meterAt(this.power)) * 100}%`);
+    goal.textContent = `${Math.round(this.power * 100)}%`;
+    // the 100 mark makes way for the plan's when they'd sit on each other
+    (this.overlay.querySelector('[data-full]') as HTMLElement).hidden = barX(this.meterAt(1)) - barX(this.meterAt(this.power)) < 0.07;
     (this.overlay.querySelector('[data-gold]') as HTMLElement).style.cssText = 'display:none';
     (this.overlay.querySelector('[data-pure]') as HTMLElement).style.cssText = 'display:none';
-    (this.overlay.querySelector('[data-swing-tip]') as HTMLElement).textContent = 'Tap on the gold line';
+    (this.overlay.querySelector('[data-swing-tip]') as HTMLElement).textContent = 'Tap at the gold mark';
     this.hint('');
+    this.showTip('');
     sfx('tick');
   }
 
@@ -2248,6 +2400,7 @@ export class Course3D {
     const miss = m.x - IMPACT;
     const error = accuracyError(miss, m.half);
     const box = this.overlay.querySelector('[data-swing]') as HTMLElement;
+    (this.overlay.querySelector('[data-swing-tip]') as HTMLElement).textContent = '';
     if (this.clearMeter) this.showResult(box, m.p, error === 0);
     else box.hidden = true;
     const off = Math.round((m.p - this.power) * 100);
@@ -3733,7 +3886,10 @@ export class Course3D {
           this.camLook.copy(ball).addScaledVector(dir, 150).add(new THREE.Vector3(0, -48, 0));
         } else {
           // up over the golfer's shoulder, high enough to see over the lip
-          this.camPos.copy(ball).addScaledVector(dir, -12).add(new THREE.Vector3(0, 24, 0));
+          // (Dec 27: on real flight a little lower and further back, so your golfer and the ball are in the frame, clear of the
+          // buttons, with the green below)
+          if (this.real) this.camPos.copy(ball).addScaledVector(dir, -20).add(new THREE.Vector3(0, 14, 0));
+          else this.camPos.copy(ball).addScaledVector(dir, -12).add(new THREE.Vector3(0, 24, 0));
           this.camLook.copy(w3(this.hole.cup.x, this.hole.cup.y, cupZ)).lerp(ball, 0.2);
         }
       }
@@ -3782,6 +3938,10 @@ export class Course3D {
     this.cart?.update(dt);
 
 
+    // nothing but the meter and the ball while a swing's on; the news waits
+    const busy = this.mode === 'meter' || this.mode === 'swing' || this.mode === 'roll';
+    if (busy !== this.overlay.classList.contains('swinging')) this.overlay.classList.toggle('swinging', busy);
+    this.stepNews();
     if (this.mode === 'meter') {
       const m = this.meter;
       if (m.phase === 'power') {
