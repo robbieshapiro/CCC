@@ -1,5 +1,5 @@
-// Hole 8, Tiritiri Matangi, the bird island in the Hauraki Gulf (par 3, 140 yd as shown): the breather before the finish
-// (Dec 26, Robbie: "a couple easier 3s or 4s"). A short iron down to a small green, the birds all round it.
+// Hole 8, Moeraki, the round boulders on the Otago coast (par 3, 140 yd as shown): the breather before the finish
+// (Dec 26, Robbie: "a couple easier 3s or 4s"). A short iron down to a small green, boulders in the shallows, penguins ashore.
 // Tighter since Dec 26 (Robbie: -14 in practice): a smaller green in two shelves, pins by its edges, sand short and right.
 // The line: a short iron with backspin at the pin.
 // The green: two shelves side by side, the right one a step up. The bank on the left still feeds a ball in.
@@ -26,7 +26,7 @@ const traps = [greenside(GREEN, 2, 171, 12, 4.5, 3, 4, 0), greenside(GREEN, 21.5
 
 export const tiritiri: Hole = {
   id: 'tiritiri',
-  name: 'Tiritiri Matangi',
+  name: 'Moeraki',
   par: 3,
   theme: 'lakes',
   tour: true,
@@ -34,7 +34,7 @@ export const tiritiri: Hole = {
   greenFirm: 0.65,
   noCart: true,
   yards: 140,
-  blurb: 'The bird island. A short iron over the water to a small green, sand short and right, the sea all round. Shh, kiwi sleeping.',
+  blurb: 'The round boulders and the little penguins. A short iron over the water to a small green, sand short and right, water all round.',
   teeTip: 'Short iron with backspin, right at it. The bank on the left feeds one in.',
   tee: { x: 0, y: 0 },
   cup: pinsOn(GREEN, [[-7, -6]])[0],
@@ -83,8 +83,8 @@ export const tiritiri: Hole = {
     { kind: 'sign', x: 22, y: -12, rot: 0 },
     { kind: 'kiwisign', x: -26, y: 8, rot: 0.3 },
     { kind: 'penguins', x: -34, y: 172, rot: 1 },
-    { kind: 'gannets', x: 122, y: 160, rot: 0 },
-    { kind: 'dolphins', x: -80, y: 60, rot: 0.6 },
-    { kind: 'yacht', x: 240, y: 320, rot: 0.9, color: '#e6392f' },
+    { kind: 'boulders', x: 52, y: 128, rot: 0.5 },
+    { kind: 'boulders', x: -62, y: 120, rot: -0.6 },
+    { kind: 'furseals', x: 70, y: 218, rot: 0.4 },
   ],
 };

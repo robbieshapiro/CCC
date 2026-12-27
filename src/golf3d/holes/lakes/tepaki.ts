@@ -1,10 +1,10 @@
-// Hole 3, Te Paki, the giant dunes of the far north (par 4, 465 yd as shown, playing far shorter). Dec 26, Robbie: "a
+// Hole 3, Tititea, Mount Aspiring (par 4, 465 yd as shown, playing far shorter). Dec 26, Robbie: "a
 // straight downhill launch driver that can run out far for an easier eagle". Off the top of the world, 260 ft down onto
-// the face of a long green dune that falls all the way to the green.
+// the face of a long green hill that falls all the way to the green.
 // The bold line: a driver straight down the middle. It lands on the slope and runs, and a pure one runs on.
 // The safe line: a wood to the slope and a wedge or a chip.
 // The green: big and nearly flat, the reward.
-// The secret: the Sandboard Run. The boarders' track slides down the left of the dune. A drive that finds it goes.
+// The secret: the Luge. Its track slides down the left of the hill. A drive that finds it goes.
 import { band, blob, rect } from '../../terrain';
 import type { Hole, V2 } from '../../types';
 import { greenside } from '../woods';
@@ -30,7 +30,7 @@ const traps = [greenside(GREEN, 33, 611, 8, 9, 2, 3.6, 0), greenside(GREEN, -37,
 
 export const tepaki: Hole = {
   id: 'tepaki',
-  name: 'Te Paki',
+  name: 'Tititea',
   par: 4,
   theme: 'lakes',
   tour: true,
@@ -38,7 +38,7 @@ export const tepaki: Hole = {
   turf: { ...TUSSOCK_TURF, fairwayRoll: 0.69 },
   greenFirm: 0.4,
   yards: 465,
-  blurb: 'The giant dunes at the top of the country. Two hundred and forty feet straight down, and the whole hill runs to the green.',
+  blurb: 'Off the shoulder of Mount Aspiring. Two hundred and forty feet straight down, and the whole hill runs to the green.',
   teeTip: 'Launch it. A pure driver down the middle runs and runs, and an eagle putt is waiting.',
   tee: { x: 0, y: 0 },
   cup: pinsOn(GREEN, [[-9, -5]])[0],
@@ -79,7 +79,7 @@ export const tepaki: Hole = {
   movers: [],
   pushes: [],
   zones: [{ id: 'sandboard', poly: band(RUN, 9) }],
-  secret: { name: 'The Sandboard Run', zone: 'sandboard', hint: "The boarders' track slides down the left side of the dune, packed hard. Land a drive on it and hold on." },
+  secret: { name: 'The Luge', zone: 'sandboard', hint: "The luge track slides down the left side of the hill, packed hard. Land a drive on it and hold on." },
   flyover: [
     { x: 0, y: -30 },
     { x: 0, y: 240 },
@@ -89,8 +89,8 @@ export const tepaki: Hole = {
   decor: [
     { kind: 'teebox', x: 0, y: 0 },
     { kind: 'sign', x: 22, y: -12, rot: 0 },
-    { kind: 'dolphins', x: 110, y: 290, rot: 1.4 },
-    { kind: 'whale', x: -330, y: 620, rot: 0.6 },
+    { kind: 'kea', x: -26, y: 14 },
+    { kind: 'falls', x: -300, y: 760, rot: 0.5, scale: 150 },
     { kind: 'yacht', x: 300, y: 560, rot: 1.2, color: '#ffb627' },
     { kind: 'kayak', x: -100, y: 480, rot: 1.1 },
   ],

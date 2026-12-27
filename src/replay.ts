@@ -39,7 +39,7 @@ export type ReplayData = {
 export type ReplayRow = { id: number; kind: ReplayKind; avatar?: import('./api/types').Avatar; name: string; label: string; hole?: number | null; score: number; mine: boolean; at: string };
 // "Eagle on Wrigleyville" with its hole: "Eagle on hole 5, Wrigleyville"
 export const withHoleNo = (label: string, i: number | null | undefined, name?: string) =>
-  i == null ? label : name ? label.replace(` on ${name}`, ` on hole ${i + 1}, ${name}`) : label.replace(/ on (.+)$/, ` on hole ${i + 1}, $1`);
+  i == null ? label : name && label.includes(` on ${name}`) ? label.replace(` on ${name}`, ` on hole ${i + 1}, ${name}`) : label.replace(/ on (.+)$/, ` on hole ${i + 1}, $1`);
 // day: the day it was played (a card's pin and wind are that day's)
 export type Replay = { id: number; kind: ReplayKind; name: string; avatar: import('./api/types').Avatar; day?: string; data: ReplayData };
 

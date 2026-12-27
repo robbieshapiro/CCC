@@ -1,4 +1,4 @@
-// Hole 1, Pewhairangi, the Bay of Islands (par 5, 640 yd as shown). Off a headland, 28 ft
+// Hole 1, Takapo, the lake and its church (par 5, 640 yd as shown). Off a headland, 28 ft
 // down to an island of fairway, over the channel to a smaller one, and over again to the green on the last.
 // The bold line: a nuked driver to the end of the first island, then another off the deck, over both channels.
 // The safe line: a driver, a wood or a long iron to the second island, and an iron in: three.
@@ -35,7 +35,7 @@ const traps = [greenside(GREEN, -58, 782, 9, 6, 2, 4, 0.2), greenside(GREEN, -54
 
 export const steamer: Hole = {
   id: 'steamer',
-  name: 'Pēwhairangi',
+  name: 'Takapō',
   par: 5,
   theme: 'lakes',
   tour: true,
@@ -46,7 +46,7 @@ export const steamer: Hole = {
   chipDrop: 0.7,
   greenFirm: 0.6,
   yards: 640,
-  blurb: 'Kia ora! The Bay of Islands. Island to island, over the channels, to a green in two shelves on the last one.',
+  blurb: 'Kia ora! Lake Tekapo, with lupins on the shore and the little stone church. Island to island, over the channels, to a green in two shelves on the last one.',
   teeTip: 'Driver down the first island, a wood to the second, then an iron in. Only a nuke gets home in two.',
   tee: { x: 0, y: -65 },
   cup: pinsOn(GREEN, [[-7, 9]])[0],
@@ -98,9 +98,8 @@ export const steamer: Hole = {
     { kind: 'sign', x: 22, y: -77, rot: 0 },
     { kind: 'nzflag', x: -34, y: -45, rot: 0 },
     { kind: 'steamer', x: -420, y: 560, rot: 1.571 },
-    { kind: 'yacht', x: 300, y: 330, rot: 1.4, color: '#e6392f' },
-    { kind: 'dolphins', x: -110, y: 250, rot: 1.2 },
+    { kind: 'church', x: 30, y: 1090, rot: 0.5 },
     { kind: 'kayak', x: 96, y: 300, rot: 1.4 },
-    { kind: 'furseals', x: 86, y: 600, rot: 0.8 },
+    { kind: 'kea', x: -24, y: -40 },
   ],
 };

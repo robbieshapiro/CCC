@@ -1,6 +1,6 @@
-// Hole 5, Muriwai, the gannet cliffs (par 3, 160 yd as shown; 250 until Dec 26, Robbie: an iron you can spin). From a headland down to a green on an
-// island of its own, the sea all round it and very close on the right. The gannets nest on the rock beside it, hundreds
-// of them, wheeling about.
+// Hole 5, Wanaka, the lone tree in the lake (par 3, 160 yd as shown; 250 until Dec 26, Robbie: an iron you can spin). From a headland down to a green on an
+// island of its own, the lake all round it and very close on the right. The Wanaka tree stands in the
+// water behind it.
 // The green (Dec 23): three shelves, stepping down from the back left toward the cliff.
 // The bold line: a short iron or an easy long iron with backspin, a club less for the drop, at the pin's shelf. There's sand along the
 // back too.
@@ -32,7 +32,7 @@ const traps = [greenside(GREEN, 0, 213.5, 11, 4.5, 2, 3.2, 0), greenside(GREEN, 
 
 export const theledge: Hole = {
   id: 'theledge',
-  name: 'Muriwai',
+  name: 'Wānaka',
   par: 3,
   theme: 'lakes',
   tour: true,
@@ -44,8 +44,8 @@ export const theledge: Hole = {
   greenFirm: 0.6,
   noCart: true,
   yards: 160,
-  blurb: 'The gannet cliffs. A long way down to an island green that steps toward the edge. The sea is right there on the right.',
-  teeTip: 'A short iron, or an easy long iron, with backspin. It hops, bites and comes back. Right is the sea.',
+  blurb: 'Down to an island green that steps toward the edge, with the famous tree standing in the lake behind it. The water is right there on the right.',
+  teeTip: 'A short iron, or an easy long iron, with backspin. It hops, bites and comes back. Right is the lake.',
   tee: { x: 0, y: 19 },
   cup: pinsOn(GREEN, [[-11, -8]])[0],
   pins: pinsOn(GREEN, [[-11, -8], [-11, 8], [10, -5], [10, 6]]),
@@ -94,9 +94,9 @@ export const theledge: Hole = {
     { kind: 'falls', x: -90, y: 450, rot: 0.2, scale: 120 },
     { kind: 'teebox', x: 0, y: 19 },
     { kind: 'sign', x: 22, y: 7, rot: 0 },
-    { kind: 'gannets', x: 108, y: 263, rot: 0 },
-    { kind: 'furseals', x: -60, y: 130, rot: 0.4 },
-    { kind: 'whale', x: 160, y: 560, rot: 0.3 },
+    { kind: 'wanakatree', x: 44, y: 312, rot: 0.3 },
+    { kind: 'kayak', x: -70, y: 110, rot: 0.9 },
+    { kind: 'kea', x: 22, y: 34 },
     { kind: 'yacht', x: -240, y: 420, rot: 0.1, color: '#2fa36b' },
   ],
 };

@@ -1,6 +1,6 @@
-// Hole 2, Motukokako, the Hole in the Rock (par 3, 180 yd as shown). From one island across the channel to a green on
-// another, a deep bunker across its front and cliffs all round. The great rock with the hole through it stands behind,
-// and the boats go through.
+// Hole 2, Aoraki, the glacier lake (par 3, 180 yd as shown). From one island across the channel to a green on
+// another, a deep bunker across its front and cliffs all round. Icebergs drift behind it, under
+// the mountain.
 // The green (Dec 23): two shelves, side by side, the right one a step up.
 // Tighter since Dec 26 (Robbie: -14 in practice): pins by the edges, sand behind as well as in front.
 // The bold line: a full long iron, all carry, onto the pin's shelf.
@@ -33,7 +33,7 @@ const traps = [greenside(GREEN, -2, 272.5, 11, 4, 3, 4.2, 0.1), greenside(GREEN,
 
 export const keapoint: Hole = {
   id: 'keapoint',
-  name: 'Motukōkako',
+  name: 'Aoraki',
   par: 3,
   theme: 'lakes',
   tour: true,
@@ -45,7 +45,7 @@ export const keapoint: Hole = {
   greenFirm: 0.6,
   noCart: true,
   yards: 180,
-  blurb: 'The Hole in the Rock. Over the channel to a green in two shelves on its own island, sand front and back, cliffs all round.',
+  blurb: 'Aoraki, the highest mountain in the country, straight ahead. Over the glacier lake to a green in two shelves on its own island, sand front and back, cliffs all round.',
   teeTip: 'A full long iron at the pin\'s shelf. Or play the islet short right and pitch it close.',
   tee: { x: 0, y: 46 },
   cup: pinsOn(GREEN, [[-10, -5]])[0],
@@ -93,10 +93,9 @@ export const keapoint: Hole = {
     { kind: 'teebox', x: 0, y: 46 },
     { kind: 'sign', x: 22, y: 34, rot: 0 },
     { kind: 'kiwisign', x: -30, y: 58, rot: 0.3 },
-    { kind: 'holeinrock', x: 40, y: 640, rot: 0, scale: 1 },
-    { kind: 'penguins', x: 72, y: 122, rot: 0.6 },
+    { kind: 'icebergs', x: 30, y: 520, rot: 0 },
+    { kind: 'kea', x: 72, y: 172 },
     { kind: 'kayak', x: -90, y: 230, rot: 1.2 },
-    { kind: 'dolphins', x: -110, y: 80, rot: 0.4 },
-    { kind: 'yacht', x: -260, y: 460, rot: 0.2, color: '#2b6cd4' },
+    { kind: 'icebergs', x: -190, y: 250, rot: 1.3 },
   ],
 };
