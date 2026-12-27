@@ -1457,7 +1457,7 @@ export class Course3D {
       }
       this.setStrike(y, x);
     };
-    // a tap puts the dot there; a drag moves it from where it is, with the ball blown up so it shows round your thumb
+    // a tap puts the dot there; a drag moves it from where it is
     let from = { x: 0, y: 0, shape: 0, spin: 0 };
     ball.onpointerdown = (e) => {
       if (this.mode !== 'aim') return;
@@ -1465,7 +1465,6 @@ export class Course3D {
       ball.setPointerCapture(e.pointerId);
       set(e);
       from = { x: e.clientX, y: e.clientY, shape: this.shape, spin: this.spin };
-      ball.classList.add('big');
     };
     ball.onpointermove = (e) => {
       if (!down || this.mode !== 'aim') return;
@@ -1479,7 +1478,6 @@ export class Course3D {
     ball.onpointerup = ball.onpointercancel = () => {
       if (down) sfx('tick');
       down = false;
-      ball.classList.remove('big');
     };
   }
 

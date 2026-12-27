@@ -3066,8 +3066,7 @@ button.btn.np-hat { width: 100%; margin: 4px 0 10px; background: #c4202a; color:
 /* the spin ball: no words round it, and it grows clear of your thumb while you drag */
 .g3-ui.g3-ui .g3-strike { top: auto !important; bottom: calc(136px + env(safe-area-inset-bottom, 0px)); transform: none; grid-template-columns: 70px !important; grid-template-areas: 'ball' 'lab'; justify-items: center; }
 .g3-ui .g3-strike > small { display: none; }
-.g3-ui.g3-ui .g3-strike .g3-ball { width: 66px; height: 66px; transition: transform 0.15s; transform-origin: 100% 100%; z-index: 2; }
-.g3-ui .g3-strike .g3-ball.big { transform: translate(-46px, -56px) scale(2); }
+.g3-ui.g3-ui .g3-strike .g3-ball { width: 66px; height: 66px; }
 .g3-ui.g3-ui .g3-strike > b { font-size: 12px; padding: 3px 10px; border: 0; white-space: nowrap; background: rgba(10, 24, 18, 0.72); }
 .g3-ui .g3-strike .g3-type { min-width: 70px; min-height: 40px; margin-top: 4px; border: 0; background: rgba(10, 24, 18, 0.82); font-size: 13px; }
 .g3-ui .g3-strike .g3-type.on { background: #ffd23f; }
@@ -3076,8 +3075,6 @@ button.btn.np-hat { width: 100%; margin: 4px 0 10px; background: #c4202a; color:
 .g3-ui .g3-caddie { position: absolute; left: max(14px, env(safe-area-inset-left, 0px)); bottom: calc(136px + env(safe-area-inset-bottom, 0px)); width: 62px; padding: 0; border: 0; background: none; color: var(--cream); display: grid; justify-items: center; gap: 0; cursor: pointer; }
 .g3-ui.lefty .g3-caddie { left: auto; right: max(14px, env(safe-area-inset-right, 0px)); }
 .g3-ui.lefty .g3-strike { right: auto; left: max(14px, env(safe-area-inset-left, 0px)); }
-.g3-ui.lefty .g3-strike .g3-ball { transform-origin: 0 100%; }
-.g3-ui.lefty .g3-strike .g3-ball.big { transform: translate(46px, -56px) scale(2); }
 .g3-ui .g3-caddie[hidden] { display: none; }
 .g3-caddie img { width: 56px; height: 56px; border-radius: 50%; object-fit: cover; background: rgba(10, 24, 18, 0.72); box-shadow: 0 0 0 2px var(--gold); }
 .g3-caddie span { margin-top: -7px; padding: 2px 9px; border-radius: 999px; background: rgba(10, 24, 18, 0.92); font-size: 11px; font-weight: 800; }
