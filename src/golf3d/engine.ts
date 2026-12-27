@@ -880,8 +880,10 @@ export class Course3D {
     this.setStrokes();
     this.miniBase = null;
     this.placeGhosts();
+    const diff = total.strokes - total.par;
+    const mood = total.par && diff < 0 ? 'hot' : diff > 2 ? 'cold' : 'even';
     if (opts.cart && !hole.noCart && !hole.putterOnly)
-      this.cart = opts.cart === 'reginald' ? new ReginaldTray(this.scene, hole, (k) => this.order(k)) : new CartGirl(this.scene, hole, (k) => this.order(k), opts.cart === 'shots');
+      this.cart = opts.cart === 'reginald' ? new ReginaldTray(this.scene, hole, (k, said) => this.order(k, said), mood) : new CartGirl(this.scene, hole, (k, said) => this.order(k, said), opts.cart === 'shots', mood);
     // the 1st tee's cooler (Nov 20): there for whoever finds it, never offered
     this.cooler = null;
     if (opts.cooler && !opts.cart && !hole.noCart && !hole.putterOnly && this.world) this.placeCooler();
@@ -1337,9 +1339,10 @@ export class Course3D {
         <div class="g3-bag" data-tray role="group" aria-label="Pick a club" hidden>
           ${this.bag.map((c) => `<button data-club="${c}" ${this.hole?.putterOnly && c !== 'putter' ? 'hidden' : ''}><b>${LABEL[c]}</b><small>${c === 'putter' ? 'roll' : yd(CLUBS[c].carry[1])}</small></button>`).join('')}
         </div>
-        <button class="g3-nudge" data-nudge="-1" aria-label="Aim left"><i aria-hidden="true"></i></button>
         <button class="g3-pick" data-bag aria-expanded="false" aria-label="Change club"><b data-bag-name></b><small data-bag-yd></small></button>
-        <button class="g3-nudge right" data-nudge="1" aria-label="Aim right"><i aria-hidden="true"></i></button>
+        <button class="g3-go" data-swing-go>Swing</button>
+        <p class="g3-pull" data-pull hidden>Pull down to putt</p>
+        <div class="g3-nudges"><button class="g3-nudge" data-nudge="-1" aria-label="Aim left"><i aria-hidden="true"></i></button><button class="g3-nudge right" data-nudge="1" aria-label="Aim right"><i aria-hidden="true"></i></button></div>
         ${this.drill && this.drill.stations.length > 1 ? '<button class="g3-pill" data-station>Next spot</button>' : ''}
         <button class="g3-hurry" data-hurry aria-label="Hold to speed up the ball"><i aria-hidden="true">»</i><small>Hold</small></button>
       </div>
@@ -1366,6 +1369,12 @@ export class Course3D {
       this.showTip('');
       openTray(q('[data-tray]').hidden);
       sfx('tick');
+    };
+    // the one main button: it starts the swing, just as a tap on the course does
+    q('[data-swing-go]').onclick = () => {
+      openTray(false);
+      this.showTip('');
+      if (this.mode === 'aim' && this.club !== 'putter') this.startSwing();
     };
     q('[data-caddie]').onclick = () => {
       openTray(false);
@@ -1636,7 +1645,11 @@ export class Course3D {
     const name = this.overlay.querySelector('[data-bag-name]');
     if (name) name.textContent = LABEL[c];
     const far = this.overlay.querySelector('[data-bag-yd]');
-    if (far) far.textContent = c === 'putter' ? 'Drag down, let go' : `${yd(CLUBS[c].carry[1])} full`;
+    if (far) far.textContent = c === 'putter' ? 'On the green' : yd(CLUBS[c].carry[1]);
+    const go = this.overlay.querySelector('[data-swing-go]') as HTMLElement | null;
+    if (go) go.hidden = c === 'putter';
+    const pull = this.overlay.querySelector('[data-pull]') as HTMLElement | null;
+    if (pull) pull.hidden = c !== 'putter';
   }
 
   // The planned power that would carry this club about to the pin, before wind and slopes: a starting point.
@@ -1736,7 +1749,7 @@ export class Course3D {
     }
     // each game says only what matters for it, in a few short lines (Nov 18: the same four controls on every card read
     // as noise)
-    const SWING = ['👆', 'Drag to aim. Tap to swing, tap again in the gold.'];
+    const SWING = ['👆', 'Drag to aim. Tap Swing, then tap again in the gold.'];
     const PUTT = ['🟢', 'On the green: drag down, let go.'];
     const cards: Record<string, [string, string[][]]> = {
       round: ['The course', [['🏌️', 'Fewest shots wins.'], SWING, PUTT, ['🍹', 'Wave the cart down. Every drink helps one way.']]],
@@ -1891,7 +1904,7 @@ export class Course3D {
 
   // ---------- the beverage cart ----------
 
-  private order(kind: Drink | null) {
+  private order(kind: Drink | null, said = '') {
     this.overlay.classList.remove('carting');
     if (kind) {
       // a fireball is good for one swing; the other drinks for the rest of the hole
@@ -1910,6 +1923,8 @@ export class Course3D {
     }
     this.showDrink();
     this.toAim();
+    // a word from them as they go
+    if (said) this.hint(said);
   }
 
   private mini() {
@@ -2123,7 +2138,7 @@ export class Course3D {
     this.hint(
       // (what Hank thinks of the hole waits behind his button, so it's never in the way: showCaddie)
       first
-        ? 'Drag to aim. Tap to swing.'
+        ? 'Drag to aim, then tap Swing.'
         : tip
           ? this.real ? 'Drag the dot on the ball for spin. Tap Stock for a punch or a flop.' : 'Drag the dot on the ball for spin, or to bend the shot. Mind the wind.'
           : '',
@@ -3428,7 +3443,7 @@ export class Course3D {
   private openApres() {
     this.apres?.parent?.remove(this.apres);
     this.apres = null;
-    this.cart = new ReginaldTray(this.scene, this.hole, (k) => this.order(k));
+    this.cart = new ReginaldTray(this.scene, this.hole, (k, said) => this.order(k, said));
     this.mode = 'cart';
     this.overlay.classList.add('carting');
     this.cart.arrive(this.pos, this.aim, this.overlay.querySelector('[data-cart]') as HTMLElement);
