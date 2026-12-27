@@ -298,7 +298,7 @@ export class Course3D {
   private overlay: HTMLElement;
   private raf = 0;
   private glLost = false; // the graphics have been dropped and not yet given back
-  private unNudge = () => {};
+  private letGo = () => {};
   private last = performance.now();
   private clock = 0; // hole clock: drives movers, matches the physics
   private slow = 0; // seconds spent below a smooth frame rate, for the automatic quality drop
@@ -529,7 +529,7 @@ export class Course3D {
 
   destroy() {
     this.clearHold();
-    this.unNudge();
+    this.letGo();
     cancelAnimationFrame(this.raf);
     window.removeEventListener('resize', this.onResize);
     window.removeEventListener('keydown', this.onKey);
@@ -1344,12 +1344,9 @@ export class Course3D {
       <div class="g3-read g3-land" data-land hidden></div>
       <div class="g3-cart" data-cart hidden></div>
       <div class="g3-bottom">
-        <div class="g3-bag" data-tray role="group" aria-label="Pick a club" hidden>
+        <div class="g3-bag" role="group" aria-label="Pick a club">
           ${this.bag.map((c) => `<button data-club="${c}" ${this.hole?.putterOnly && c !== 'putter' ? 'hidden' : ''}><b>${LABEL[c]}</b><small>${c === 'putter' ? 'roll' : yd(CLUBS[c].carry[1])}</small></button>`).join('')}
         </div>
-        <button class="g3-nudge" data-nudge="-1" aria-label="Aim left"><i aria-hidden="true"></i></button>
-        <button class="g3-pick" data-bag aria-expanded="false" aria-label="Change club"><b data-bag-name></b><small data-bag-yd></small></button>
-        <button class="g3-nudge right" data-nudge="1" aria-label="Aim right"><i aria-hidden="true"></i></button>
         ${this.drill && this.drill.stations.length > 1 ? '<button class="g3-pill" data-station>Next spot</button>' : ''}
         <button class="g3-view" data-view aria-pressed="false" aria-label="See the target"><span>Target</span></button>
         <button class="g3-hurry" data-hurry aria-label="Hold to speed up the ball"><i aria-hidden="true">»</i><small>Hold</small></button>
@@ -1367,26 +1364,11 @@ export class Course3D {
       sfx('tick');
     };
     sheet.addEventListener('click', () => openMenu(false));
-    const openTray = (on: boolean) => {
-      q('[data-tray]').hidden = !on;
-      q('[data-bag]').setAttribute('aria-expanded', String(on));
-    };
-    q('[data-bag]').onclick = () => {
-      // nothing to pick from on a mini golf hole, or with one club that fits the lie
-      if (this.mode !== 'aim' || this.hole.putterOnly || this.overlay.querySelectorAll('[data-club]:not(:disabled):not([hidden])').length < 2) return;
-      this.showTip('');
-      openTray(q('[data-tray]').hidden);
-      sfx('tick');
-    };
-    q('[data-caddie]').onclick = () => {
-      openTray(false);
-      this.askCaddie();
-    };
+    q('[data-caddie]').onclick = () => this.askCaddie();
     q('[data-tip]').onclick = () => this.showTip('');
     this.canvasDown = () => {
-      const open = !q('[data-tray]').hidden || !q('[data-tip]').hidden || !sheet.hidden;
+      const open = !q('[data-tip]').hidden || !sheet.hidden;
       openMenu(false);
-      openTray(false);
       this.showTip('');
       return open;
     };
@@ -1413,7 +1395,6 @@ export class Course3D {
       b.onclick = () => {
         if (this.mode !== 'aim' || b.disabled) return;
         this.setClub(b.dataset.club as ClubId);
-        openTray(false);
         sfx('tick');
       };
     });
@@ -1426,45 +1407,17 @@ export class Course3D {
       this.hurrying = true;
     });
     hurry.addEventListener('contextmenu', (e) => e.preventDefault());
-    // the aim arrows: hold to keep turning. One hold at a time for both arrows, and it stops however the finger comes
-    // off: a second press, a lift anywhere, the app going to the background, the shot starting, or 3 seconds at most
-    // (Nov 26, Eli: the aim kept spinning after letting go, a hold whose timer was never cleared)
-    let hold = { timer: 0, until: 0 };
+    // it stops however the finger comes off: a lift anywhere, a cancel, or the app going to the background
     const stopHold = () => {
       this.hurrying = false;
-      window.clearInterval(hold.timer);
-      hold = { timer: 0, until: 0 };
     };
     for (const ev of ['pointerup', 'pointercancel', 'blur'] as const) window.addEventListener(ev, stopHold);
     document.addEventListener('visibilitychange', stopHold);
-    this.unNudge = () => {
+    this.letGo = () => {
       stopHold();
       for (const ev of ['pointerup', 'pointercancel', 'blur'] as const) window.removeEventListener(ev, stopHold);
       document.removeEventListener('visibilitychange', stopHold);
     };
-    this.overlay.querySelectorAll<HTMLButtonElement>('[data-nudge]').forEach((b) => {
-      const dir = Number(b.dataset.nudge);
-      const step = () => {
-        if (this.mode !== 'aim' || performance.now() > hold.until) return stopHold();
-        this.aim += dir * (this.club === 'putter' ? 0.004 : 0.008);
-      };
-      b.onpointerdown = (e) => {
-        e.preventDefault();
-        stopHold();
-        try {
-          b.setPointerCapture(e.pointerId);
-        } catch {
-          /* fine */
-        }
-        hold.until = performance.now() + 3000;
-        step();
-        hold.timer = window.setInterval(step, 60);
-      };
-      b.onpointerup = stopHold;
-      b.onpointerleave = stopHold;
-      b.onpointercancel = stopHold;
-      b.onlostpointercapture = stopHold;
-    });
     const view = q('[data-view]');
     view.onclick = () => this.setView(this.view === 'play' ? 'target' : 'play');
     const practice = q('[data-practice]');
@@ -1644,10 +1597,6 @@ export class Course3D {
     this.golfer.holdClub(c);
     if (c === 'putter' && this.hole.tour) this.readGreen();
     this.overlay.querySelectorAll<HTMLButtonElement>('[data-club]').forEach((x) => x.classList.toggle('on', x.dataset.club === c));
-    const name = this.overlay.querySelector('[data-bag-name]');
-    if (name) name.textContent = LABEL[c];
-    const far = this.overlay.querySelector('[data-bag-yd]');
-    if (far) far.textContent = c === 'putter' ? 'Drag down, let go' : yd(CLUBS[c].carry[1]);
   }
 
   // The planned power that would carry this club about to the pin, before wind and slopes: a starting point.
