@@ -97,6 +97,14 @@ const MENUS: Record<string, Menu> = {
     water: { name: 'Table Mountain spring water', colour: '#d6eef2', note: 'From the tap at the foot' },
     fireball: { name: 'Springbokkie shot', colour: '#3f8a3a', note: 'Mint and cream' },
   },
+  izu: {
+    palmer: { name: 'Hot green tea', colour: '#9cb84a', note: 'Calming' },
+    lager: { name: 'Shizuoka lager, ice cold', colour: '#e6c25c' },
+    espresso: { name: 'Canned coffee, hot', colour: '#4a2e1c', note: 'From the machine by the bus stop' },
+    transfusion: { name: 'Yuzu highball', colour: '#f0dc7a', note: 'Whisky, soda, yuzu' },
+    water: { name: 'Mountain spring water', colour: '#d8eef0', note: 'Off Mount Amagi' },
+    fireball: { name: 'Warm sake', colour: '#f2ead2', note: 'It goes down too easily' },
+  },
   chicago: {
     palmer: { name: 'Italian beef, dipped', colour: '#8a5a33', note: 'Heavy' },
     lager: { name: 'Old Style tallboy', colour: '#e1b84f' },

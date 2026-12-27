@@ -87,14 +87,14 @@ const tier = () =>
   });
 
 const leafMats = new Map<string, THREE.MeshStandardMaterial>();
-function leafMaterial(color: THREE.Color, kind: 'leaf' | 'needle', own: boolean, painted = false) {
-  const key = `${color.getHexString()}|${kind}|${painted}`;
+function leafMaterial(color: THREE.Color, kind: 'leaf' | 'needle', own: boolean, painted = false, pale = false) {
+  const key = `${color.getHexString()}|${kind}|${painted}|${pale}`;
   const hit = own ? undefined : leafMats.get(key);
   if (hit) return hit;
   // lighter than the painted ball: the texture and the gaps between leaves darken it again
   const c = color.clone();
   c.getHSL(hsl);
-  if (!painted) c.setHSL(hsl.h, Math.min(0.55, hsl.s), Math.min(0.62, hsl.l * 1.25 + 0.09));
+  if (!painted && !pale) c.setHSL(hsl.h, Math.min(0.55, hsl.s), Math.min(0.62, hsl.l * 1.25 + 0.09));
   const m = new THREE.MeshStandardMaterial({ color: c, map: sprayTex(kind), alphaTest: 0.4, roughness: 0.85, side: THREE.DoubleSide, envMapIntensity: 0.7, vertexColors: painted });
   m.onBeforeCompile = (sh) => {
     sh.uniforms.uTime = time;
@@ -117,7 +117,7 @@ function leafMaterial(color: THREE.Color, kind: 'leaf' | 'needle', own: boolean,
 }
 
 // A crown laid out clump by clump (the maples, the cypresses and pines of the coast): leaves on each, in its own colour
-type Crown = { clumps: { at: [number, number, number]; w: number; h: number; color: string }[]; wood: THREE.BufferGeometry | null };
+type Crown = { clumps: { at: [number, number, number]; w: number; h: number; color: string; pale?: boolean }[]; wood: THREE.BufferGeometry | null };
 const grown = new WeakMap<Crown, THREE.BufferGeometry>();
 function crown(c: Crown) {
   const hit = grown.get(c);
@@ -129,7 +129,8 @@ function crown(c: Crown) {
     g.scale(k.w * 1.15, k.h * 1.2, k.w * 1.15).translate(...k.at);
     const col = new THREE.Color(k.color);
     col.getHSL(hsl);
-    col.setHSL(hsl.h, Math.min(0.72, hsl.s), Math.min(0.6, hsl.l * 1.12 + 0.06));
+    // (pale: blossom, which stays as light as it's painted)
+    col.setHSL(hsl.h, Math.min(0.72, hsl.s), k.pale ? hsl.l : Math.min(0.6, hsl.l * 1.12 + 0.06));
     const n = g.attributes.position.count;
     const a = new Float32Array(n * 3);
     for (let i = 0; i < n; i++) a.set([col.r, col.g, col.b], i * 3);
@@ -401,7 +402,7 @@ export function naturalise(root: THREE.Object3D, fading: Set<THREE.Object3D>) {
     const hint = m.userData.hd as string | undefined;
     if (solid && geo.type === 'IcosahedronGeometry' && (par.radius ?? 1) >= 0.8 && isLeafy(mat.color)) {
       const r = (par.radius ?? 1) * 1.08;
-      swap(ball(r > 3 ? 46 : 22), r, r, r, leafMaterial(mat.color, 'leaf', own));
+      swap(ball(r > 3 ? 46 : 22), r, r, r, leafMaterial(mat.color, 'leaf', own, false, hint === 'blossom'));
     } else if (solid && geo.type === 'ConeGeometry' && par.radius >= 1.5 && par.radialSegments >= 7 && par.radius < 12 && isGreen(mat.color)) {
       swap(tier(), par.radius * 1.12, par.height, par.radius * 1.12, leafMaterial(mat.color, 'needle', own));
     } else if (solid && geo.type === 'CapsuleGeometry' && par.radius > 2 && isGreen(mat.color)) {

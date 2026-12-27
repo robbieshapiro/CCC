@@ -275,6 +275,15 @@ const SECRET_FROM: Record<string, { from: V2; clubs: ClubId[]; angles: [number, 
   chapmans: { from: { x: -10, y: 470 }, clubs: ['wood', 'longiron'], angles: [-30, -4] },
   constantia: { from: { x: 0, y: 0 }, clubs: ['driver', 'wood'], angles: [-22, -6], near: 220 },
   muizenberg: { from: { x: 0, y: 0 }, clubs: ['shortiron', 'iron'], angles: [-20, -8] },
+  // the Izu Springs: over the red bridge, a drive onto the picker's track, off the garden bank, through the bamboo, down
+  // the dancer's road, down the fishermen's steps, through the gate along the sandbar
+  sakura: { from: { x: -28, y: 424 }, clubs: ['putter', 'chip'], angles: [-10, 24] },
+  teaterraces: { from: { x: 0, y: 0 }, clubs: ['driver', 'wood'], angles: [8, 22], near: 320 },
+  hotspring: { from: { x: 0, y: -32 }, clubs: ['shortiron', 'longiron'], angles: [-22, -6] },
+  bamboopath: { from: { x: -30, y: 126 }, clubs: ['putter', 'longiron'], angles: [-36, -20], near: 130 },
+  sevenfalls: { from: { x: 50, y: 392 }, clubs: ['putter', 'chip'], angles: [-10, 4], near: 60 },
+  hangingbridge: { from: { x: 0, y: -46 }, clubs: ['shortiron', 'wedge', 'longiron'], angles: [8, 24] },
+  greattorii: { from: { x: 0, y: 420 }, clubs: ['wood', 'longiron'], angles: [0, 10], near: 100 },
   capepoint: { from: { x: 0, y: 440 }, clubs: ['wood'], angles: [4, 14] },
 };
 
@@ -676,7 +685,7 @@ if (mode === 'all' || mode === 'basic') {
   // a course opens on the first day of a period (never Dec 6, the middle of the Powder Bowl's two weeks)
   ok(tourCourses().every((c) => c.opens.length !== 10 || periodOf(c.opens) === c.opens), 'every course opens at the start of a period');
   ok(periodOf('2026-11-29') === '2026-11-29' && periodOf('2026-12-06') === '2026-11-29' && periodOf('2026-12-12') === '2026-11-29' && periodOf('2026-12-13') === '2026-12-13' && periodClosesAt('2026-11-29').toISOString() === '2026-12-13T05:00:00.000Z', "the Powder Bowl's two weeks are one period, Nov 29 to Dec 12, then weekly again");
-  ok(courseFor('2026-10').id === 'highlands' && courseFor('2026-10-30').id === 'caldera' && courseFor('2026-10-30').holes.length === 6 && courseFor('2026-11-08').id === 'westernreserve' && courseFor('2026-11-15').id === 'windycity' && courseFor('2026-11-29').id === 'powderbowl' && courseFor('2026-12-13').id === 'powderbowl' && courseFor('2026-12-20').id === 'emeraldcoast' && courseFor('2026-12-27').id === 'southernlakes', 'October is the Highlands, the Caldera challenge is all six holes, the Western Reserve from Nov 8, then the Windy City from Nov 15, the Powder Bowl from Nov 29 (two weeks, then carrying on: the Red Rock Canyons is a draft, played Dec 13 by Robbie\'s pick), the Emerald Coast from Dec 20, and the Southern Lakes from Dec 27');
+  ok(courseFor('2026-10').id === 'highlands' && courseFor('2026-10-30').id === 'caldera' && courseFor('2026-10-30').holes.length === 6 && courseFor('2026-11-08').id === 'westernreserve' && courseFor('2026-11-15').id === 'windycity' && courseFor('2026-11-29').id === 'powderbowl' && courseFor('2026-12-13').id === 'powderbowl' && courseFor('2026-12-20').id === 'emeraldcoast' && courseFor('2026-12-27').id === 'southernlakes' && !!courseById('izusprings')?.draft, 'October is the Highlands, the Caldera challenge is all six holes, the Western Reserve from Nov 8, then the Windy City from Nov 15, the Powder Bowl from Nov 29 (two weeks, then carrying on: the Red Rock Canyons is a draft, played Dec 13 by Robbie\'s pick), the Emerald Coast from Dec 20, and the Southern Lakes from Dec 27 (the Cape Peninsula and the Izu Springs are drafts)');
   // every weekly course from Nov 22 has its own look on home (CourseLook), and no two weeks in a row look alike
   {
     const weekly = tourCourses().filter((c) => !c.lab && c.opens >= '2026-11-22');
