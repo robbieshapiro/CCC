@@ -1310,7 +1310,6 @@ export class Course3D {
         }
       </div>
       <canvas class="g3-mini" width="264" height="336" aria-hidden="true"></canvas>
-      <button class="g3-view" data-view aria-pressed="false" aria-label="See the target"><span>Target</span></button>
       <div class="g3-drink" data-drink hidden></div>
       <div class="g3-power" aria-hidden="true"><i data-power></i></div>
       <div class="g3-strike" data-strike hidden>
@@ -1352,6 +1351,7 @@ export class Course3D {
         <button class="g3-pick" data-bag aria-expanded="false" aria-label="Change club"><b data-bag-name></b><small data-bag-yd></small></button>
         <button class="g3-nudge right" data-nudge="1" aria-label="Aim right"><i aria-hidden="true"></i></button>
         ${this.drill && this.drill.stations.length > 1 ? '<button class="g3-pill" data-station>Next spot</button>' : ''}
+        <button class="g3-view" data-view aria-pressed="false" aria-label="See the target"><span>Target</span></button>
         <button class="g3-hurry" data-hurry aria-label="Hold to speed up the ball"><i aria-hidden="true">»</i><small>Hold</small></button>
       </div>
       <button class="g3-skip" data-skip>Skip flyover</button>`;

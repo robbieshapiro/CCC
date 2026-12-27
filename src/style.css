@@ -3048,7 +3048,6 @@ button.btn.np-hat { width: 100%; margin: 4px 0 10px; background: #c4202a; color:
 .g3-wind span { font-weight: 600; color: #dfe6da; }
 .g3-wind span:empty { display: none; }
 .g3-mini { width: 88px; height: 112px; top: var(--hud-top, 78px); }
-.g3-ui .g3-view { position: absolute; right: max(12px, env(safe-area-inset-right, 0px)); top: calc(var(--hud-top, 78px) + 118px); width: 88px; min-height: 44px; border: 0; border-radius: 10px; background: rgba(10, 24, 18, 0.72); color: var(--cream); font-size: 13px; font-weight: 800; cursor: pointer; }
 .g3-ui .g3-view.on { background: var(--gold); color: var(--green); }
 .g3-news { position: absolute; left: max(14px, env(safe-area-inset-left, 0px)); top: calc(var(--hud-top, 78px) + 38px); max-width: calc(100vw - 134px); box-sizing: border-box; padding: 6px 11px; border-radius: 10px; background: rgba(10, 24, 18, 0.6); font-size: 13px; font-weight: 600; line-height: 1.25; animation: news-in 0.5s ease-out; }
 .g3-news[hidden] { display: none; }
@@ -3120,7 +3119,6 @@ button.btn.np-hat { width: 100%; margin: 4px 0 10px; background: #c4202a; color:
 @media (orientation: landscape) and (max-height: 500px) {
   .g3-title { flex: 0 1 300px; }
   .g3-mini { width: 70px; height: 90px; }
-  .g3-ui .g3-view { top: calc(var(--hud-top, 70px) + 94px); width: 70px; }
   .g3-ui.g3-ui .g3-strike { right: calc(max(14px, env(safe-area-inset-right, 0px)) + 84px); bottom: calc(14px + env(safe-area-inset-bottom, 0px)); }
   .g3-ui.lefty .g3-strike { left: calc(max(14px, env(safe-area-inset-left, 0px)) + 84px); }
   .g3-ui .g3-caddie { bottom: calc(14px + env(safe-area-inset-bottom, 0px)); }
@@ -3188,3 +3186,10 @@ button.btn.np-hat { width: 100%; margin: 4px 0 10px; background: #c4202a; color:
 }
 /* the practice spots' "Next spot" shares the row: everything still fits */
 .g3-ui .g3-bottom > .g3-pill[data-station] { flex: none; height: 58px; padding: 0 10px; border-radius: 18px; font-size: 13px; letter-spacing: 0; }
+/* Target, at the right end of the row by your thumb, where it always was (Dec 27, Robbie) */
+.g3-ui .g3-bottom > .g3-view { flex: 0 0 74px; height: 58px; padding: 0; border-radius: 18px; color: #fff; font: 700 14px var(--font); cursor: pointer; touch-action: manipulation; }
+.g3-ui .g3-bottom > .g3-view.on { color: #101a15; }
+.g3-ui .g3-bottom > .g3-nudge { flex-basis: 54px; }
+.g3-ui .g3-bottom:has([data-station]) > .g3-nudge { flex-basis: 44px; }
+.g3-ui .g3-bottom:has([data-station]) > .g3-view { flex-basis: 62px; }
+.g3-ui .g3-bottom:has([data-station]) > .g3-pill[data-station] { width: 62px; padding: 0 6px; white-space: normal; line-height: 1.2; }
