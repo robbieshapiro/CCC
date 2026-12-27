@@ -14,6 +14,8 @@ export function esc(s: string): string {
 
 export function render(html: string) {
   app().innerHTML = html;
+  // only a course holds the page still; every other screen scrolls (set here, so it can't be left on by a round)
+  document.documentElement.classList.toggle('locked', html.includes('class="g3'));
   // the next screen is up: any "heading out" sheet (dialog.ts holdSheet) has done its job
   document.querySelectorAll('[data-hold]').forEach((x) => x.remove());
   // and the loading card moves on (it waits for the course on a 3D screen)
