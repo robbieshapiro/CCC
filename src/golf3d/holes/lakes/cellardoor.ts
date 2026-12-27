@@ -1,6 +1,6 @@
 // Hole 6, Waiheke, the vineyard island (par 5, 605 yd as shown), a double dogleg, all of it on land (Dec 26, Robbie:
 // "too many holes are the same, these island fairways; a couple can be just normal holes"). One fairway from a terrace
-// down beside the vineyards, which run all along the left (out of bounds), right round a wood at the waterfall, then back
+// down beside the vineyards, which run all along the left (out of bounds), right round a stand of trees at the waterfall, then back
 // left round another, up to a green below the winery. Somewhere out on the left is the cellar door, with a glass poured.
 // The bold line: a driver tight to the corner on the right, then a wood over the second wood to the green.
 // The safe line: down the middle, a second round the corner, and an iron.
@@ -59,7 +59,7 @@ export const cellardoor: Hole = {
   chipDrop: 0.7,
   greenFirm: 0.6,
   yards: 605,
-  blurb: 'The vineyard island. Down beside the vines to the waterfall, right round the wood, then back left and up to a green in two shelves below the winery. The vines are out of bounds.',
+  blurb: 'The vineyard island. Down beside the vines to the waterfall, right at the trees, then back left and up to a green in two shelves below the winery. The vines are out of bounds.',
   teeTip: 'Driver at the waterfall. Hug the corner on the right and you can go for it in two.',
   tee: { x: 0, y: 0 },
   cup: pinsOn(GREEN, [[10, 5]])[0],
@@ -105,8 +105,8 @@ export const cellardoor: Hole = {
     // the poplars along the vines
     ...poplars([{ x: -39, y: 150 }, { x: -39, y: 500 }], 25, 'cd-b', 1),
     ...pohutukawas([[44, 60, 24], [70, 180, 24]]),
-    // the woods: inside the first corner, then inside the second, and round the green
-    ...bush([[132, 330, 36], [142, 400, 34], [66, 230, 30], [112, 270, 32], [110, 570, 26], [112, 632, 30], [74, 680, 40], [230, 620, 36], [214, 700, 36], [236, 460, 30], [56, 790, 34], [186, 800, 32], [70, 850, 32]], 19, 'waiheke', [{ pts: FAIRWAY, half: 27 }, { pts: LANE, half: 9 }, { pts: [GREEN], half: 34 }, { pts: [{ x: 134, y: 884 }], half: 30 }]),
+    // a scatter inside each corner, and round the green (Dec 27, Robbie: the woods were too heavy)
+    ...bush([[132, 330, 40], [142, 400, 36], [70, 235, 30], [112, 632, 34], [74, 680, 40], [230, 620, 40], [214, 700, 36], [56, 790, 34], [186, 800, 32]], 33, 'waiheke', [{ pts: FAIRWAY, half: 27 }, { pts: LANE, half: 9 }, { pts: [GREEN], half: 34 }, { pts: [{ x: 134, y: 884 }], half: 30 }]),
   ],
   movers: [],
   pushes: [],

@@ -182,6 +182,29 @@ function tikouka() {
   return mergeGeometries(parts);
 }
 
+// nikau, New Zealand's own palm: a ringed grey trunk, a fat green shaft, and fronds held up like a feather duster
+function nikau() {
+  const parts = [part(new THREE.CylinderGeometry(0.42, 0.55, 14, 7), '#8d8a7c', at(0, 7, 0)), part(new THREE.CylinderGeometry(0.5, 0.75, 2.6, 7), '#6f9a4a', at(0, 14.8, 0))];
+  for (let i = 0; i < 6; i++) parts.push(part(new THREE.CylinderGeometry(0.56, 0.56, 0.16, 7), '#6d6a5e', at(0, 2 + i * 2, 0)));
+  for (let i = 0; i < 14; i++) parts.push(part(blade(6.2 - (i % 3), 0.95, 7.5 - (i % 3) * 1.6, 0.5, i * 2.4, 15.6, 6), i % 3 ? '#4f7f35' : '#6b9a45'));
+  return mergeGeometries(parts);
+}
+
+// one tree on its own, in play: a tree fern, a cabbage tree or a nikau palm
+const NATIVE = { ponga: { make: ponga, h: 17 }, tikouka: { make: tikouka, h: 22 }, nikau: { make: nikau, h: 22 } };
+const cut = new Map<string, THREE.BufferGeometry>();
+export function native(kind: keyof typeof NATIVE, hgt: number, seed: number) {
+  // the shape is worked out once; each tree has its own copy, which goes when the hole does
+  const geo = cut.get(kind) ?? NATIVE[kind].make();
+  cut.set(kind, geo);
+  const g = new THREE.Group();
+  const o = mesh(geo.clone(), painted());
+  o.rotation.y = seed;
+  o.scale.setScalar(hgt / NATIVE[kind].h);
+  g.add(o);
+  return g;
+}
+
 // harakeke, the flax: a clump of tall strap leaves, a couple of dark flower stalks
 function flax() {
   const parts: THREE.BufferGeometry[] = [];
@@ -498,22 +521,23 @@ export function aotearoa(h: Hole, floor: number, anim: Anim) {
     o.count = n;
     root.add(o);
   };
-  plant(ponga(), 30, 12, 0.7, 1.1, 60);
-  plant(tikouka(), 24, 12, 0.7, 1.1, 60);
-  // the big trees, in clumps, wherever there's room for them (Dec 26, Robbie: more trees)
+  plant(ponga(), 30, 10, 0.7, 1.1, 44);
+  plant(tikouka(), 26, 10, 0.7, 1.1, 44);
+  plant(nikau(), 18, 10, 0.7, 1, 44);
+  // the big trees, one here and one there, on every hole alike (Dec 27, Robbie: too heavy on 6 and 7, scatter them)
   const big: [number, number, number, number][][] = [[], []];
-  for (let t = 0; big[0].length + big[1].length < 64 && t < 500; t++) {
+  for (let t = 0; big[0].length + big[1].length < 22 && t < 900; t++) {
     const c = { x: x0 + (x1 - x0) * rng.next(), y: y0 + (y1 - y0) * rng.next() };
     if (surfaceAt(h, c) !== 'rough' || heightAt(h, c.x, c.y) < 5) continue;
-    for (let i = 0; i < 5; i++) {
-      const p = { x: c.x + (rng.next() - 0.5) * 46, y: c.y + (rng.next() - 0.5) * 46 };
+    for (let i = 0; i < 2; i++) {
+      const p = { x: c.x + (rng.next() - 0.5) * 40, y: c.y + (rng.next() - 0.5) * 40 };
       if (surfaceAt(h, p) !== 'rough' || heightAt(h, p.x, p.y) < 5 || !inPoly(p, h.border)) continue;
-      if ([26, 13].some((r) => Array.from({ length: 10 }, (_, k) => (k * Math.PI) / 5).some((a) => mown({ x: p.x + Math.cos(a) * r, y: p.y + Math.sin(a) * r })))) continue;
+      if ([20, 10].some((r) => Array.from({ length: 10 }, (_, k) => (k * Math.PI) / 5).some((a) => mown({ x: p.x + Math.cos(a) * r, y: p.y + Math.sin(a) * r })))) continue;
       if (Math.hypot(p.x - h.tee.x, p.y - h.tee.y) < 45 || h.posts.some((q) => Math.hypot(q.x - p.x, q.y - p.y) < 13) || h.decor.some((d) => Math.hypot(d.x - p.x, d.y - p.y) < (['gannets', 'falls'].includes(d.kind) ? 70 : 26))) continue;
       if (big.some((l) => l.some((q) => Math.hypot(q[0] - p.x, -q[2] - p.y) < 11))) continue;
       const u = Math.max(0, Math.min(1, ((p.x - h.tee.x) * dirx + (p.y - h.tee.y) * diry) / len2));
       if (Math.hypot(p.x - h.tee.x - dirx * u, p.y - h.tee.y - diry * u) < 46) continue;
-      big[rng.next() < 0.4 ? 0 : 1].push([p.x, ground(p.x, p.y) - 0.4, -p.y, 1.1 + rng.next() * 0.6]);
+      big[rng.next() < 0.7 ? 0 : 1].push([p.x, ground(p.x, p.y) - 0.4, -p.y, 1.1 + rng.next() * 0.6]);
     }
   }
   if (big[0].length) root.add(pohutukawaGrove(big[0]));

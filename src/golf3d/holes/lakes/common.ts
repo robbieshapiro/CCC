@@ -14,7 +14,7 @@ export const TUSSOCK_TURF: NonNullable<Hole['turf']> = { roughKeep: 0.25, roughD
 // pohutukawa, New Zealand's Christmas tree, on the islands' rims: soft, so a ball flies on through the leaves [x, y, ft]
 export const pohutukawas = (at: [number, number, number][]): Post[] => at.map(([x, y, h]) => ({ x, y, r: h * 0.24, h, soft: true, look: 'beech' as const }));
 
-// A stand of native bush in play: pohutukawa and totara, about `every` ft apart in each circle [x, y, r], never within
+// Native trees in play, scattered: pohutukawa, cabbage trees, tree ferns, nikau palms and the odd totara, about `every` ft apart in each circle [x, y, r], never within
 // `clear` ft of the lines given (a fairway's or a lane's middle, with its half-width)
 export function bush(circles: [number, number, number][], every: number, seed: string, keep: { pts: V2[]; half: number }[], clear = 9): Post[] {
   const rng = makeRng(`bush:${seed}`);
@@ -30,8 +30,10 @@ export function bush(circles: [number, number, number][], every: number, seed: s
       const p = { x: Math.round(cx + Math.cos(a) * d), y: Math.round(cy + Math.sin(a) * d) };
       if (out.some((q) => Math.hypot(q.x - p.x, q.y - p.y) < every)) continue;
       if (keep.some((k) => k.pts.some((q, i) => near(p, q, k.pts[i + 1] ?? q) < k.half + clear))) continue;
-      const h = 24 + Math.round(rng.next() * 12);
-      out.push({ ...p, r: h * 0.24, h, soft: true, look: rng.next() < 0.45 ? 'beech' : 'oak' });
+      const k = rng.next();
+      const look = k < 0.32 ? 'beech' : k < 0.57 ? 'tikouka' : k < 0.77 ? 'ponga' : k < 0.9 ? 'nikau' : 'oak';
+      const h = (look === 'oak' ? 26 : look === 'ponga' ? 16 : 20) + Math.round(rng.next() * 7);
+      out.push({ ...p, r: h * (look === 'beech' || look === 'oak' ? 0.24 : look === 'ponga' ? 0.3 : 0.16), h, soft: true, look });
     }
   return out;
 }

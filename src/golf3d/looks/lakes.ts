@@ -10,7 +10,7 @@ import { mat, mesh } from '../props';
 import { heightAt, inPoly, levelOf } from '../terrain';
 import type { Decor, Hole } from '../types';
 import { coastalDecor } from '../coastal';
-import { aotearoa, fuse, kiwiSign, nzFlag, pohutukawa, pohutukawaGrove, rugby, totara, woolshed } from './aotearoa';
+import { aotearoa, fuse, kiwiSign, native, nzFlag, pohutukawa, pohutukawaGrove, rugby, totara, woolshed } from './aotearoa';
 import { yacht } from './cape';
 import { penguins } from './capelife';
 import { dolphins, gannets, person, sealRock, seaLife, whale } from './lakeslife';
@@ -559,6 +559,7 @@ export const lakes: Kit = {
       t.scale.setScalar(p.h / 22);
       return t;
     }
+    if (p.look === 'ponga' || p.look === 'tikouka' || p.look === 'nikau') return native(p.look, p.h, p.x + p.y);
     if (p.look === 'poplar') return poplar(p.h, Math.round(p.x + p.y));
     if (p.look === 'rock') {
       const t = stack(p.h, Math.round(p.x + p.y));

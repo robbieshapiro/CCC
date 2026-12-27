@@ -17,6 +17,11 @@ export const TOUR_CUP_R = 0.6;
 export const PIN_R = 0.07;
 export const PIN_H = 7.5;
 const PIN_E = 0.35; // how much of the pace into it comes back
+// A full shot into the hole (Dec 27, 2026, Robbie: too many holes in one and eagles; one par 3 tee shot in 22 went in on
+// the Emerald Coast). On real flight anything but a putt or a chip has to find the middle of the cup, and be dying as it
+// gets there; one that catches the edge lips out, and one that comes off the stick rarely drops.
+const LONG_CUP = 0.35; // how much of the cup's width takes it
+const LONG_DROP = 0.4; // and how much of the pace a putt could have
 const PIN_RUB = 0.9; // and how much of the rest it keeps
 // cupScale: the Midway's Lid curse halves it
 export const cupR = (h: Hole) => (h.tour ? TOUR_CUP_R : CUP_R) * (h.cupScale ?? 1);
@@ -351,6 +356,9 @@ export function simulate(h: Hole, from: V2, shot: Shot, keepFrames = true): Resu
           : FRICTION[s];
   const landing = (s: Surface) => (s === 'rough' && h.turf ? h.turf.roughKeep : s === 'fairway' && h.turf?.fairwayKeep != null ? h.turf.fairwayKeep : LANDING[s]);
   const stick = real ? heightAt(h, h.cup.x, h.cup.y) : 0;
+  const long = !!real && !h.plainLook && shot.club !== 'putter' && shot.club !== 'chip';
+  let struck = false; // a full shot that has been off the stick: it hardly ever spins back in
+  let lipped = false; // it has just caught the cup and spun out; it can't drop again on the same pass
   // A move from a to where the ball is now: if it met the stick on the way, put it back at the stick and send it off
   const offPin = (ax: number, ay: number, az: number) => {
     const reach = BALL_R + PIN_R;
@@ -390,13 +398,23 @@ export function simulate(h: Hole, from: V2, shot: Shot, keepFrames = true): Resu
     vx = (vx - into * nx) * PIN_RUB - PIN_E * into * nx;
     vy = (vy - into * ny) * PIN_RUB - PIN_E * into * ny;
     vz *= PIN_RUB;
+    // off a full shot, only a dead square one falls down the stick: the rest come off it clear of the hole
+    const m2 = Math.hypot(nx, ny) || 1;
+    if (long && Math.abs(mx * ny - my * nx) / (Math.sqrt(a) * m2) > 0.12) {
+      lipped = true;
+      struck = true;
+      const out = vx * nx + vy * ny;
+      if (out < 3) {
+        vx += (3 - out) * nx;
+        vy += (3 - out) * ny;
+      }
+    }
     flying = false;
     sound('pin', 'pin');
     if (keepFrames) frames.push({ x, y, z, t });
     return true;
   };
   const inCrown = new Set<number>(); // tree crowns the ball is passing through
-  let lipped = false; // it has just caught the cup and spun out; it can't drop again on the same pass
   const vented = new Map<string, number>();
 
   const sound = (key: string, s: Sound['s']) => {
@@ -473,7 +491,7 @@ export function simulate(h: Hole, from: V2, shot: Shot, keepFrames = true): Resu
         }
         if (!inPoly({ x, y }, h.border)) return finish(false, true);
         // dropped straight in
-        if (Math.hypot(x - h.cup.x, y - h.cup.y) < R) {
+        if (!lipped && Math.hypot(x - h.cup.x, y - h.cup.y) < R * (long ? 0.45 : 1)) {
           x = h.cup.x;
           y = h.cup.y;
           z -= CUP_DEPTH;
@@ -623,12 +641,13 @@ export function simulate(h: Hole, from: V2, shot: Shot, keepFrames = true): Resu
         const off = Math.min(R, Math.abs(vx * (h.cup.y - y) - vy * (h.cup.x - x)) / v);
         // (on real flight a chip drops at a putt's pace: chipDrop under 1 made good chips hop the hole. Dec 23, Hunter)
         let cap = h.tour ? DROP_SPEED * (h.cupEase ?? 1) * (shot.club === 'putter' ? 1 : h.flight === 'real' ? Math.max(1, h.chipDrop ?? 1) : (h.chipDrop ?? 1)) * Math.sqrt(1 - (off / R) ** 2) : Infinity;
+        if (long) cap *= off < R * LONG_CUP * (struck ? 0.4 : 1) ? LONG_DROP : 0.12;
         // the stick stops one rolling straight at it: off the pole it's slow enough to fall, at up to about three times
         // the pace that would have dropped without it
         const hitPin = !!real && off < BALL_R + PIN_R && Math.hypot(vx, vy) > cap;
         if (hitPin) {
           const square = Math.sqrt(1 - (off / (BALL_R + PIN_R)) ** 2);
-          cap = DROP_SPEED * (1 + 2 * square);
+          cap = DROP_SPEED * (long ? 0.1 : 1) * (1 + 2 * square);
           sound('pin', 'pin');
         }
         if (Math.hypot(vx, vy) <= cap) {

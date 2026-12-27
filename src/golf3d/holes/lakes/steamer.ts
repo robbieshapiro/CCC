@@ -8,7 +8,7 @@
 import { band, blob, rect } from '../../terrain';
 import type { Hole, V2 } from '../../types';
 import { greenside } from '../woods';
-import { TUSSOCK_TURF, edgeOf, isles, landBridge, pinsOn, pohutukawas, shelfGreen, stacks } from './common';
+import { TUSSOCK_TURF, edgeOf, isles, landBridge, pinsOn, bush, pohutukawas, shelfGreen, stacks } from './common';
 
 const TOP = 44;
 const GREEN = { x: -50, y: 805, rx: 20, ry: 17 };
@@ -78,6 +78,7 @@ export const steamer: Hole = {
   ],
   walls: [],
   posts: [
+    ...bush([[6, 270, 46], [30, 556, 40], [-46, 806, 38], [-155, 376, 32], [146, 726, 30], [-24, -104, 34]], 26, 'steamer', [{ pts: [{ x: 4, y: 216 }, { x: 8, y: 340 }], half: 34 }, { pts: TRACK, half: 9 }, { pts: [{ x: 0, y: -65 }, { x: 28, y: 554 }], half: 26 }, { pts: [GREEN], half: 30 }], 5),
     ...pohutukawas([[-32, -97, 24], [56, 226, 24], [-40, 326, 22], [-86, 832, 24], [-22, 842, 22]]),
     ...stacks([[-70, 200, 34], [96, 420, 40], [-110, 640, 30]]),
   ],

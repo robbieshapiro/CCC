@@ -10,7 +10,7 @@
 import { band, blob, rect } from '../../terrain';
 import type { Hole, V2 } from '../../types';
 import { greenside } from '../woods';
-import { TUSSOCK_TURF, edgeOf, isles, pinsOn, pohutukawas, shelfGreen, stacks } from './common';
+import { TUSSOCK_TURF, edgeOf, isles, pinsOn, bush, pohutukawas, shelfGreen, stacks } from './common';
 
 const TOP = 22;
 const TURF = 11;
@@ -75,6 +75,7 @@ export const keapoint: Hole = {
   ],
   walls: [],
   posts: [
+    ...bush([[-135, 176, 28], [66, 176, 22], [-32, 20, 30]], 20, 'keapoint', [{ pts: RAMP, half: 11 }, { pts: [{ x: 0, y: 46 }, GREEN], half: 22 }], 5),
     ...pohutukawas([[-44, 32, 24], [88, 200, 20], [-27, 302, 18], [28, 306, 18]]),
     ...stacks([[-86, 130, 30], [120, 250, 44], [-90, 320, 38]]),
   ],

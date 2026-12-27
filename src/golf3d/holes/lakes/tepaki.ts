@@ -8,7 +8,7 @@
 import { band, blob, rect } from '../../terrain';
 import type { Hole, V2 } from '../../types';
 import { greenside } from '../woods';
-import { TUSSOCK_TURF, edgeOf, isles, pinsOn, pohutukawas, shelfGreen, stacks } from './common';
+import { TUSSOCK_TURF, edgeOf, isles, pinsOn, bush, pohutukawas, shelfGreen, stacks } from './common';
 
 const GREEN = { x: 0, y: 633, rx: 23, ry: 19 };
 const FOOT = 12;
@@ -35,7 +35,7 @@ export const tepaki: Hole = {
   theme: 'lakes',
   tour: true,
   // dune grass, slick and firm: a ball that lands on the slope keeps going
-  turf: { ...TUSSOCK_TURF, fairwayRoll: 0.6 },
+  turf: { ...TUSSOCK_TURF, fairwayRoll: 0.69 },
   greenFirm: 0.4,
   yards: 465,
   blurb: 'The giant dunes at the top of the country. Two hundred and forty feet straight down, and the whole hill runs to the green.',
@@ -72,6 +72,7 @@ export const tepaki: Hole = {
   ],
   walls: [],
   posts: [
+    ...bush([[0, 250, 52], [0, 360, 52], [0, 470, 52], [-155, 305, 32], [153, 420, 30], [0, 676, 40]], 24, 'tepaki', [{ pts: [{ x: 0, y: 196 }, { x: 0, y: 617 }], half: 32 }, { pts: RUN, half: 10 }, { pts: [GREEN], half: 36 }], 5),
     ...pohutukawas([[-30, -48, 24], [32, -44, 22], [40, 673, 24], [-40, 675, 22]]),
     ...stacks([[-90, 140, 44], [96, 180, 50], [100, 645, 40]]),
   ],
