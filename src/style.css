@@ -3154,10 +3154,10 @@ button.btn.np-hat { width: 100%; margin: 4px 0 10px; background: #c4202a; color:
   .cart-drinks button { min-height: 60px; padding: 7px 9px; }
   }
 
-/* one plain look for the play screen (Dec 27, Robbie: no gold tiles). Dark glass for everything, white for the one main
-   button and whatever's picked, the app's plain type throughout. Gold is only ever the meter's: tap here. */
+/* one plain look for the play screen (Dec 27, Robbie: no gold tiles). Dark glass for everything, white only for
+   whatever's picked, the app's plain type throughout. Gold is only ever the meter's: tap here. */
 .g3-ui { --glass: rgba(14, 20, 18, 0.62); }
-.g3-ui.g3-ui.g3-ui :is(.g3-menu, .g3-title, .g3-dist, .g3-score, .g3-wind, .g3-view, .g3-news, .g3-drink, .g3-read, .g3-hint, .g3-type, .g3-pick, .g3-nudges, .g3-tap, .g3-bottom > .g3-pill, .g3-strike > b) { background: var(--glass); border: 0; -webkit-backdrop-filter: blur(14px) saturate(1.3); backdrop-filter: blur(14px) saturate(1.3); }
+.g3-ui.g3-ui.g3-ui :is(.g3-menu, .g3-title, .g3-dist, .g3-score, .g3-wind, .g3-view, .g3-news, .g3-drink, .g3-read, .g3-hint, .g3-type, .g3-pick, .g3-nudge, .g3-tap, .g3-bottom > .g3-pill, .g3-strike > b) { background: var(--glass); border: 0; -webkit-backdrop-filter: blur(14px) saturate(1.3); backdrop-filter: blur(14px) saturate(1.3); }
 .g3-ui.g3-ui.g3-ui .g3-mini { background: var(--glass); }
 .g3-title b { font: 700 16px/1.25 var(--font); }
 .g3-title small { font-size: 12px; letter-spacing: 0; text-transform: none; font-weight: 600; color: rgba(255, 255, 255, 0.75); }
@@ -3170,14 +3170,8 @@ button.btn.np-hat { width: 100%; margin: 4px 0 10px; background: #c4202a; color:
 .g3-ui.g3-ui.g3-ui .g3-bottom > .g3-pick { flex: 1 1 0; background: var(--glass); color: #fff; border-radius: 18px; height: 58px; padding: 0 8px; }
 .g3-pick b { font-size: 15px; white-space: nowrap; }
 .g3-pick small { opacity: 0.75; font-weight: 600; }
-.g3-ui .g3-bottom > .g3-go { flex: 1.15 1 0; height: 58px; border: 0; border-radius: 18px; background: #fff; color: #101a15; font-size: 18px; font-weight: 800; cursor: pointer; touch-action: manipulation; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25); }
-.g3-ui .g3-go:active { transform: scale(0.97); }
-.g3-ui .g3-go[hidden], .g3-pull[hidden] { display: none; }
-.g3-pull { flex: 1.15 1 0; margin: 0; text-align: center; font-size: 14px; font-weight: 700; text-shadow: 0 1px 6px rgba(0, 0, 0, 0.6); }
-.g3-nudges { flex: 1 1 0; display: flex; height: 58px; border-radius: 18px; overflow: hidden; }
-.g3-ui .g3-nudges .g3-nudge { flex: 1; min-width: 44px; height: 100%; padding: 0; border: 0; background: none; display: grid; place-items: center; cursor: pointer; touch-action: none; }
-.g3-ui .g3-nudges .g3-nudge + .g3-nudge { border-left: 1px solid rgba(255, 255, 255, 0.16); }
-.g3-ui .g3-nudges .g3-nudge:active { background: rgba(255, 255, 255, 0.22); }
+.g3-ui .g3-bottom > .g3-nudge { flex: 0 0 64px; height: 58px; padding: 0; border-radius: 18px; display: grid; place-items: center; }
+.g3-ui .g3-bottom > .g3-nudge:active { background: rgba(255, 255, 255, 0.25) !important; }
 .g3-nudge i, .g3-nudge.right i { width: 11px; height: 11px; margin: 0 -4px 0 0; border: solid #fff; border-width: 0 0 2.5px 2.5px; transform: rotate(45deg); }
 .g3-nudge.right i { margin: 0 0 0 -4px; border-width: 2.5px 2.5px 0 0; }
 .g3-bag { background: rgba(14, 20, 18, 0.9); left: max(12px, env(safe-area-inset-left, 0px)); transform: none; }
@@ -3189,11 +3183,8 @@ button.btn.np-hat { width: 100%; margin: 4px 0 10px; background: #c4202a; color:
 .g3-ui .g3-bottom > .g3-hurry.on { background: #fff; color: #101a15; }
 .g3-swing.clear.vertical .g3-swing-bar { border-width: 2px; border-color: rgba(255, 255, 255, 0.9); }
 @media (orientation: landscape) and (max-height: 500px) {
-  .g3-ui.g3-ui.g3-ui .g3-bottom > .g3-pick { flex: 0 0 130px; }
-  .g3-ui .g3-bottom > .g3-go, .g3-pull { flex: 0 0 150px; }
-  .g3-nudges { flex: 0 0 120px; }
+  .g3-ui.g3-ui.g3-ui .g3-bottom > .g3-pick { flex: 0 0 200px; }
   .g3-bag { left: 50%; transform: translateX(-50%); }
 }
 /* the practice spots' "Next spot" shares the row: everything still fits */
-.g3-ui .g3-nudges { min-width: 90px; }
 .g3-ui .g3-bottom > .g3-pill[data-station] { flex: none; height: 58px; padding: 0 10px; border-radius: 18px; font-size: 13px; letter-spacing: 0; }
