@@ -297,7 +297,7 @@ function countdown(month: string, course: Course, field: number, open = false) {
   const ends = periodClosesAt(month);
   const day = new Date(ends.getTime() - 1).toLocaleDateString('en-US', { timeZone: 'America/New_York', month: 'short', day: 'numeric' });
   return `<div class="countdown${look(course)}"${lookAttrs(course)} data-countdown="${ends.getTime()}">
-    <span>${esc(course.name.replace(/ Course$/, ''))} closes in</span><b data-left>…</b>
+    <span>Closes in</span><b data-left>…</b>
     <small>${
       open
         ? `<em class="cd-purse">💰 ${money(openFloor())} Open purse</em> · top 10 paid`

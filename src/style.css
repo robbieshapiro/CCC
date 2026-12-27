@@ -310,6 +310,10 @@ html.locked, html.locked body { overflow: hidden; overscroll-behavior: none; }
 .summary-card h1 { font-size: 56px; }
 .summary-card h1 small { font-size: 26px; color: var(--gold); }
 .summary-card .scorecard th { color: var(--muted); }
+/* nine holes and a total across a small phone: even columns, marks sized to them */
+.summary-card .scorecard { width: 100%; table-layout: fixed; }
+.summary-card .scorecard :is(th, td) { padding-inline: 0; text-align: center; }
+.summary-card .scorecard .sc { min-width: 22px; height: 22px; font-size: 14px; }
 .summary-card .scorecard tr.par td { color: var(--muted); }
 .summary-card .sc.eagle, .summary-card .sc.double { box-shadow: 0 0 0 2px var(--paper), 0 0 0 3.5px currentColor; }
 .summary-card .host-chip { text-align: left; }
@@ -1750,12 +1754,12 @@ td.who .nm .crown { display: inline; margin-left: 4px; }
 .lv-av { width: 36px; height: 36px; border-radius: 50%; overflow: hidden; display: block; }
 .lv-av svg, .lv-av img { width: 36px; height: 36px; display: block; }
 .lv-holes { display: flex !important; gap: 3px; margin-top: 4px; }
-.lv-holes i { width: 16px; height: 5px; border-radius: 3px; background: var(--line); }
+.lv-holes i { flex: 0 1 16px; min-width: 0; height: 5px; border-radius: 3px; background: var(--line); }
 .lv-holes i.done { background: var(--green); }
 .lv-holes i.now { background: var(--gold); }
 .lv-club { display: inline-block; margin-left: 5px; padding: 0 4px; border: 1px solid #c9ad80; border-radius: 4px; font: 800 9px var(--font); letter-spacing: 0.1em; text-transform: uppercase; color: #8a6a3e; vertical-align: 2px; }
 .lv-cards { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 4px; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; }
-.lv-card { flex: none; width: 132px; scroll-snap-align: start; display: grid; gap: 2px; padding: 10px 12px; border-radius: 10px; background: #fff; border: 1px solid var(--line); }
+.lv-card { flex: none; width: 150px; scroll-snap-align: start; display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; padding: 10px 12px; border-radius: 10px; background: #fff; border: 1px solid var(--line); }
 .lv-card.me { border-color: var(--gold); }
 .lv-card b { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .lv-card small { font-size: 11px; color: var(--muted); }
@@ -1767,7 +1771,8 @@ td.who .nm .crown { display: inline; margin-left: 4px; }
 .lv-tp.under { color: #2f7a4a; }
 .lv-tp.over { color: #a3442e; }
 .lv-sq { display: flex; gap: 2px; margin-top: 3px; }
-.lv-sq i { width: 12px; height: 12px; border-radius: 2px; background: #d8cdb4; }
+/* one square a hole, always one row inside the tile, however many holes the week has */
+.lv-sq i { flex: 0 1 12px; min-width: 0; aspect-ratio: 1; border-radius: 2px; background: #d8cdb4; }
 .lv-sq i.b { background: #3f9b5a; }
 .lv-sq i.o { background: #e0a43a; }
 .lv-sq i.d { background: #c4533c; }
