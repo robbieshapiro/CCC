@@ -504,6 +504,15 @@ export function aotearoa(h: Hole, floor: number, anim: Anim) {
   const dirx = h.cup.x - h.tee.x;
   const diry = h.cup.y - h.tee.y;
   const len2 = dirx * dirx + diry * diry || 1;
+  // ...and off every line of play, doglegs too (Dec 27, Robbie: palms dead ahead on the 4th): nothing tall within 90 ft
+  // off the end of a fairway, or short of a fairway or the green
+  const ahead = (p: V2) => {
+    const to = Math.atan2(h.cup.y - p.y, h.cup.x - p.x);
+    for (const back of [0, Math.PI])
+      for (const off of [-0.3, -0.15, 0, 0.15, 0.3])
+        for (let d = 6; d <= 90; d += 6) if (mown({ x: p.x + Math.cos(to + back + off) * d, y: p.y + Math.sin(to + back + off) * d })) return true;
+    return false;
+  };
   const plant = (geo: THREE.BufferGeometry, count: number, clear: number, k0: number, k1: number, far = 0) => {
     const o = instanced(geo, count);
     const m = new THREE.Matrix4();
@@ -515,7 +524,7 @@ export function aotearoa(h: Hole, floor: number, anim: Anim) {
       if (h.posts.some((q) => Math.hypot(q.x - p.x, q.y - p.y) < 6) || h.decor.some((d) => Math.hypot(d.x - p.x, d.y - p.y) < (d.kind === 'gannets' ? 70 : 20))) continue;
       // the tall ones stay off the line from the tee to the pin
       const u = Math.max(0, Math.min(1, ((p.x - h.tee.x) * dirx + (p.y - h.tee.y) * diry) / len2));
-      if (Math.hypot(p.x - h.tee.x - dirx * u, p.y - h.tee.y - diry * u) < far) continue;
+      if (Math.hypot(p.x - h.tee.x - dirx * u, p.y - h.tee.y - diry * u) < far || (far > 40 && ahead(p))) continue;
       o.setMatrixAt(n++, compose(p.x, ground(p.x, p.y) - 0.2, -p.y, rng.next() * 6.28, k0 + rng.next() * (k1 - k0), m));
     }
     o.count = n;
@@ -536,7 +545,7 @@ export function aotearoa(h: Hole, floor: number, anim: Anim) {
       if (Math.hypot(p.x - h.tee.x, p.y - h.tee.y) < 45 || h.posts.some((q) => Math.hypot(q.x - p.x, q.y - p.y) < 13) || h.decor.some((d) => Math.hypot(d.x - p.x, d.y - p.y) < (['gannets', 'falls'].includes(d.kind) ? 70 : 26))) continue;
       if (big.some((l) => l.some((q) => Math.hypot(q[0] - p.x, -q[2] - p.y) < 11))) continue;
       const u = Math.max(0, Math.min(1, ((p.x - h.tee.x) * dirx + (p.y - h.tee.y) * diry) / len2));
-      if (Math.hypot(p.x - h.tee.x - dirx * u, p.y - h.tee.y - diry * u) < 46) continue;
+      if (Math.hypot(p.x - h.tee.x - dirx * u, p.y - h.tee.y - diry * u) < 46 || ahead(p)) continue;
       big[rng.next() < 0.7 ? 0 : 1].push([p.x, ground(p.x, p.y) - 0.4, -p.y, 1.1 + rng.next() * 0.6]);
     }
   }
