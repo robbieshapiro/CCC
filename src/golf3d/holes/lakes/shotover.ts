@@ -101,6 +101,7 @@ export const shotover: Hole = {
     { x: GREEN.x, y: GREEN.y },
   ],
   decor: [
+    { kind: 'falls', x: -330, y: 560, rot: 0.75, scale: 150 },
     { kind: 'teebox', x: 0, y: 0 },
     { kind: 'sign', x: 22, y: -12, rot: 0 },
     { kind: 'woolshed', x: 194, y: 384, rot: -0.9 },

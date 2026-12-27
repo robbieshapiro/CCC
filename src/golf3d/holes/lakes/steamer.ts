@@ -92,6 +92,7 @@ export const steamer: Hole = {
     { x: GREEN.x, y: GREEN.y },
   ],
   decor: [
+    { kind: 'falls', x: -190, y: 950, rot: 0.25, scale: 130 },
     { kind: 'teebox', x: 0, y: -65 },
     { kind: 'sign', x: 22, y: -77, rot: 0 },
     { kind: 'nzflag', x: -34, y: -45, rot: 0 },

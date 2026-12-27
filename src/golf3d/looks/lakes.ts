@@ -10,7 +10,7 @@ import { mat, mesh } from '../props';
 import { heightAt, inPoly, levelOf } from '../terrain';
 import type { Decor, Hole } from '../types';
 import { coastalDecor } from '../coastal';
-import { aotearoa, fuse, kiwiSign, nzFlag, pohutukawa, rugby, woolshed } from './aotearoa';
+import { aotearoa, fuse, kiwiSign, nzFlag, pohutukawa, pohutukawaGrove, rugby, totara, woolshed } from './aotearoa';
 import { yacht } from './cape';
 import { penguins } from './capelife';
 import { dolphins, gannets, person, sealRock, seaLife, whale } from './lakeslife';
@@ -116,6 +116,102 @@ function holeInRock(level: number, anim: Anim) {
     boat.position.set(0, level + Math.sin(clock * 1.1) * 0.3, (k - 0.5) * 420);
     boat.rotation.y = t < 1 ? -Math.PI / 2 : Math.PI / 2;
   });
+  return g;
+}
+
+// A waterfall (Dec 26, Robbie), facing local +z: a green-topped cliff with a white river going over its lip, down to a
+// ledge and off that into the water, streaks running down it and spray at the foot.
+let streaks: HTMLCanvasElement | null = null;
+function falls(level: number, hgt: number, seed: number, anim: Anim) {
+  const g = new THREE.Group();
+  g.position.y = level;
+  const root = new THREE.Group();
+  root.position.y = level;
+  g.add(root);
+  const rng = makeRng(`falls:${seed}`);
+  const w = hgt * 1.15;
+  const ledge = hgt * 0.36;
+  // the cliff: columns of rock either side, set back behind the water
+  for (let i = -3; i <= 3; i++) {
+    const tall = hgt * (i ? 1.06 - Math.abs(i) * 0.1 + rng.next() * 0.08 : 0.97);
+    const o = crag(w / 5.4, tall + 14, 34, seed + i + 9);
+    o.position.set((i * w) / 7, tall / 2 - 7, -24 - (i ? rng.next() * 6 - Math.abs(i) * -3 : 5));
+    o.rotation.y = -i * 0.12;
+    root.add(o);
+  }
+  for (const x of [-1, 1]) {
+    const o = crag(w * 0.2, ledge * 1.1, 22, seed + x + 3);
+    o.position.set(x * w * 0.2, ledge * 0.4, -6);
+    root.add(o);
+  }
+  const step = crag(w * 0.26, ledge, 20, seed + 5);
+  step.position.set(0, ledge / 2 - 3, -8);
+  root.add(step);
+  // the water
+  if (!streaks) {
+    streaks = document.createElement('canvas');
+    streaks.width = 64;
+    streaks.height = 256;
+    const x = streaks.getContext('2d')!;
+    const r = makeRng('streaks');
+    x.fillStyle = 'rgba(214,238,244,0.72)';
+    x.fillRect(0, 0, 64, 256);
+    for (let i = 0; i < 90; i++) {
+      x.fillStyle = r.next() < 0.7 ? `rgba(255,255,255,${0.35 + r.next() * 0.6})` : 'rgba(120,190,205,0.5)';
+      const y = r.next() * 256;
+      const l = 30 + r.next() * 90;
+      const at = r.next() * 64;
+      for (const o of [0, -256]) x.fillRect(at, y + o, 1 + r.next() * 2.5, l);
+    }
+  }
+  const sheets: THREE.Texture[] = [];
+  const sheet = (sw: number, y0: number, y1: number, z: number) => {
+    const t = new THREE.CanvasTexture(streaks!);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.repeat.set(sw / 14, (y1 - y0) / 60);
+    sheets.push(t);
+    // bowed out a little, over the lip and down
+    const geo = new THREE.PlaneGeometry(sw, y1 - y0, 8, 10);
+    const p = geo.getAttribute('position');
+    for (let i = 0; i < p.count; i++) {
+      const u = (p.getX(i) / sw) * 2;
+      const v = 0.5 - p.getY(i) / (y1 - y0);
+      p.setX(i, p.getX(i) * (0.86 + v * 0.2));
+      p.setZ(i, (1 - u * u) * 1.6 + Math.sqrt(Math.max(0, v)) * 5 - (v < 0.02 ? 5 : 0));
+    }
+    geo.computeVertexNormals();
+    const o = mesh(geo, new THREE.MeshStandardMaterial({ map: t, transparent: true, roughness: 0.35, emissive: '#ffffff', emissiveIntensity: 0.12, side: THREE.DoubleSide }), false);
+    o.position.set(0, (y0 + y1) / 2, z);
+    o.userData.hd = 'keep';
+    root.add(o);
+  };
+  sheet(w * 0.13, ledge - 2, hgt * 0.98, -8);
+  sheet(w * 0.2, -1, ledge + 2, 3.5);
+  const spray: THREE.Mesh[] = [];
+  const mist = new THREE.MeshStandardMaterial({ color: '#ffffff', transparent: true, opacity: 0.3, roughness: 1, depthWrite: false });
+  for (let i = 0; i < 7; i++) {
+    const low = i < 5;
+    const o = mesh(new THREE.SphereGeometry(low ? 5 + (i % 3) * 2 : 4, 10, 8), mist, false);
+    o.position.set(low ? (i - 2) * w * 0.055 : (i - 5.5) * 7, low ? 1.5 : ledge + 1, low ? 11 + (i % 2) * 3 : 0);
+    o.scale.y = 0.6;
+    o.userData.hd = 'keep';
+    root.add(o);
+    spray.push(o);
+  }
+  anim.push((clock) => {
+    for (const t of sheets) t.offset.y = (clock * 0.55) % 1;
+    spray.forEach((o, i) => o.scale.set(1 + Math.sin(clock * 1.7 + i) * 0.14, 0.6 + Math.sin(clock * 2.1 + i * 2) * 0.1, 1));
+  });
+  // the bush along the top, and hanging off the ledges
+  const top = (n: number, keep: number): [number, number, number, number][] =>
+    Array.from({ length: n }, (_, i) => {
+      const x = ((i + 0.5) / n - 0.5) * w * 0.94;
+      return [Math.abs(x) < w * 0.09 ? x + Math.sign(x || 1) * w * 0.08 : x, hgt * (1 - Math.abs(x / w) * 0.45) - 4, -20 - ((i * 7 + keep) % 3) * 8, 1 + rng.next() * 0.5];
+    });
+  root.add(pohutukawaGrove(top(6, 1)), pohutukawaGrove(top(9, 2), totara(2)));
+  for (let i = 0; i < 6; i++) root.add(scrub(6 + rng.next() * 3, 5, i % 3 ? 1 : 2).translateX((i < 3 ? -1 : 1) * w * (0.12 + (i % 3) * 0.12)).translateY(hgt * (0.3 + (i % 3) * 0.17)).translateZ(-5));
+  g.position.y = 0;
   return g;
 }
 
@@ -458,6 +554,11 @@ export const lakes: Kit = {
       t.scale.setScalar(p.h / 17);
       return t;
     }
+    if (p.look === 'oak') {
+      const t = totara(Math.round(p.x * 3 + p.y));
+      t.scale.setScalar(p.h / 22);
+      return t;
+    }
     if (p.look === 'poplar') return poplar(p.h, Math.round(p.x + p.y));
     if (p.look === 'rock') {
       const t = stack(p.h, Math.round(p.x + p.y));
@@ -495,6 +596,7 @@ export const lakes: Kit = {
     if (d.kind === 'furseals') return sealRock(sea, coastalDecor({ ...d, kind: 'sealions' }, anim)!);
     if (d.kind === 'gannets') return gannets(h, d, 26, anim);
     if (d.kind === 'holeinrock') return holeInRock(sea, anim);
+    if (d.kind === 'falls') return falls(sea, d.scale ?? 110, Math.round(d.x + d.y), anim);
     if (d.kind === 'cove') return rockArch(sea, 260, 128, 70, [44, 72], 8);
     if (d.kind === 'skytower') return skyTower(sea);
     if (d.kind === 'yacht') {

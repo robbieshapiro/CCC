@@ -7,7 +7,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { makeRng } from '../../seed';
 import type { Anim } from '../kits';
 import { mat, mesh } from '../props';
-import { heightAt, surfaceAt } from '../terrain';
+import { heightAt, inPoly, surfaceAt } from '../terrain';
 import type { Hole, V2 } from '../types';
 import { grazing } from './livestock';
 
@@ -213,10 +213,26 @@ export function pohutukawa(seed: number) {
   return g;
 }
 
-// a lot of pohutukawa at once, [x, height, z, size]: three draws for all of them
-export function pohutukawaGrove(at: [number, number, number, number][]) {
+// a totara, the bush's big evergreen: a straight trunk and a tall, deep green crown in three tiers
+export function totara(seed: number) {
+  const g = new THREE.Group();
+  const rng = makeRng(`totara:${seed}`);
+  g.add(mesh(new THREE.CylinderGeometry(0.6, 1, 11, 7), mat('#5d4a3a')).translateY(5));
+  const leaf = [mat('#2f5a2a'), mat('#3f6f30')];
+  for (let i = 0; i < 9; i++) {
+    const tier = Math.floor(i / 4);
+    const a = i * 1.7 + rng.next();
+    const r = i === 8 ? 0 : 4.6 - tier * 2;
+    const b = mesh(new THREE.IcosahedronGeometry(4.3 - tier * 0.6 + rng.next() * 0.5, 0), leaf[i % 2]);
+    b.position.set(Math.cos(a) * r, 9.5 + tier * 4.6 + rng.next(), Math.sin(a) * r);
+    g.add(b);
+  }
+  return g;
+}
+
+// a lot of the same tree at once, [x, height, z, size]: three draws for all of them
+export function pohutukawaGrove(at: [number, number, number, number][], shape = pohutukawa(1)) {
   const root = new THREE.Group();
-  const shape = pohutukawa(1);
   shape.updateMatrixWorld(true);
   const kinds = new Map<string, THREE.Mesh[]>();
   shape.traverse((o) => {
@@ -482,8 +498,26 @@ export function aotearoa(h: Hole, floor: number, anim: Anim) {
     o.count = n;
     root.add(o);
   };
-  plant(ponga(), 12, 12, 0.7, 1.1, 60);
-  plant(tikouka(), 14, 12, 0.7, 1.1, 60);
+  plant(ponga(), 30, 12, 0.7, 1.1, 60);
+  plant(tikouka(), 24, 12, 0.7, 1.1, 60);
+  // the big trees, in clumps, wherever there's room for them (Dec 26, Robbie: more trees)
+  const big: [number, number, number, number][][] = [[], []];
+  for (let t = 0; big[0].length + big[1].length < 64 && t < 500; t++) {
+    const c = { x: x0 + (x1 - x0) * rng.next(), y: y0 + (y1 - y0) * rng.next() };
+    if (surfaceAt(h, c) !== 'rough' || heightAt(h, c.x, c.y) < 5) continue;
+    for (let i = 0; i < 5; i++) {
+      const p = { x: c.x + (rng.next() - 0.5) * 46, y: c.y + (rng.next() - 0.5) * 46 };
+      if (surfaceAt(h, p) !== 'rough' || heightAt(h, p.x, p.y) < 5 || !inPoly(p, h.border)) continue;
+      if ([26, 13].some((r) => Array.from({ length: 10 }, (_, k) => (k * Math.PI) / 5).some((a) => mown({ x: p.x + Math.cos(a) * r, y: p.y + Math.sin(a) * r })))) continue;
+      if (Math.hypot(p.x - h.tee.x, p.y - h.tee.y) < 45 || h.posts.some((q) => Math.hypot(q.x - p.x, q.y - p.y) < 13) || h.decor.some((d) => Math.hypot(d.x - p.x, d.y - p.y) < (['gannets', 'falls'].includes(d.kind) ? 70 : 26))) continue;
+      if (big.some((l) => l.some((q) => Math.hypot(q[0] - p.x, -q[2] - p.y) < 11))) continue;
+      const u = Math.max(0, Math.min(1, ((p.x - h.tee.x) * dirx + (p.y - h.tee.y) * diry) / len2));
+      if (Math.hypot(p.x - h.tee.x - dirx * u, p.y - h.tee.y - diry * u) < 46) continue;
+      big[rng.next() < 0.4 ? 0 : 1].push([p.x, ground(p.x, p.y) - 0.4, -p.y, 1.1 + rng.next() * 0.6]);
+    }
+  }
+  if (big[0].length) root.add(pohutukawaGrove(big[0]));
+  if (big[1].length) root.add(pohutukawaGrove(big[1], totara(1)));
   plant(flax(), 44, 7, 0.45, 0.75, 30);
   // kiwi in the grass, near the tee and up by the green
   for (const [c, r] of [[h.tee, 60], [h.tee, 80], [h.cup, 70], [h.cup, 60], [h.cup, 90]] as [V2, number][]) {

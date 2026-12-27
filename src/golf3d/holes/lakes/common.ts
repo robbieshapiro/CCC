@@ -4,6 +4,7 @@
 // is green island pasture: it grabs a landing ball and takes a little off the next swing. The fairways run firm and dry.
 // The sea breeze never blows more than 5 mph. (The files and ids are still called lakes: it began on one, Dec 27.)
 import type { Hole, Piece, Post, Region, V2, Water } from '../../types';
+import { makeRng } from '../../../seed';
 import { treeLine } from '../woods';
 
 // tussock: a landing ball keeps about a quarter of its pace, a full club gets six tenths out and it can come off the
@@ -12,6 +13,28 @@ export const TUSSOCK_TURF: NonNullable<Hole['turf']> = { roughKeep: 0.25, roughD
 
 // pohutukawa, New Zealand's Christmas tree, on the islands' rims: soft, so a ball flies on through the leaves [x, y, ft]
 export const pohutukawas = (at: [number, number, number][]): Post[] => at.map(([x, y, h]) => ({ x, y, r: h * 0.24, h, soft: true, look: 'beech' as const }));
+
+// A stand of native bush in play: pohutukawa and totara, about `every` ft apart in each circle [x, y, r], never within
+// `clear` ft of the lines given (a fairway's or a lane's middle, with its half-width)
+export function bush(circles: [number, number, number][], every: number, seed: string, keep: { pts: V2[]; half: number }[], clear = 9): Post[] {
+  const rng = makeRng(`bush:${seed}`);
+  const out: Post[] = [];
+  const near = (p: V2, a: V2, b: V2) => {
+    const t = Math.max(0, Math.min(1, ((p.x - a.x) * (b.x - a.x) + (p.y - a.y) * (b.y - a.y)) / ((b.x - a.x) ** 2 + (b.y - a.y) ** 2 || 1)));
+    return Math.hypot(p.x - a.x - t * (b.x - a.x), p.y - a.y - t * (b.y - a.y));
+  };
+  for (const [cx, cy, r] of circles)
+    for (let t = 0; t < 160; t++) {
+      const a = rng.next() * Math.PI * 2;
+      const d = Math.sqrt(rng.next()) * r;
+      const p = { x: Math.round(cx + Math.cos(a) * d), y: Math.round(cy + Math.sin(a) * d) };
+      if (out.some((q) => Math.hypot(q.x - p.x, q.y - p.y) < every)) continue;
+      if (keep.some((k) => k.pts.some((q, i) => near(p, q, k.pts[i + 1] ?? q) < k.half + clear))) continue;
+      const h = 24 + Math.round(rng.next() * 12);
+      out.push({ ...p, r: h * 0.24, h, soft: true, look: rng.next() < 0.45 ? 'beech' : 'oak' });
+    }
+  return out;
+}
 
 // Lombardy poplars: tall and slim, in a row along a lane or a vineyard's edge
 export const poplars = (pts: V2[], every: number, seed: string, out: 1 | -1): Post[] =>
