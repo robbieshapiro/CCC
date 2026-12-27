@@ -7,7 +7,7 @@
 import { band, blob, rect } from '../../terrain';
 import type { Hole, V2 } from '../../types';
 import { greenside } from '../woods';
-import { TUSSOCK_TURF, edgeOf, isles, pinsOn, pohutukawas, shelfGreen, stacks } from './common';
+import { TUSSOCK_TURF, edgeOf, isles, pinsOn, bush, pohutukawas, shelfGreen, stacks } from './common';
 
 const GREEN = { x: 0, y: 190, rx: 17, ry: 13 };
 const TURF = 12;
@@ -64,6 +64,7 @@ export const tiritiri: Hole = {
   ],
   walls: [],
   posts: [
+    ...bush([[-26, -40, 34], [122, 160, 30], [-28, 194, 24]], 20, 'tiritiri', [{ pts: TRACK, half: 10 }, { pts: [{ x: 0, y: 0 }, GREEN], half: 22 }], 5),
     ...pohutukawas([[-44, -48, 24], [-46, 211, 20], [20, 213, 18], [126, 210, 24], [112, 130, 22]]),
     ...stacks([[-90, 90, 34], [70, 275, 40]]),
   ],

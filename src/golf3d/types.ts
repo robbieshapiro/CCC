@@ -26,7 +26,7 @@ export type Piece =
 export type Wall = { a: V2; b: V2; h: number; bounce?: number; look?: 'hedge' | 'stone' | 'wood' | 'rail' | 'cart' | 'iron' | 'crypt' | 'blade' | 'teeth' | 'barn' | 'hidden' };
 // soft: a tree crown. A ball flies through it, slowed and knocked about, and now and then it's caught and drops; only
 // the trunk (the lowest few feet) is solid.
-export type Post = { x: number; y: number; r: number; h: number; e?: number; soft?: boolean; look?: 'pine' | 'post' | 'wicket' | 'croquet' | 'column' | 'tree' | 'oak' | 'cypress' | 'rock' | 'palm' | 'tomb' | 'deadtree' | 'cauldron' | 'ghost' | 'cactus' | 'gorse' | 'maple' | 'monterey' | 'torrey' | 'lighthouse' | 'sabal' | 'cypressknee' | 'snowpine' | 'hoodoo' | 'tower' | 'streetlight' | 'beech' | 'poplar' | 'fynbos' | 'stonepine' };
+export type Post = { x: number; y: number; r: number; h: number; e?: number; soft?: boolean; look?: 'pine' | 'post' | 'wicket' | 'croquet' | 'column' | 'tree' | 'oak' | 'cypress' | 'rock' | 'palm' | 'tomb' | 'deadtree' | 'cauldron' | 'ghost' | 'cactus' | 'gorse' | 'maple' | 'monterey' | 'torrey' | 'lighthouse' | 'sabal' | 'cypressknee' | 'snowpine' | 'hoodoo' | 'tower' | 'streetlight' | 'beech' | 'poplar' | 'fynbos' | 'stonepine' | 'ponga' | 'tikouka' | 'nikau' };
 // foot: where a ball that lands on it comes down, on a hole whose roofs give the ball back (else the nearest wall's
 // foot); a function takes where it landed
 export type Roof = { poly: V2[]; h: number; top?: number; foot?: V2 | ((p: V2) => V2) };

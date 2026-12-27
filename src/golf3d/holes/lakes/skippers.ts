@@ -89,8 +89,8 @@ export const skippers: Hole = {
   walls: [],
   posts: [
     ...pohutukawas([[38, -10, 24], [-40, 20, 24]]),
-    // the bush: the corner on the left, both sides of the valley, and round the green
-    ...bush([[-74, 270, 46], [-104, 336, 44], [-66, 180, 34], [66, 200, 34], [72, 300, 36], [70, 390, 30], [-60, 480, 38], [-236, 480, 36], [-206, 584, 34], [-130, 566, 38], [-172, 414, 36]], 19, 'koura', [{ pts: FAIRWAY, half: 25 }, { pts: ROAD, half: 7 }, { pts: [GREEN], half: 34 }, { pts: [{ x: -30, y: 470 }, { x: 74, y: 470 }], half: 12 }]),
+    // a scatter on the corner, up the valley and round the green (Dec 27, Robbie: the bush was too heavy)
+    ...bush([[-74, 270, 46], [-104, 336, 46], [-66, 180, 34], [66, 200, 36], [72, 300, 36], [-60, 480, 38], [-236, 480, 36], [-206, 584, 34], [-172, 414, 36]], 32, 'koura', [{ pts: FAIRWAY, half: 25 }, { pts: ROAD, half: 7 }, { pts: [GREEN], half: 34 }, { pts: [{ x: -30, y: 470 }, { x: 74, y: 470 }], half: 12 }]),
   ],
   movers: [],
   pushes: [],

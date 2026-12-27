@@ -269,7 +269,7 @@ const SECRET_FROM: Record<string, { from: V2; clubs: ClubId[]; angles: [number, 
   tiritiri: { from: { x: 0, y: 0 }, clubs: ['shortiron', 'iron'], angles: [-24, -5] },
   theledge: { from: { x: 0, y: 19 }, clubs: ['wedge', 'shortiron', 'iron', 'longiron'], angles: [-30, -10] },
   skippers: { from: { x: -72, y: 371 }, clubs: ['putter', 'chip'], angles: [-56, -26] },
-  bungy: { from: { x: -29, y: 614 }, clubs: ['putter', 'chip'], angles: [18, 36], near: 60 },
+  bungy: { from: { x: -15, y: 636 }, clubs: ['putter', 'chip'], angles: [4, 28], near: 60 },
   apostles: { from: { x: 60, y: 520 }, clubs: ['putter', 'chip'], angles: [-20, 0] },
   boulders: { from: { x: 0, y: -50 }, clubs: ['shortiron', 'longiron', 'iron'], angles: [-22, -6] },
   chapmans: { from: { x: -10, y: 470 }, clubs: ['wood', 'longiron'], angles: [-30, -4] },
@@ -896,7 +896,7 @@ if (mode === 'club') {
   for (const h of holes) {
     const d = Array.from({ length: seeds }, (_, i) => clubPlay(h, `${h.id}:${i}`) - h.par);
     const share = (f: (x: number) => boolean) => `${Math.round((d.filter(f).length / seeds) * 100)}%`;
-    console.log(`CLUB ${h.id} par ${h.par} to-par ${(d.reduce((a, b) => a + b, 0) / seeds).toFixed(2)} birdies ${share((x) => x < 0)} doubles ${share((x) => x > 1)}`);
+    console.log(`CLUB ${h.id} par ${h.par} to-par ${(d.reduce((a, b) => a + b, 0) / seeds).toFixed(2)} birdies ${share((x) => x < 0)} eagles ${share((x) => x < -1)} doubles ${share((x) => x > 1)}`);
   }
 }
 // The CCC Rating and Slope (npm run check-holes -- rate, with QUICK=1 for speed): the robot plays every hole at member

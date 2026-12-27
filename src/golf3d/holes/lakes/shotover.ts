@@ -11,7 +11,7 @@
 import { band, blob, rect } from '../../terrain';
 import type { Hole, V2 } from '../../types';
 import { greenside } from '../woods';
-import { TUSSOCK_TURF, edgeOf, isles, pinsOn, pohutukawas, shelfGreen, stacks } from './common';
+import { TUSSOCK_TURF, edgeOf, isles, pinsOn, bush, pohutukawas, shelfGreen, stacks } from './common';
 
 const TOP = 70;
 const GREEN = { x: -128, y: 882, rx: 20, ry: 18 };
@@ -87,6 +87,7 @@ export const shotover: Hole = {
   ],
   walls: [],
   posts: [
+    ...bush([[24, 400, 44], [-115, 380, 40], [-54, 660, 36], [-122, 878, 38], [181, 364, 42], [-218, 620, 30], [22, 330, 42]], 26, 'shotover', [{ pts: [{ x: 28, y: 276 }, { x: 30, y: 400 }, { x: 16, y: 530 }], half: 29 }, { pts: [{ x: -26, y: 588 }, { x: -76, y: 720 }], half: 26 }, { pts: SPIT, half: 10 }, { pts: [GREEN], half: 30 }], 5),
     ...pohutukawas([[40, -34, 26], [66, 474, 24], [-146, 440, 24], [-168, 910, 26], [-96, 924, 24], [156, 330, 26]]),
     ...stacks([[-60, 190, 46], [100, 230, 38], [-250, 440, 44], [60, 780, 50]]),
   ],

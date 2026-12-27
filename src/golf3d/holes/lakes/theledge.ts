@@ -10,7 +10,7 @@
 import { band, blob, rect } from '../../terrain';
 import type { Hole, V2 } from '../../types';
 import { greenside } from '../woods';
-import { TUSSOCK_TURF, edgeOf, isles, pinsOn, pohutukawas, shelfGreen, stacks } from './common';
+import { TUSSOCK_TURF, edgeOf, isles, pinsOn, bush, pohutukawas, shelfGreen, stacks } from './common';
 
 const TOP = 74;
 const FLOOR = 20;
@@ -76,6 +76,7 @@ export const theledge: Hole = {
   ],
   walls: [],
   posts: [
+    ...bush([[-100, -14, 36], [108, 262, 26], [-56, 206, 30]], 22, 'theledge', [{ pts: TRACK, half: 10 }, { pts: [{ x: 0, y: 19 }, GREEN], half: 24 }], 5),
     ...pohutukawas([[-66, -11, 24], [-104, 14, 24], [-94, 214, 22], [-48, 262, 20]]),
     ...stacks([[74, 180, 46], [70, 330, 40], [-150, 260, 50]]),
   ],
