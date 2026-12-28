@@ -15,6 +15,7 @@ import { mat, mesh, P } from './props';
 import { gradAt, heightAt, inPoly, levelOf, surfaceAt, wetUnder } from './terrain';
 import type { Hole, Surface, V2, Wall, Water } from './types';
 import { kitOf } from './kits';
+import { drivePeak } from './looks/drivepeak';
 import { grass, groundMaterial, groundUniforms, type Ground, type Grid } from './hd/ground';
 import { leafClock, naturalise, plain } from './hd/nature';
 import { waterMaterial } from './hd/water';
@@ -76,7 +77,7 @@ function surfaceTexture(h: Hole, hd: boolean, shade: (paint: (x: number, y: numb
     g.closePath();
   };
   const hex = (s: Surface, dl = 0) => '#' + new THREE.Color(surfaceColor(h, s)).offsetHSL(0, 0, dl).getHexString();
-  g.fillStyle = h.outside ?? (h.theme === 'volcanic' ? '#2a2624' : h.theme === 'coastal' ? '#8e8a52' : h.theme === 'haunted' ? HAUNTED_FLOOR : h.theme === 'autumn' ? AUTUMN_FLOOR : LANDS_FLOOR[h.theme ?? ''] ?? kitOf(h)?.floor ?? '#284a25');
+  g.fillStyle = h.summit ? hex('rough') : h.outside ?? (h.theme === 'volcanic' ? '#2a2624' : h.theme === 'coastal' ? '#8e8a52' : h.theme === 'haunted' ? HAUNTED_FLOOR : h.theme === 'autumn' ? AUTUMN_FLOOR : LANDS_FLOOR[h.theme ?? ''] ?? kitOf(h)?.floor ?? '#284a25');
   g.fillRect(x0, y0, x1 - x0, y1 - y0);
   const layers: { poly: V2[]; surface: Surface }[] = [{ poly: h.border, surface: h.base }, ...h.regions];
   let cut = false;
@@ -580,6 +581,8 @@ export function buildWorld(h: Hole, number: number, hd?: HdScene): World {
   ground.position.y = floor - (seaside && sea ? 0.05 : 0);
   ground.receiveShadow = true;
   root.add(ground);
+  // (the long drive's mountain has its own ground, water and peaks: looks/drivepeak.ts)
+  if (h.summit) ground.visible = false;
   if (seaside && sea) anim.push((clock) => (ground.position.y = levelOf(sea, clock) - 0.05));
 
   for (const w of h.water) {
@@ -643,7 +646,7 @@ export function buildWorld(h: Hole, number: number, hd?: HdScene): World {
   // mini golf's curbs are crypt walls
   // on the coast the edge of the hole is a cliff-top rail, drawn only where it stands on dry land
   // (New Zealand's islands stand in open sea: there's no edge to draw)
-  const edges = coastal ? curbs(h).flatMap((c) => dryRuns(h, c, floor)) : h.theme === 'lakes' ? [] : curbs(h);
+  const edges = coastal ? curbs(h).flatMap((c) => dryRuns(h, c, floor)) : h.theme === 'lakes' || h.summit ? [] : curbs(h);
   for (const w of [...edges.map((c) => (haunted ? { ...c, look: 'crypt' as const } : lands || coastal || kit?.rail ? { ...c, look: 'rail' as const } : c)), ...h.walls]) wallMesh(h, w, root, occluders);
 
   // posts
@@ -1008,12 +1011,14 @@ export function buildWorld(h: Hole, number: number, hd?: HdScene): World {
   const rng = makeRng(`frame:${h.id}`);
   const { x0, y0, x1, y1 } = h.bounds;
   const building = h.decor.find((d) => d.kind === 'clubhouse');
+  const own = !h.summit;
+  if (h.summit) drivePeak(h, root, anim, surfaceColor(h, 'rough'), terrain.ground?.uniforms);
   if (haunted) hauntedGrounds(h, root, anim, floor);
-  if (kit?.frame) kit.frame(h, root, anim, floor);
-  if (lands) landsFrame(h, root, floor);
-  if (autumn) autumnFrame(h, root, floor);
-  if (autumn && !h.putterOnly) wildlife(h, root, anim);
-  if (coastal) {
+  if (kit?.frame && own) kit.frame(h, root, anim, floor);
+  if (lands && own) landsFrame(h, root, floor);
+  if (autumn && own) autumnFrame(h, root, floor);
+  if (autumn && !h.putterOnly && own) wildlife(h, root, anim);
+  if (coastal && own) {
     // which side the sea is on: the lower of the two long edges
     const edge = (x: number) => {
       let sum = 0;
@@ -1022,7 +1027,7 @@ export function buildWorld(h: Hole, number: number, hd?: HdScene): World {
     };
     coastalFrame(h, root, anim, floor, edge(x1 - 4) < edge(x0 + 4) ? 1 : -1);
   }
-  for (let i = 0; i < (volcanic || haunted || lands || autumn || coastal || kit ? 0 : 70); i++) {
+  for (let i = 0; i < (volcanic || haunted || lands || autumn || coastal || kit || h.summit ? 0 : 70); i++) {
     const side = Math.floor(rng.next() * 4);
     const t = rng.next();
     const off = 10 + rng.next() * 60;
@@ -1072,7 +1077,7 @@ export function buildWorld(h: Hole, number: number, hd?: HdScene): World {
         }),
       );
   }
-  for (let i = 0; i < (volcanic || haunted || lands || autumn || coastal || kit ? 0 : 26); i++) {
+  for (let i = 0; i < (volcanic || haunted || lands || autumn || coastal || kit || h.summit ? 0 : 26); i++) {
     const a = (i / 26) * Math.PI * 2 + rng.next() * 0.2;
     const r = 1150 + rng.next() * 350;
     const peak = props.mountain(180 + rng.next() * 260, 220 + rng.next() * 160, i);
