@@ -26,7 +26,7 @@ import { buildWorld, w3, type HdScene, type World } from './scene';
 import { hdFor, hdQuality } from './hd';
 import { skyDome, skyEnvironment, skyUniforms, type SkyUniforms } from './hd/sky';
 import { gradAt, heightAt, inPoly, surfaceAt, wetIn } from './terrain';
-import { accuracyError, drive, fromMeter, goldHalf, meterPos, NUKE, NUKE_FROM, OVERSWING, PURE, powerSpeed, returnSpeed, stretched, stretchRate, strikeWord, type MeterStyle } from './swing';
+import { accuracyError, drive, fromMeter, goldHalf, meterPos, NUKE, NUKE_FROM, OVERSWING, PURE, powerSpeed, returnSpeed, stretched, stretchRate, strikeWord, windGrows, type MeterStyle } from './swing';
 import type { Hole, Shot, ShotType, Surface, V2 } from './types';
 import { KITS, nightFor, type Kit } from './kits';
 import { gallery } from './looks/chicago';
@@ -343,7 +343,7 @@ export class Course3D {
   private power = 0;
   private club: ClubId = 'driver';
   // the swing in progress: the power bar fills, then the needle comes back for the accuracy tap
-  private meter = { phase: 'power' as 'power' | 'accuracy', p: 0, d: 0, x: 0, speed: 0, half: 0 };
+  private meter = { phase: 'power' as 'power' | 'accuracy', p: 0, d: 0, x: 0, speed: 0, half: 0, taps: 0, tapped: 0 }; // taps: yours, not the bar running out; tapped: when it last moved on
   private wind: Conditions | null = null; // the wind for this shot
   private dayWind: Conditions | null = null; // the day's wind on this hole
   private type: ShotType = 'stock'; // stock, punch or flop (real flight only)
@@ -421,7 +421,7 @@ export class Course3D {
   quitAsk: (() => AskOpts) | null = null;
   // the Leave sheet's third choice, when quitAsk offers one (alt): a card's Forfeit
   quitAlt: (() => void) | null = null;
-  private drag: { x: number; y: number; aim: number; power: number; kind: '' | 'aim' | 'power'; shut: boolean } | null = null;
+  private drag: { id: number; at: number; far: number; x: number; y: number; aim: number; power: number; kind: '' | 'aim' | 'power'; shut: boolean } | null = null;
   private miniBase: HTMLCanvasElement | null = null;
   private faded = new Map<THREE.Object3D, number>();
   private onResize = () => this.resize();
@@ -1540,6 +1540,9 @@ export class Course3D {
   // What the planned shot will do: how far the wind moves it, your lie, the ground it's going to, and how the ball takes
   // it. No slopes in it: those are yours to judge.
   private landKey = '';
+  // the wind's read, kept until the plan changes. more: it moves the ball a good deal further on the ground (null: not
+  // worked out yet)
+  private breeze: { key: string; since: number; says: string; air: number; more: boolean | null } = { key: '', since: 0, says: '', air: 0, more: null };
   private readLanding(plan: Shot, at: V2) {
     const el = this.overlay.querySelector('[data-land]') as HTMLElement | null;
     if (!el) return;
@@ -1550,10 +1553,22 @@ export class Course3D {
     const tilt = !lean || Math.abs(lean.along) < 0.05 ? '' : lean.along > 0 ? 'Uphill, shorter' : 'Downhill, longer';
     let breeze = '';
     if (this.wind?.mph) {
-      const w = this.windMoves(plan, at);
-      const far = Math.round(Math.abs(w.along) / 3);
-      const bits = [Math.abs(w.side) < 2 ? '' : `${Math.round(Math.abs(w.side))} ft ${w.side > 0 ? 'right' : 'left'}`, far < 1 ? '' : `${far} yd ${w.along > 0 ? 'long' : 'short'}`].filter(Boolean);
-      breeze = bits.join(', ') || 'no effect';
+      const key = `${this.planKey}:${this.fx()?.wind ?? 1}`;
+      const now = performance.now();
+      if (key !== this.breeze.key) {
+        const w = this.windMoves(plan, at);
+        const [side, along] = [Math.abs(w.side), Math.abs(w.along)];
+        const bits = [side < 1 ? '' : `${Math.round(side)} ft ${w.side > 0 ? 'right' : 'left'}`, along < 1 ? '' : `${along < 3 ? `${Math.round(along)} ft` : `${Math.round(along / 3)} yd`} ${w.along > 0 ? 'long' : 'short'}`].filter(Boolean);
+        this.breeze = { key, since: now, says: bits.join(', ') || 'under 1 ft', air: Math.hypot(side, along), more: null };
+      } else if (this.breeze.more === null && now - this.breeze.since > 180) {
+        // once you've stopped moving the aim: the whole shot out, with the wind and without. A foot in the air can be
+        // twenty on a sloping green, and it says so
+        const still = simulate(this.hole, this.pos, plan, false);
+        const blown = simulate(this.hole, this.pos, { ...plan, wind: this.shotWind() }, false);
+        const rest = Math.hypot(blown.end.x - still.end.x, blown.end.y - still.end.y) * SCALE;
+        this.breeze.more = !still.penalty && !blown.penalty && !still.holed && !blown.holed && windGrows(this.breeze.air, rest);
+      }
+      breeze = this.breeze.says;
     }
     const does = this.overlay.querySelector('[data-wind-does]');
     if (does && does.textContent !== breeze) does.textContent = breeze;
@@ -1563,6 +1578,7 @@ export class Course3D {
     if (!plan.cleanLie && (lie === 'rough' || lie === 'sand')) bits.push(`<b>${GROUND[lie]}</b> ${off < 0.97 ? `${Math.round((1 - off) * 100)}% shorter` : 'less spin'}`);
     if (side) bits.push(`Slope curves it ${side}`);
     else if (tilt) bits.push(tilt);
+    if (this.wind?.mph && this.breeze.more) bits.push('Wind moves it more once it lands');
     const words = bits.join(' · ');
     if (words === this.landKey) return;
     this.landKey = words;
@@ -2049,6 +2065,7 @@ export class Course3D {
     const practice = this.overlay.querySelector('[data-practice]') as HTMLElement | null;
     if (practice) practice.hidden = !!this.drill || !(this.number === 1 && this.strokes === 0);
     this.mode = 'aim';
+    this.aimSince = performance.now();
     this.power = 0;
     this.onAimStart?.(this.strokes);
     this.onRest?.();
@@ -2094,10 +2111,11 @@ export class Course3D {
 
   private bindInput() {
     const el = this.renderer.domElement;
+    for (const ev of ['pointerdown', 'pointerup'] as const) this.overlay.addEventListener(ev, () => (this.lastButton = performance.now()), true);
     el.style.touchAction = 'none';
     el.addEventListener('pointerdown', (e) => {
       // a tap away from an open menu or tip only shuts it: it's never a swing
-      const shut = this.canvasDown();
+      const shut = this.canvasDown() || !this.meantAsTap(e);
       if (this.mode === 'fly') return this.endFlyover();
       // the hole's over: a tap skips the replay, then the close-up
       if (this.mode === 'done') {
@@ -2105,16 +2123,29 @@ export class Course3D {
         else this.closeUntil = 0;
         return;
       }
-      if (this.mode === 'meter') return this.tapSwing();
+      if (this.mode === 'meter') {
+        // (a finger bouncing: no one sets their power in the first quarter second, or strikes it an instant after)
+        const m = this.meter;
+        const since = performance.now() - m.tapped;
+        if (since < (m.phase === 'power' ? 250 : 120)) return;
+        m.taps++;
+        return this.tapSwing();
+      }
       if (this.mode !== 'aim') return;
+      // a second finger while the first is still down: two on the screen is a grip, not a tap
+      if (this.drag) {
+        this.drag.shut = true;
+        return;
+      }
       el.setPointerCapture(e.pointerId);
-      this.drag = { x: e.clientX, y: e.clientY, aim: this.aim, power: this.power, kind: '', shut };
+      this.drag = { id: e.pointerId, at: performance.now(), far: 0, x: e.clientX, y: e.clientY, aim: this.aim, power: this.power, kind: '', shut };
     });
     el.addEventListener('pointermove', (e) => {
       const d = this.drag;
-      if (!d || this.mode !== 'aim') return;
+      if (!d || d.id !== e.pointerId || this.mode !== 'aim') return;
       const dx = e.clientX - d.x;
       const dy = e.clientY - d.y;
+      d.far = Math.max(d.far, Math.hypot(dx, dy));
       if (!d.kind && Math.hypot(dx, dy) > 10) d.kind = Math.abs(dx) > Math.abs(dy) ? 'aim' : 'power';
       if (d.kind === 'aim') this.aim = d.aim + dx * (this.club === 'putter' ? 0.0025 : 0.004);
       if (d.kind === 'power') {
@@ -2127,9 +2158,12 @@ export class Course3D {
     });
     const up = (e: PointerEvent) => {
       const d = this.drag;
+      if (d && d.id !== e.pointerId) return;
       this.drag = null;
       if (!d || this.mode !== 'aim') return;
-      if (!d.kind && d.shut) {
+      // a thumb left resting, or a small nudge at the aim that never got going, isn't a tap either
+      const held = performance.now() - d.at;
+      if (!d.kind && (d.shut || held > 700 || (held > 250 && d.far > 5))) {
         if (this.club === 'putter') this.golfer.setPose('address');
         return;
       }
@@ -2166,7 +2200,8 @@ export class Course3D {
       } else if (!d.kind) this.startSwing();
     };
     el.addEventListener('pointerup', up);
-    el.addEventListener('pointercancel', () => {
+    el.addEventListener('pointercancel', (e) => {
+      if (this.drag && this.drag.id !== e.pointerId) return;
       this.drag = null;
       if (this.club === 'putter' && this.mode === 'aim') {
         this.power = 0;
@@ -2175,12 +2210,29 @@ export class Course3D {
     });
   }
 
+  // Is a touch on the course meant to swing? Tap anywhere still does, but not a touch in the first moment after the ball
+  // stops (you were tapping at the last shot), one right after a button (a double tap), or one that just missed a button,
+  // the ball or the map. (Dec 28, Hunter: "incidental screen taps")
+  private aimSince = 0;
+  private lastButton = 0;
+  private meantAsTap(e: PointerEvent) {
+    const now = performance.now();
+    if (now - this.aimSince < 450 || now - this.lastButton < 350) return false;
+    for (const o of this.overlay.querySelectorAll<HTMLElement>('button, .g3-ball, .g3-mini, .g3-title, .g3-wind, .g3-land')) {
+      const r = o.getBoundingClientRect();
+      const st = getComputedStyle(o);
+      if (r.width && st.visibility !== 'hidden' && st.opacity !== '0' && e.clientX > r.left - 10 && e.clientX < r.right + 10 && e.clientY > r.top - 10 && e.clientY < r.bottom + 10) return false;
+    }
+    return true;
+  }
+
   private key(e: KeyboardEvent) {
     // typing in a box on top of the course isn't playing it
     if (e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLInputElement) return;
     if (this.mode === 'fly' && (e.key === ' ' || e.key === 'Enter' || e.key === 'Escape')) return this.endFlyover();
     if (this.mode === 'meter' && (e.key === ' ' || e.key === 'Enter')) {
       e.preventDefault();
+      this.meter.taps++;
       return this.tapSwing();
     }
     if (this.mode !== 'aim') return;
@@ -2301,7 +2353,7 @@ export class Course3D {
     const drink = this.drink ? drinksOn(this.hole?.id ?? '')[this.drink.kind] : null;
     this.mode = 'meter';
     // a drink can slow the needle, never quicken it (Nov 28, Robbie)
-    this.meter = { phase: 'power', p: 0, d: 0, x: barX(0), speed: Math.min(1, drink?.needle ?? 1), half: 0 };
+    this.meter = { phase: 'power', p: 0, d: 0, x: barX(0), speed: Math.min(1, drink?.needle ?? 1), half: 0, taps: 0, tapped: performance.now() };
     const m = this.overlay.querySelector('[data-swing]') as HTMLElement;
     m.hidden = false;
     this.clearResult();
@@ -2336,6 +2388,17 @@ export class Course3D {
     sfx('tick');
   }
 
+  // A swing nobody finished: back to lining it up, no stroke
+  private standDown() {
+    this.mode = 'aim';
+    this.aimSince = performance.now();
+    (this.overlay.querySelector('[data-swing]') as HTMLElement).hidden = true;
+    (this.overlay.querySelector('[data-swing-tip]') as HTMLElement).textContent = '';
+    this.golfer.holdClub(this.club);
+    this.golfer.setPose('address');
+    this.callout('No swing', 'No stroke. Tap when you’re ready', 1500);
+  }
+
   // Tap 2 sets the power; tap 3 strikes it.
   private tapSwing() {
     if (this.mode !== 'meter') return;
@@ -2345,6 +2408,7 @@ export class Course3D {
       // the Short Pour (a Midway curse): however far you take it back, it's capped
       if (this.mods.powerCap && this.club !== 'putter') m.p = Math.min(m.p, this.mods.powerCap);
       m.phase = 'accuracy';
+      m.tapped = performance.now();
       const fire = (drink?.boost ?? 1) > 1;
       m.half = goldHalf(this.club, m.p, (drink?.sweet ?? 1) * TYPES[this.type].sweet, this.style(), fire);
       m.speed = returnSpeed(this.club, m.p, Math.min(1, drink?.needle ?? 1), this.style(), fire);
@@ -3921,7 +3985,9 @@ export class Course3D {
         // gone right past the impact point: a full hook
         if (m.x < IMPACT - m.half - 0.15) {
           m.x = IMPACT - m.half - 0.15;
-          this.tapSwing();
+          // nobody touched it from start to finish: it was set off by accident, so it never happened
+          if (!m.taps) this.standDown();
+          else this.tapSwing();
         }
       }
       const needle = this.overlay.querySelector('[data-needle]') as HTMLElement | null;

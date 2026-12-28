@@ -90,3 +90,7 @@ export function accuracyError(miss: number, half: number) {
   return Math.sign(miss) * (0.12 + 0.88 * Math.min(1, (m - half) / 0.15));
 }
 
+
+// Does the wind do a good deal more to a shot on the ground than it did in the air (in shown ft: what it moved the
+// landing, and where the ball came to rest)? A sloping green turns a small push into a big one.
+export const windGrows = (air: number, rest: number) => rest > 6 && rest > air * 2;
