@@ -24,6 +24,8 @@ const LAKE = '#2fabb8';
 function afloat(h: Hole, d: { x: number; y: number }) {
   // (out past the grounds it's all lake too)
   const w = h.water.find((wt) => inPoly(d, wt.poly)) ?? h.water[0];
+  // (the long drive's mountain has no water at all)
+  if (!w) return 0;
   return Math.max(0, levelOf(w) - heightAt(h, d.x, d.y));
 }
 
