@@ -96,6 +96,10 @@ function entryDrop(h: Hole, frames: Frame[], from: V2): V2 | null {
   return null;
 }
 
+// On real flight the rough takes this much of what a course's roughLie says (Dec 28, Robbie: "need rough to not penalize
+// distance SO much in general"): New Zealand's 40% is 16%. It still costs spin, line, and now and then a flier.
+const ROUGH_COST = 0.4;
+
 // An iron out of a bunker is possible, but the sand takes a fifth of the distance.
 export function lieFactor(h: Hole, from: V2, club: Shot['club']) {
   const s = surfaceAt(h, from);
@@ -103,7 +107,7 @@ export function lieFactor(h: Hole, from: V2, club: Shot['club']) {
   if (h.turf && s === 'sand') return isIron(club) ? h.turf.sandLie * 0.75 : h.turf.sandLie;
   if (isIron(club) && s === 'sand') return 0.8;
   // thick rough smothers a full club; a chip or a putt is played the same
-  if (h.turf && s === 'rough' && club !== 'chip' && club !== 'putter') return h.turf.roughLie;
+  if (h.turf && s === 'rough' && club !== 'chip' && club !== 'putter') return h.flight === 'real' ? 1 - (1 - h.turf.roughLie) * ROUGH_COST : h.turf.roughLie;
   return 1;
 }
 
