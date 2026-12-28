@@ -3,7 +3,7 @@
 // Built from the week's longest hole so it looks like that week's course (its theme, turf and the ground beyond the
 // border), but laid out for one thing: a straight fairway about 2,000 yd long, 90 yd wide off the tee narrowing to
 // 30 at the far end, off a mountain top and down a long mogul run, easing out flat, with rough either side. Only the long
-// drive plays it; the hole itself is unchanged (and old long-drive replays keep their own hole).
+// drive plays it, and looks/drivepeak.ts draws the mountain round it; the hole itself is unchanged (and old long-drive replays keep their own hole).
 import { SCALE } from '../clubs';
 import { moguls } from '../holes/powder/common';
 import type { Hole, Post, V2 } from '../types';
@@ -57,7 +57,7 @@ export function driveRange(base: Hole): Hole {
     maxTime: 45,
     // off the summit, the tee view looks down the mountain
     downView: true,
-    clearAir: 2.2,
+    summit: true,
     turf: base.turf,
     outside: base.outside,
     bag: base.bag,

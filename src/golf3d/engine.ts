@@ -880,10 +880,13 @@ export class Course3D {
     this.petalsFor(hole);
     this.snowFor(hole);
     this.rainFor(hole, tempest);
-    // clearer air on a hole that asks for it (the long drive's summit: the run far below has to read from the tee)
-    if (hole.clearAir && this.scene.fog instanceof THREE.Fog) {
-      this.scene.fog.near *= hole.clearAir;
-      this.scene.fog.far *= hole.clearAir;
+    // clear air on the long drive's summit, and a camera that sees to the peaks beyond the lake (the run alone is longer
+    // than it usually reaches)
+    this.camera.far = hole.summit ? 9000 : 2600;
+    this.camera.updateProjectionMatrix();
+    if (hole.summit && this.scene.fog instanceof THREE.Fog) {
+      this.scene.fog.near = 1600;
+      this.scene.fog.far = 9500;
     }
     this.hud(total);
     this.setStrokes();

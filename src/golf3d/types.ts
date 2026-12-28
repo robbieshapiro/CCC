@@ -91,7 +91,7 @@ export type Hole = {
   flight?: 'real' | 'classic'; // real: drag, lift and lasting spin (flight.ts), from the week of Dec 27 2026; classic or unset: the simple arc
   tour?: boolean; // tour greens: quicker, a smaller cup, and a putt has to be dying to drop
   lift?: import('./lift').Lift; // a chairlift that carries a ball rolled onto a passing chair up to the green (lift.ts)
-  clearAir?: number; // the haze pushed back by this much (the long drive's summit, Dec 3)
+  summit?: boolean; // the long drive's mountain: its own country round it (looks/drivepeak.ts), and clear air to see it all
   downView?: boolean; // the tee camera looks down the drop even with the pin far off (the long drive's mountain, Dec 3)
   outside?: string; // the colour of the ground beyond the border (the Double Black's cliffs: dark rock, not snow)
   islandGreen?: boolean; // the green is meant to fall away on all sides (the Iceberg): the ledge check leaves it be
