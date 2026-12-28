@@ -75,7 +75,7 @@ export type Hole = {
   wallBounce?: number; // how lively this hole's walls are (0.72 usually): a city's stone and glass give a ball back more
   // Tougher turf (the Western Reserve). roughKeep: share of its pace a ball keeps landing in the rough (the usual is
   // 0.58). roughDrag: how much harder the rough grabs a rolling ball. roughLie: share of the distance a full club gets
-  // out of it. roughScatter: how far a shot from it can come off the face, either way (as swing error). fairwayRoll:
+  // out of it (on real flight only two fifths of that loss: ROUGH_COST in physics.ts). roughScatter: how far a shot from it can come off the face, either way (as swing error). fairwayRoll:
   // fairway friction against the usual tour fairway's (under 1 runs further). sandLie: share of the distance a wedge
   // gets out of a bunker (an iron gets less still); sandScatter: how far off the face a bunker shot can come.
   // greenRoll: green friction against the usual tour green's (under 1 is quicker).

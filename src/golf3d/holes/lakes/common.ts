@@ -6,7 +6,7 @@ import type { Hole, Piece, Post, Region, V2, Water } from '../../types';
 import { makeRng } from '../../../seed';
 import { treeLine } from '../woods';
 
-// tussock: a landing ball keeps about a quarter of its pace, a full club gets six tenths out and it can come off the
+// tussock: a landing ball keeps about a quarter of its pace, a full club gets about 84% out (roughLie, eased by ROUGH_COST in physics.ts) and it can come off the
 // face; firm, dry summer fairways; coarse schist sand in the bunkers
 export const TUSSOCK_TURF: NonNullable<Hole['turf']> = { roughKeep: 0.25, roughDrag: 1.8, roughLie: 0.6, roughScatter: 0.36, fairwayRoll: 0.86, sandLie: 0.62, sandScatter: 0.4 };
 
