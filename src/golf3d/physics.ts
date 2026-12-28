@@ -306,8 +306,17 @@ export function planFlight(h: Hole, from: V2, shot: Shot, blow?: V2): V2h[] {
   for (let i = 1; i < 2400; i++) {
     airStep(b, wind ? b.z - heightAt(h, b.x, b.y) : 0, l.spin, l.dir, l.side, wind);
     if (i % 6) continue;
+    const over = b.z - heightAt(h, b.x, b.y);
+    const last = out[out.length - 1];
+    if (i > 6 && over < 0) {
+      // where it met the ground, between this look and the last: a whole look is a yard or more, enough to hide what the
+      // wind did (Dec 28, Hunter: "no effect" winds that had one)
+      const was = Math.max(0, last.z - heightAt(h, last.x, last.y));
+      const k = was / (was - over || 1);
+      out.push({ x: last.x + (b.x - last.x) * k, y: last.y + (b.y - last.y) * k, z: last.z + (b.z - last.z) * k });
+      break;
+    }
     out.push({ x: b.x, y: b.y, z: b.z });
-    if (i > 6 && b.z < heightAt(h, b.x, b.y)) break;
   }
   return out;
 }
