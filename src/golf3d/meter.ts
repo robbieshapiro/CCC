@@ -1,13 +1,11 @@
 // The swing meter's clock (Dec 29, 2026, Robbie: "The meter sometimes lags coming down or is choppy"). Where the needle is
 // depends only on how long ago it set off, never on how many frames were drawn since, and the browser glides it along by
 // itself (a transform animation, off the thread that draws the course). A slow frame can't stall it, and a tap is scored
-// where the needle was when the finger landed.
+// where the line is seen to stop.
 import type { ClubId } from './clubs';
 import { fromMeter, OVERSWING, powerSpeed, stretched, stretchRate } from './swing';
 
 const STEP = 1 / 240;
-// a picture is about half a frame old by the time you tap at it
-export const SEEN = 8;
 
 // The power bar's climb: the power at every STEP from 0 to the end of the overswing, where it stops on its own
 export function fillCurve(club: ClubId, speed: number, fire: boolean): number[] {
@@ -35,7 +33,8 @@ export function curveAt(c: number[], secs: number) {
 
 // Send a piece of the meter along: values at even steps over secs, having set off at `at` (performance.now's clock)
 export function glide(el: HTMLElement, at: number, secs: number, values: string[]) {
-  still(el, values[values.length - 1]);
+  // (it waits at the start: resting it at the end showed the line there for a frame before it set off)
+  still(el, values[0]);
   const a = el.animate(values.map((transform) => ({ transform })), { duration: Math.max(1, secs * 1000), fill: 'both' });
   a.startTime = at;
 }
@@ -44,9 +43,15 @@ export function still(el: HTMLElement, transform: string) {
   el.style.transform = transform;
 }
 
-// When a finger really landed, however late the news got here
-export function touchedAt(e: { timeStamp: number }) {
+// When a tap counts: where the line is on the screen as the game hears of it, so it stops where you saw it and scores
+// there. (Dec 29: for a few hours it went by when the finger touched, a few hundredths of a second sooner. A centred tap
+// read as a push and the line hopped back.) Only when the phone stalled does the touch's own time come in: news of a tap
+// is never taken to be more than LATE behind it.
+const LATE = 40;
+export function tappedAt(e: { timeStamp: number }) {
   const now = performance.now();
+  const drawn = Number(document.timeline.currentTime ?? now);
+  const shown = now - drawn >= 0 && now - drawn < LATE ? drawn : now;
   const late = now - e.timeStamp;
-  return late >= 0 && late < 1000 ? e.timeStamp : now;
+  return late >= 0 && late < 1000 ? Math.min(shown, e.timeStamp + LATE) : shown;
 }

@@ -27,7 +27,7 @@ import { hdFor, hdQuality } from './hd';
 import { skyDome, skyEnvironment, skyUniforms, type SkyUniforms } from './hd/sky';
 import { gradAt, heightAt, inPoly, surfaceAt, wetIn } from './terrain';
 import { accuracyError, drive, goldHalf, meterPos, NUKE, NUKE_FROM, OVERSWING, PURE, returnSpeed, stretched, strikeWord, windGrows, type MeterStyle } from './swing';
-import { curveAt, curveSecs, fillCurve, glide, SEEN, still, touchedAt } from './meter';
+import { curveAt, curveSecs, fillCurve, glide, still, tappedAt } from './meter';
 import type { Hole, Shot, ShotType, Surface, V2 } from './types';
 import { KITS, nightFor, type Kit } from './kits';
 import { gallery } from './looks/chicago';
@@ -2120,13 +2120,13 @@ export class Course3D {
     el.addEventListener('pointerdown', (e) => {
       // a swing's on: straight to it, nothing else first
       if (this.mode === 'meter') {
-        const at = touchedAt(e);
+        const at = tappedAt(e);
         const m = this.meter;
         // (a finger bouncing: no one sets their power in the first quarter second, or strikes it an instant after; and a
         // touch on the way back into the app)
         if (at - m.tapped < (m.phase === 'power' ? 250 : 120) || performance.now() - this.last > 1000) return;
         m.taps++;
-        return this.tapSwing(at - SEEN);
+        return this.tapSwing(at);
       }
       // a tap away from an open menu or tip only shuts it: it's never a swing
       const shut = this.canvasDown() || !this.meantAsTap(e);
@@ -2239,7 +2239,7 @@ export class Course3D {
     if (this.mode === 'meter' && (e.key === ' ' || e.key === 'Enter')) {
       e.preventDefault();
       this.meter.taps++;
-      return this.tapSwing(touchedAt(e) - SEEN);
+      return this.tapSwing(tappedAt(e));
     }
     if (this.mode !== 'aim') return;
     const bag = this.bag;
