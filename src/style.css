@@ -3237,8 +3237,7 @@ button.btn.np-hat { width: 100%; margin: 4px 0 10px; background: #c4202a; color:
   .g3-ui.g3-ui.lefty .g3-strike { top: calc(var(--hud-top, 70px) + 74px) !important; left: max(14px, env(safe-area-inset-left, 0px)); }
 }
 
-/* the meter's moving parts (src/golf3d/meter.ts): only ever moved by transform, so a phone can glide them on its own while
-   the course is being drawn. Nothing on the meter may animate a size, a place, a shadow or a filter while a swing's on. */
+/* the meter's moving parts (src/golf3d/meter.ts): only ever moved by transform, so the page is never laid out again for them. Nothing on the meter may animate a size, a place, a shadow or a filter while a swing's on. */
 .g3-swing .g3-swing-bar .ride.ride { inset: 0; width: 100%; height: 100%; z-index: 2; will-change: transform; }
 .g3-swing .g3-swing-bar .ride .needle { position: absolute; }
 .g3-swing.vertical .g3-swing-bar .ride .needle { top: auto; bottom: 0; width: auto; }

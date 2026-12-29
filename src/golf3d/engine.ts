@@ -27,7 +27,7 @@ import { hdFor, hdQuality } from './hd';
 import { skyDome, skyEnvironment, skyUniforms, type SkyUniforms } from './hd/sky';
 import { gradAt, heightAt, inPoly, surfaceAt, wetIn } from './terrain';
 import { accuracyError, drive, goldHalf, meterPos, NUKE, NUKE_FROM, OVERSWING, PURE, returnSpeed, stretched, strikeWord, windGrows, type MeterStyle } from './swing';
-import { curveAt, curveSecs, fillCurve, glide, still, tappedAt } from './meter';
+import { curveAt, curveSecs, fillCurve } from './meter';
 import type { Hole, Shot, ShotType, Surface, V2 } from './types';
 import { KITS, nightFor, type Kit } from './kits';
 import { gallery } from './looks/chicago';
@@ -2120,13 +2120,13 @@ export class Course3D {
     el.addEventListener('pointerdown', (e) => {
       // a swing's on: straight to it, nothing else first
       if (this.mode === 'meter') {
-        const at = tappedAt(e);
         const m = this.meter;
+        const at = performance.now();
         // (a finger bouncing: no one sets their power in the first quarter second, or strikes it an instant after; and a
         // touch on the way back into the app)
-        if (at - m.tapped < (m.phase === 'power' ? 250 : 120) || performance.now() - this.last > 1000) return;
+        if (at - m.tapped < (m.phase === 'power' ? 250 : 120) || at - this.last > 1000) return;
         m.taps++;
-        return this.tapSwing(at);
+        return this.tapSwing();
       }
       // a tap away from an open menu or tip only shuts it: it's never a swing
       const shut = this.canvasDown() || !this.meantAsTap(e);
@@ -2239,7 +2239,7 @@ export class Course3D {
     if (this.mode === 'meter' && (e.key === ' ' || e.key === 'Enter')) {
       e.preventDefault();
       this.meter.taps++;
-      return this.tapSwing(tappedAt(e));
+      return this.tapSwing();
     }
     if (this.mode !== 'aim') return;
     const bag = this.bag;
@@ -2395,8 +2395,9 @@ export class Course3D {
     this.hint('');
     this.showTip('');
     sfx('tick');
-    this.meter.at = performance.now();
-    this.sendMeter();
+    this.meter.at = this.last;
+    this.span(this.overlay.querySelector('[data-fill]') as HTMLElement, barX(0), 1 - barX(0));
+    this.drawMeter();
   }
 
   // A swing nobody finished: back to lining it up, no stroke
@@ -2431,32 +2432,20 @@ export class Course3D {
     return this.style() === 'vertical' ? `translate3d(0, ${-at}%, 0)` : `translate3d(${at}%, 0, 0)`;
   }
 
-  // Set the needle and the fill gliding: the browser moves them from here (meter.ts), nothing to do each frame
-  private sendMeter() {
+  // Put the line and the fill where this.meter says: by transform only, so the page is never laid out again for it
+  private drawMeter() {
     const m = this.meter;
     const needle = this.overlay.querySelector('[data-needle]') as HTMLElement;
     const fill = this.overlay.querySelector('[data-fill]') as HTMLElement;
-    const filled = (p: number) => `${this.style() === 'vertical' ? 'scaleY' : 'scaleX'}(${(barX(this.meterAt(p)) - barX(0)) / (1 - barX(0))})`;
-    if (m.phase === 'power') {
-      const secs = curveSecs(m.curve);
-      const n = 48;
-      const ps = Array.from({ length: n + 1 }, (_, i) => curveAt(m.curve, (secs * i) / n));
-      this.span(fill, barX(0), 1 - barX(0));
-      glide(needle, m.at, secs, ps.map((p) => this.along(barX(this.meterAt(p)))));
-      glide(fill, m.at, secs, ps.map(filled));
-      return;
-    }
-    still(fill, filled(m.p));
-    // down to the end of its run, or the foot of the bar if that comes first
-    const end = Math.max(0, IMPACT - m.half - 0.15);
-    glide(needle, m.at, (m.from - end) / (m.speed * this.pace), [this.along(m.from), this.along(end)]);
+    needle.style.transform = this.along(m.x);
+    fill.style.transform = `${this.style() === 'vertical' ? 'scaleY' : 'scaleX'}(${(barX(this.meterAt(m.p)) - barX(0)) / (1 - barX(0))})`;
   }
 
   // Tap 2 sets the power; tap 3 strikes it.
-  private tapSwing(at = performance.now()) {
+  // Both take the line exactly where it was last drawn (m.p, m.x): what you saw is what you get. Never work it out again here.
+  private tapSwing() {
     if (this.mode !== 'meter') return;
     const m = this.meter;
-    this.readMeter(at);
     if (m.phase === 'power') {
       const drink = this.drink ? drinksOn(this.hole?.id ?? '')[this.drink.kind] : null;
       // the Short Pour (a Midway curse): however far you take it back, it's capped
@@ -2466,8 +2455,8 @@ export class Course3D {
       m.half = goldHalf(this.club, m.p, (drink?.sweet ?? 1) * TYPES[this.type].sweet, this.style(), fire);
       m.speed = returnSpeed(this.club, m.p, Math.min(1, drink?.needle ?? 1), this.style(), fire);
       m.from = m.x;
-      m.at = m.tapped = performance.now();
-      this.sendMeter();
+      m.at = this.last;
+      m.tapped = performance.now();
       const box = this.overlay.querySelector('[data-swing]') as HTMLElement;
       box.classList.add('accuracy');
       this.span(this.overlay.querySelector('[data-gold]') as HTMLElement, IMPACT - m.half, m.half * 2);
@@ -2476,8 +2465,6 @@ export class Course3D {
       sfx('tick');
       return;
     }
-    // the needle stops where it was tapped
-    still(this.overlay.querySelector('[data-needle]') as HTMLElement, this.along(m.x));
     const miss = m.x - IMPACT;
     const error = accuracyError(miss, m.half);
     const box = this.overlay.querySelector('[data-swing]') as HTMLElement;
@@ -4027,13 +4014,13 @@ export class Course3D {
     this.stepNews();
     if (this.mode === 'meter') {
       const m = this.meter;
-      // the app was away (a call, another tab), not just slow: the meter waited for you
-      if (raw > 1) {
-        m.at += raw * 1000;
-        m.tapped += raw * 1000;
-        this.sendMeter();
+      // a long stall (or the app was away): the line carries on from where it was, it doesn't leap ahead
+      if (raw > dt) {
+        m.at += (raw - dt) * 1000;
+        m.tapped += (raw - dt) * 1000;
       }
       const over = this.readMeter(now);
+      this.drawMeter();
       if (this.clearMeter && m.phase === 'power') {
         const box = this.overlay.querySelector('[data-swing]') as HTMLElement;
         if (box.classList.contains('over') !== m.p > 1) box.classList.toggle('over', m.p > 1);
@@ -4044,12 +4031,11 @@ export class Course3D {
         if (m.phase === 'power') this.golfer.takeBack(this.club, p, Math.min(1, m.p * 1.6));
         else this.golfer.takeBack(this.club, p, (m.x - IMPACT) / Math.max(0.01, barX(this.meterAt(m.p)) - IMPACT));
       }
-      // it ran out: the top of the overswing, or right past the gold (a full hook). A beat's grace first, for a tap that
-      // landed in time but is still on its way here
-      if (over > 100) {
+      // it ran out: the top of the overswing, or right past the gold (a full hook)
+      if (over >= 0) {
         // nobody touched it from start to finish: it was set off by accident, so it never happened
         if (m.phase === 'accuracy' && !m.taps) this.standDown();
-        else this.tapSwing(now);
+        else this.tapSwing();
       }
     }
 
