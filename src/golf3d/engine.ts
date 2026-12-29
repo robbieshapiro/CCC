@@ -2464,10 +2464,10 @@ export class Course3D {
     const full = club !== 'putter';
     // the swing's own error, before the lie adds any (the shot log keeps this one)
     const swingError = error;
-    // out of thick rough it can come off the face anywhere
+    // out of thick rough a mishit goes further astray; one in the gold doesn't
     this.lastShot = { pos: { ...this.pos }, strokes: this.strokes };
     const fx = full ? this.fx() : null;
-    if (!fx?.clean) error += lieScatter(this.hole, this.pos, club, Math.random());
+    if (!fx?.clean) error += lieScatter(this.hole, this.pos, club, Math.random(), error);
     const flier = full && this.real && !fx?.clean && !this.scripted && isFlier(surfaceAt(this.hole, this.pos), club, power, Math.random());
     if (flier && !this.bombSwing) this.callout('Flyer', 'It jumped out of the rough', 1400);
     const type = full ? this.type : 'stock';
