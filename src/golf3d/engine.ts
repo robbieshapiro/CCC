@@ -26,7 +26,8 @@ import { buildWorld, w3, type HdScene, type World } from './scene';
 import { hdFor, hdQuality } from './hd';
 import { skyDome, skyEnvironment, skyUniforms, type SkyUniforms } from './hd/sky';
 import { gradAt, heightAt, inPoly, surfaceAt, wetIn } from './terrain';
-import { accuracyError, drive, fromMeter, goldHalf, meterPos, NUKE, NUKE_FROM, OVERSWING, PURE, powerSpeed, returnSpeed, stretched, stretchRate, strikeWord, windGrows, type MeterStyle } from './swing';
+import { accuracyError, drive, goldHalf, meterPos, NUKE, NUKE_FROM, OVERSWING, PURE, returnSpeed, stretched, strikeWord, windGrows, type MeterStyle } from './swing';
+import { curveAt, curveSecs, fillCurve, glide, SEEN, still, touchedAt } from './meter';
 import type { Hole, Shot, ShotType, Surface, V2 } from './types';
 import { KITS, nightFor, type Kit } from './kits';
 import { gallery } from './looks/chicago';
@@ -302,6 +303,9 @@ export class Course3D {
   private last = performance.now();
   private clock = 0; // hole clock: drives movers, matches the physics
   private slow = 0; // seconds spent below a smooth frame rate, for the automatic quality drop
+  private easeOff = false; // this swing: the phone's struggling, so the course is drawn less often behind the meter
+  private lastDraw = 0;
+  private shadowTurn = 0;
   private frameAvg = 1 / 60; // a running average of frame time, in seconds
 
   private ballSink = 0; // how far the drawn ball is lowered to sit a smaller ball on the ground
@@ -343,7 +347,7 @@ export class Course3D {
   private power = 0;
   private club: ClubId = 'driver';
   // the swing in progress: the power bar fills, then the needle comes back for the accuracy tap
-  private meter = { phase: 'power' as 'power' | 'accuracy', p: 0, d: 0, x: 0, speed: 0, half: 0, taps: 0, tapped: 0 }; // taps: yours, not the bar running out; tapped: when it last moved on
+  private meter = { phase: 'power' as 'power' | 'accuracy', p: 0, d: 0, x: 0, speed: 0, half: 0, taps: 0, tapped: 0, at: 0, from: 0, curve: [0] }; // taps: yours, not the bar running out; tapped: when it last moved on
   private wind: Conditions | null = null; // the wind for this shot
   private dayWind: Conditions | null = null; // the day's wind on this hole
   private type: ShotType = 'stock'; // stock, punch or flop (real flight only)
@@ -1332,7 +1336,7 @@ export class Course3D {
           <div class="g3-swing-bar">
             <span class="over"></span><span class="fill" data-fill></span>
             <span class="gold" data-gold></span><span class="pure" data-pure></span>
-            <span class="plan" data-plan></span><span class="needle" data-needle></span>
+            <span class="plan" data-plan></span><span class="ride" data-needle><i class="needle"></i></span>
           </div>
         </div>
       </div>
@@ -2114,6 +2118,16 @@ export class Course3D {
     for (const ev of ['pointerdown', 'pointerup'] as const) this.overlay.addEventListener(ev, () => (this.lastButton = performance.now()), true);
     el.style.touchAction = 'none';
     el.addEventListener('pointerdown', (e) => {
+      // a swing's on: straight to it, nothing else first
+      if (this.mode === 'meter') {
+        const at = touchedAt(e);
+        const m = this.meter;
+        // (a finger bouncing: no one sets their power in the first quarter second, or strikes it an instant after; and a
+        // touch on the way back into the app)
+        if (at - m.tapped < (m.phase === 'power' ? 250 : 120) || performance.now() - this.last > 1000) return;
+        m.taps++;
+        return this.tapSwing(at - SEEN);
+      }
       // a tap away from an open menu or tip only shuts it: it's never a swing
       const shut = this.canvasDown() || !this.meantAsTap(e);
       if (this.mode === 'fly') return this.endFlyover();
@@ -2122,14 +2136,6 @@ export class Course3D {
         if (this.replay) this.endReplay();
         else this.closeUntil = 0;
         return;
-      }
-      if (this.mode === 'meter') {
-        // (a finger bouncing: no one sets their power in the first quarter second, or strikes it an instant after)
-        const m = this.meter;
-        const since = performance.now() - m.tapped;
-        if (since < (m.phase === 'power' ? 250 : 120)) return;
-        m.taps++;
-        return this.tapSwing();
       }
       if (this.mode !== 'aim') return;
       // a second finger while the first is still down: two on the screen is a grip, not a tap
@@ -2233,7 +2239,7 @@ export class Course3D {
     if (this.mode === 'meter' && (e.key === ' ' || e.key === 'Enter')) {
       e.preventDefault();
       this.meter.taps++;
-      return this.tapSwing();
+      return this.tapSwing(touchedAt(e) - SEEN);
     }
     if (this.mode !== 'aim') return;
     const bag = this.bag;
@@ -2353,7 +2359,10 @@ export class Course3D {
     const drink = this.drink ? drinksOn(this.hole?.id ?? '')[this.drink.kind] : null;
     this.mode = 'meter';
     // a drink can slow the needle, never quicken it (Nov 28, Robbie)
-    this.meter = { phase: 'power', p: 0, d: 0, x: barX(0), speed: Math.min(1, drink?.needle ?? 1), half: 0, taps: 0, tapped: performance.now() };
+    this.meter = { phase: 'power', p: 0, d: 0, x: barX(0), speed: Math.min(1, drink?.needle ?? 1), half: 0, taps: 0, tapped: performance.now(), at: performance.now(), from: 0, curve: [0] };
+    const kind0 = this.drink?.kind;
+    this.meter.curve = fillCurve(this.club, this.meter.speed * this.pace, !!kind0 && drinksOn(this.hole?.id ?? '')[kind0].boost > 1);
+    this.easeOff = this.frameAvg > 1 / 52;
     const m = this.overlay.querySelector('[data-swing]') as HTMLElement;
     m.hidden = false;
     this.clearResult();
@@ -2386,6 +2395,8 @@ export class Course3D {
     this.hint('');
     this.showTip('');
     sfx('tick');
+    this.meter.at = performance.now();
+    this.sendMeter();
   }
 
   // A swing nobody finished: back to lining it up, no stroke
@@ -2399,19 +2410,64 @@ export class Course3D {
     this.callout('No swing', 'No stroke. Tap when you’re ready', 1500);
   }
 
+  // How far along the meter is at a moment, onto this.meter (p, x). Returns how long ago it ran out, in ms (under 0: it hasn't).
+  private readMeter(at: number) {
+    const m = this.meter;
+    const secs = Math.max(0, (at - m.at) / 1000);
+    if (m.phase === 'power') {
+      m.p = curveAt(m.curve, secs);
+      m.x = barX(this.meterAt(m.p));
+      return (secs - curveSecs(m.curve)) * 1000;
+    }
+    const end = IMPACT - m.half - 0.15;
+    const speed = m.speed * this.pace;
+    m.x = Math.max(end, m.from - speed * secs);
+    return (secs - (m.from - end) / speed) * 1000;
+  }
+
+  // where the needle is on the bar, as a transform (it's as long as the bar, so its own size is the bar's)
+  private along(x: number) {
+    const at = Math.max(0, x) * 100;
+    return this.style() === 'vertical' ? `translate3d(0, ${-at}%, 0)` : `translate3d(${at}%, 0, 0)`;
+  }
+
+  // Set the needle and the fill gliding: the browser moves them from here (meter.ts), nothing to do each frame
+  private sendMeter() {
+    const m = this.meter;
+    const needle = this.overlay.querySelector('[data-needle]') as HTMLElement;
+    const fill = this.overlay.querySelector('[data-fill]') as HTMLElement;
+    const filled = (p: number) => `${this.style() === 'vertical' ? 'scaleY' : 'scaleX'}(${(barX(this.meterAt(p)) - barX(0)) / (1 - barX(0))})`;
+    if (m.phase === 'power') {
+      const secs = curveSecs(m.curve);
+      const n = 48;
+      const ps = Array.from({ length: n + 1 }, (_, i) => curveAt(m.curve, (secs * i) / n));
+      this.span(fill, barX(0), 1 - barX(0));
+      glide(needle, m.at, secs, ps.map((p) => this.along(barX(this.meterAt(p)))));
+      glide(fill, m.at, secs, ps.map(filled));
+      return;
+    }
+    still(fill, filled(m.p));
+    // down to the end of its run, or the foot of the bar if that comes first
+    const end = Math.max(0, IMPACT - m.half - 0.15);
+    glide(needle, m.at, (m.from - end) / (m.speed * this.pace), [this.along(m.from), this.along(end)]);
+  }
+
   // Tap 2 sets the power; tap 3 strikes it.
-  private tapSwing() {
+  private tapSwing(at = performance.now()) {
     if (this.mode !== 'meter') return;
     const m = this.meter;
+    this.readMeter(at);
     if (m.phase === 'power') {
       const drink = this.drink ? drinksOn(this.hole?.id ?? '')[this.drink.kind] : null;
       // the Short Pour (a Midway curse): however far you take it back, it's capped
       if (this.mods.powerCap && this.club !== 'putter') m.p = Math.min(m.p, this.mods.powerCap);
       m.phase = 'accuracy';
-      m.tapped = performance.now();
       const fire = (drink?.boost ?? 1) > 1;
       m.half = goldHalf(this.club, m.p, (drink?.sweet ?? 1) * TYPES[this.type].sweet, this.style(), fire);
       m.speed = returnSpeed(this.club, m.p, Math.min(1, drink?.needle ?? 1), this.style(), fire);
+      m.from = m.x;
+      m.at = m.tapped = performance.now();
+      this.sendMeter();
       const box = this.overlay.querySelector('[data-swing]') as HTMLElement;
       box.classList.add('accuracy');
       this.span(this.overlay.querySelector('[data-gold]') as HTMLElement, IMPACT - m.half, m.half * 2);
@@ -2420,6 +2476,8 @@ export class Course3D {
       sfx('tick');
       return;
     }
+    // the needle stops where it was tapped
+    still(this.overlay.querySelector('[data-needle]') as HTMLElement, this.along(m.x));
     const miss = m.x - IMPACT;
     const error = accuracyError(miss, m.half);
     const box = this.overlay.querySelector('[data-swing]') as HTMLElement;
@@ -3934,11 +3992,13 @@ export class Course3D {
     if (raw < 0.25) this.frameAvg += (raw - this.frameAvg) * 0.1;
     this.slow = this.frameAvg > 1 / 48 ? this.slow + Math.min(raw, 0.1) : Math.max(0, this.slow - raw);
     // in half steps, so a struggling phone gets a little softer, not suddenly blurry
-    if (this.slow > 2 && this.hdSky && hdQuality.level > 0) {
+    // (never mid-swing: changing it is itself a hitch)
+    const swinging = this.mode === 'meter' || this.mode === 'swing';
+    if (!swinging && this.slow > 2 && this.hdSky && hdQuality.level > 0) {
       // the grass thins out first, then the picture softens
       hdQuality.level--;
       this.slow = 0;
-    } else if (this.slow > 2 && this.renderer.getPixelRatio() > 1) {
+    } else if (!swinging && this.slow > 2 && this.renderer.getPixelRatio() > 1) {
       this.renderer.setPixelRatio(Math.max(1, this.renderer.getPixelRatio() - 0.5));
       this.resize();
       this.slow = 0;
@@ -3967,38 +4027,29 @@ export class Course3D {
     this.stepNews();
     if (this.mode === 'meter') {
       const m = this.meter;
-      if (m.phase === 'power') {
-        // fills faster toward the top; at the end of the overswing it stops on its own. With a lager or a fireball in
-        // you the overswing is the fire, and the bar slows right down in it so you can stop it there
-        const fire = !!this.drink && drinksOn(this.hole?.id ?? '')[this.drink.kind].boost > 1 && m.p > 1;
-        // the chipper and the wedge climb their stretched scale at a steady pace (see meterPos); the rest fill by power
-        if (stretched(this.club)) {
-          m.d = Math.min(OVERSWING, m.d + stretchRate(this.club) * m.speed * (fire ? 0.45 : 1) * this.pace * dt);
-          m.p = m.d >= OVERSWING ? OVERSWING : fromMeter(this.club, m.d);
-        } else m.p = Math.min(OVERSWING, m.p + powerSpeed(this.club, m.p) * m.speed * (fire ? 0.45 : 1) * this.pace * dt);
-        m.x = barX(this.meterAt(m.p));
-        // (the clear meter shows no number while it fills, Nov 24: the overswing just lights up as you swing into it)
-        if (this.clearMeter) (this.overlay.querySelector('[data-swing]') as HTMLElement).classList.toggle('over', m.p > 1);
-        if (m.p >= OVERSWING) this.tapSwing();
-      } else {
-        m.x -= m.speed * this.pace * dt;
-        // gone right past the impact point: a full hook
-        if (m.x < IMPACT - m.half - 0.15) {
-          m.x = IMPACT - m.half - 0.15;
-          // nobody touched it from start to finish: it was set off by accident, so it never happened
-          if (!m.taps) this.standDown();
-          else this.tapSwing();
-        }
+      // the app was away (a call, another tab), not just slow: the meter waited for you
+      if (raw > 1) {
+        m.at += raw * 1000;
+        m.tapped += raw * 1000;
+        this.sendMeter();
       }
-      const needle = this.overlay.querySelector('[data-needle]') as HTMLElement | null;
-      if (needle) this.mark(needle, Math.max(0, m.x));
-      const fill = this.overlay.querySelector('[data-fill]') as HTMLElement | null;
-      if (fill) this.span(fill, barX(0), barX(this.meterAt(m.p)) - barX(0));
+      const over = this.readMeter(now);
+      if (this.clearMeter && m.phase === 'power') {
+        const box = this.overlay.querySelector('[data-swing]') as HTMLElement;
+        if (box.classList.contains('over') !== m.p > 1) box.classList.toggle('over', m.p > 1);
+      }
       // the club rides the vertical meter: back as the power fills, down as the needle drops
-      if (this.style() === 'vertical' && this.mode === 'meter') {
+      if (this.style() === 'vertical') {
         const p = Math.min(1, m.p);
         if (m.phase === 'power') this.golfer.takeBack(this.club, p, Math.min(1, m.p * 1.6));
         else this.golfer.takeBack(this.club, p, (m.x - IMPACT) / Math.max(0.01, barX(this.meterAt(m.p)) - IMPACT));
+      }
+      // it ran out: the top of the overswing, or right past the gold (a full hook). A beat's grace first, for a tap that
+      // landed in time but is still on its way here
+      if (over > 100) {
+        // nobody touched it from start to finish: it was set off by accident, so it never happened
+        if (m.phase === 'accuracy' && !m.taps) this.standDown();
+        else this.tapSwing(now);
       }
     }
 
@@ -4053,7 +4104,8 @@ export class Course3D {
     this.guide();
     this.fadeOccluders(dt);
     this.effects(dt);
-    this.mini();
+    // the map's still while the meter's on
+    if (this.mode !== 'meter') this.mini();
     if (this.hdSky) {
       this.hdSky.u.uSkyT.value = this.clock;
       const fog = this.scene.fog as THREE.Fog;
@@ -4063,6 +4115,13 @@ export class Course3D {
       const dir = this.camera.getWorldDirection(new THREE.Vector3());
       this.world?.turf?.update(this.clock, this.camera.position, dir, this.ball.position, this.wind?.accel ?? { x: 0, y: 0 });
     }
+    // behind the meter only the golfer moves: the shadows are drawn every third frame, and a struggling phone draws the
+    // course every other one, so the needle has the room it needs
+    const meter = this.mode === 'meter';
+    if (meter && this.easeOff && now - this.lastDraw < 28) return;
+    this.lastDraw = now;
+    this.shadowTurn = meter ? (this.shadowTurn + 1) % 3 : 0;
+    this.renderer.shadowMap.autoUpdate = this.shadowTurn === 0;
     this.renderer.render(this.scene, this.camera);
     if (this.firstFrame) {
       this.firstFrame = false;
