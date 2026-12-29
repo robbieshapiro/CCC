@@ -368,7 +368,7 @@ function novice(base: Hole, seed: string, tally?: { putts: number }) {
       angle: b.shot.angle + (gauss() * 3.5 * Math.PI) / 180,
       ...sw,
       ...(pured ? { power: pured.power, ...(pured.nuked ? { boost: (b.shot.boost ?? 1) * NUKE } : {}) } : {}),
-      error: sw.error + (h.turf ? lieScatter(h, pos, b.shot.club, rng.next()) : 0),
+      error: sw.error + (h.turf ? lieScatter(h, pos, b.shot.club, rng.next(), sw.error) : 0),
       wind: today.accel,
       // real flight: now and then the rough gives a flier
       ...(h.flight === 'real' ? { flier: isFlier(surfaceAt(h, pos), b.shot.club, sw.power, rng.next()) } : {}),
@@ -426,7 +426,7 @@ function clubPlay(base: Hole, seed: string) {
       power = d.power;
       if (d.nuked) boost *= NUKE;
     }
-    if (h.turf) error += lieScatter(h, pos, shot.club, roll());
+    if (h.turf) error += lieScatter(h, pos, shot.club, roll(), error);
     return { ...shot, error, power, boost, angle: shot.angle + (g() * 1.4 * Math.PI) / 180 };
   };
   let pos = h.tee;

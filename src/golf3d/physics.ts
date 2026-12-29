@@ -136,13 +136,14 @@ export function escapeLoft(h: Hole, from: V2, shot: Shot): number | undefined {
   return 78;
 }
 
-// Out of thick rough a shot can come off the face anywhere: r is a random number in [0, 1), and this is the extra swing
-// error it adds (the game draws r per shot; the checks draw it from their seed).
-export function lieScatter(h: Hole, from: V2, club: Shot['club'], r: number) {
+// Out of thick rough a mishit comes off the face worse still: r is a random number in [0, 1), and this is the extra swing
+// error it adds (the game draws r per shot; the checks draw it from their seed). A swing in the gold (error up to 0.12)
+// goes where it was sent: the rough never turns a centred one left or right (Dec 29, Robbie). Sand can.
+export function lieScatter(h: Hole, from: V2, club: Shot['club'], r: number, error: number) {
   if (!h.turf || club === 'putter') return 0;
   const s = surfaceAt(h, from);
   if (s === 'sand') return (r * 2 - 1) * h.turf.sandScatter;
-  return s === 'rough' ? (r * 2 - 1) * h.turf.roughScatter : 0;
+  return s === 'rough' ? (r * 2 - 1) * h.turf.roughScatter * Math.max(0, Math.min(1, (Math.abs(error) - 0.12) / 0.38)) : 0;
 }
 
 // A tree crown: the same spot of the same tree always does the same thing to a ball, so the game and its checks agree
