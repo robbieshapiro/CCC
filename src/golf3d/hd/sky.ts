@@ -5,7 +5,7 @@ export type SkyLook = { top: string; mid: string; low: string; sun: THREE.Vector
 
 // The sky in one direction, shared by the dome and by the water that reflects it
 export const SKY_GLSL = /* glsl */ `
-uniform vec3 uTop, uMid, uLow, uSun, uSunCol; uniform float uCloud, uGlow, uSkyT; uniform sampler2D uSkyTex;
+uniform vec3 uTop, uMid, uLow, uSun, uSunCol; uniform float uCloud, uGlow, uSkyT; uniform vec2 uDrift; uniform sampler2D uSkyTex;
 vec3 skyAt(vec3 d, float disc) {
   float y = max(d.y, 0.);
   vec3 c = mix(uLow, uMid, smoothstep(0., 0.2, y));
@@ -16,7 +16,7 @@ vec3 skyAt(vec3 d, float disc) {
   float cl = 0.;
   if (uCloud > 0. && d.y > 0.01) {
     vec2 q = d.xz / (d.y + 0.16);
-    vec2 w = vec2(uSkyT * 0.0011, uSkyT * 0.0004);
+    vec2 w = -uDrift * uSkyT;
     vec4 n1 = texture2D(uSkyTex, q * 0.052 + w), n2 = texture2D(uSkyTex, q * 0.17 + w * 1.7), n3 = texture2D(uSkyTex, q.yx * 0.5 + w * 2.4);
     float n = n1.a * 0.55 + n2.a * 0.3 + n3.r * 0.15;
     cl = smoothstep(0.66 - uCloud * 0.2, 0.9 - uCloud * 0.12, n) * smoothstep(0.01, 0.16, d.y);
@@ -40,6 +40,7 @@ export function skyUniforms(l: SkyLook) {
     uCloud: { value: l.clouds },
     uGlow: { value: l.glow },
     uSkyT: { value: 0 },
+    uDrift: { value: new THREE.Vector2(-0.0011, -0.0004) }, // the clouds go with the day's wind (engine.ts)
     uSkyTex: { value: detailTex() },
   };
 }
