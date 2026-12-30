@@ -92,6 +92,9 @@ export class ReginaldTray implements Visitor {
     this.t = 0;
   }
 
+  get moving() {
+    return this.phase === 'in' || this.phase === 'out';
+  }
   update(dt: number) {
     if (this.phase !== 'idle' && this.phase !== 'stop') {
       this.t += dt;
