@@ -71,7 +71,40 @@ function hiss(filter: BiquadFilterType, freq: number, q: number, env: Env, sweep
   src.stop(t + env.dur + 0.05);
 }
 
+// Party Night's band (src/party/music.ts): one note, `at` seconds from now
+export function note(type: OscillatorType, freq: number, at: number, dur: number, peak: number) {
+  if (soundOn()) tone(type, freq, freq, { at, dur, attack: 0.012, peak });
+}
+export function drum(kind: 'kick' | 'snare' | 'hat', at: number, peak = 1) {
+  if (!soundOn()) return;
+  if (kind === 'kick') tone('sine', 130, 42, { at, dur: 0.16, peak: 0.34 * peak });
+  else if (kind === 'snare') hiss('bandpass', 1900, 0.7, { at, dur: 0.12, peak: 0.16 * peak });
+  else hiss('highpass', 7500, 0.8, { at, dur: 0.04, peak: 0.05 * peak });
+}
+
 const SFX = {
+  // Party Night: china going, wood going, a powder keg, the wheel's peg, a fanfare, and Reginald's mutter
+  smash: () => {
+    hiss('highpass', 4200, 0.8, { dur: 0.3, peak: 0.4 }, 6500);
+    for (let i = 0; i < 6; i++) tone('sine', 2300 + Math.random() * 3200, 2000 + Math.random() * 2600, { at: Math.random() * 0.22, dur: 0.14, attack: 0.002, peak: 0.07 });
+  },
+  splinter: () => {
+    hiss('bandpass', 750, 0.9, { dur: 0.16, peak: 0.55 }, 380);
+    tone('triangle', 190, 90, { dur: 0.12, peak: 0.22 });
+  },
+  boom: () => {
+    tone('sine', 95, 26, { dur: 1.1, peak: 0.75 });
+    hiss('lowpass', 1100, 0.6, { dur: 0.9, attack: 0.004, peak: 0.7 }, 90);
+  },
+  peg: () => tone('triangle', 980, 700, { dur: 0.045, peak: 0.16 }),
+  fanfare: () => {
+    [523, 659, 784, 1047, 784, 1047].forEach((f, i) => {
+      tone('sawtooth', f, f, { at: [0, 0.13, 0.26, 0.39, 0.62, 0.75][i], dur: i === 5 ? 0.9 : 0.2, attack: 0.012, peak: 0.08 });
+      tone('square', f / 2, f / 2, { at: [0, 0.13, 0.26, 0.39, 0.62, 0.75][i], dur: i === 5 ? 0.9 : 0.2, attack: 0.012, peak: 0.035 });
+    });
+  },
+  mutter: () => tone('sawtooth', 150 + Math.random() * 60, 120 + Math.random() * 50, { dur: 0.06, attack: 0.012, peak: 0.035 }),
+  piano: () => [98, 104, 147, 155, 220, 233, 311].forEach((f) => tone('triangle', f, f * 0.99, { dur: 1.9, attack: 0.004, peak: 0.1 })),
   thump: () => {
     tone('sine', 140, 45, { dur: 0.18, peak: 0.6 });
     hiss('lowpass', 900, 0.7, { dur: 0.06, peak: 0.25 });

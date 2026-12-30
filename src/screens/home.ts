@@ -12,6 +12,7 @@ import { bindLive, liveCards, liveNow } from './live';
 import { bindPlayTiles, playTiles } from './playtiles';
 import { bindDailyShot, dailyShotCard } from './daily';
 import { bindPole, poleCard } from './northpole';
+import { bindParty, partyCard } from './party';
 import { barStrip, bindBarCta, bindBarStrip } from './barstrip';
 import { nzScene } from '../nztile';
 import { openName } from '../season';
@@ -161,6 +162,7 @@ export function home(snap: Snapshot) {
     ${header(snap.groupName, 'play')}
     <main>
       ${poleCard(snap.today, snap.admin)}
+      ${partyCard(snap.today, snap.admin)}
       ${dailyShotCard(snap.today)}
       ${homeScreenTip()}
       ${playoffCard()}
@@ -270,6 +272,7 @@ export function home(snap: Snapshot) {
       }
     });
   void bindPole(snap.today);
+  void bindParty(snap.today);
   void bindDailyShot(snap.today, cards ? Math.max(0, cardsFor(snap.today) - todays.length) : null);
   void bindNotices();
   void bindShoutouts();

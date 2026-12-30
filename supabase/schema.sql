@@ -3094,6 +3094,21 @@ create table if not exists bonus_grants (
 );
 alter table bonus_grants enable row level security;
 
+-- Party Night's winners, one row a night (see party_state further down): who wore the crown home, and what the club paid
+-- them. Read by person_bonus, so it's made here.
+create table if not exists party_results (
+  day date primary key,
+  k text not null, -- the winner: lower name and PIN hash, one person across their clubs
+  h text not null,
+  player_id uuid references players on delete set null,
+  name text not null,
+  points int not null,
+  field int not null, -- how many members played
+  amount int not null,
+  created_at timestamptz not null default now()
+);
+alter table party_results enable row level security;
+
 -- Trophy money: what each plaque paid a person (see claim_trophies further down)
 create table if not exists trophy_pay (
   k text not null,
@@ -3189,6 +3204,8 @@ language sql stable security definer set search_path = public, extensions as $$
       coalesce((places->(lower(p.name) || '|' || p.pin_hash)->>'targets')::numeric, 0)::int as targets,
       -- Christmas at the North Pole: the top three, once it has closed
       coalesce((places->(lower(p.name) || '|' || p.pin_hash)->>'northpole')::numeric, 0)::int as northpole,
+      -- Party Night: the purse, for every night won
+      (select coalesce(sum(w.amount), 0) from party_results w where w.k = lower(p.name) and w.h = p.pin_hash)::int as party,
       -- the Ace Pot, when you ace it (the club puts up the pot)
       (select coalesce(sum(a.payout), 0) from ace_swings a where a.player_id in (select id from seats))::int as acepot,
       -- birdie $100, eagle $500, albatross $1,000, ace $2,500 (src/bonus.ts) for holes from Nov 10 2026; before that the
@@ -3219,9 +3236,9 @@ language sql stable security definer set search_path = public, extensions as $$
       -- $250 for every week (from Nov 8) with a counted card, whoever you are on the board (src/bonus.ts BONUS.week)
       250 * (select count(distinct x.month) from rounds x where x.player_id in (select id from seats) and x.card and x.month >= '2026-11-08')::int as weeks
   )
-  select json_build_object('rounds', b.rounds, 'streaks', b.streaks, 'ctp', b.ctp, 'drive', b.drive, 'targets', b.targets, 'northpole', b.northpole, 'acepot', b.acepot, 'shots', b.shots,
+  select json_build_object('rounds', b.rounds, 'streaks', b.streaks, 'ctp', b.ctp, 'drive', b.drive, 'targets', b.targets, 'northpole', b.northpole, 'party', b.party, 'acepot', b.acepot, 'shots', b.shots,
     'regulation', b.regulation, 'putts', b.putts, 'chipins', b.chipins, 'secrets', b.secrets, 'designs', b.designs, 'duels', b.duels, 'grants', b.grants, 'trophies', b.trophies, 'weeks', b.weeks, 'dailyshot', b.dailyshot,
-    'total', b.rounds + b.streaks + b.ctp + b.dailyshot + b.drive + b.targets + b.northpole + b.acepot + b.shots + b.regulation + b.putts + b.chipins + b.secrets + b.designs + b.duels + b.grants + b.trophies + b.weeks) from b
+    'total', b.rounds + b.streaks + b.ctp + b.dailyshot + b.drive + b.targets + b.northpole + b.party + b.acepot + b.shots + b.regulation + b.putts + b.chipins + b.secrets + b.designs + b.duels + b.grants + b.trophies + b.weeks) from b
 $$;
 revoke all on function bonus_with(players, jsonb) from public, anon, authenticated;
 -- one person's, on its own
@@ -4985,3 +5002,124 @@ begin
       and exists (select 1 from unnest(l.players) pid join players p on p.id = pid where lower(p.name) = lower(me.name) and p.pin_hash = me.pin_hash)), '[]');
 end $$;
 grant execute on function live_mine(uuid) to anon;
+
+-- Party Night (Dec 30, Robbie; src/party/): every night at 9:00 PM Eastern the doors open, at 9:05 they shut, and four
+-- mini games run one after another off the clock. The show itself is worked out from the date on every phone; the
+-- database keeps who's in, their scores and the night's winner. Open to every club at once, one place a person.
+create table if not exists party_players (
+  day date not null,
+  k text not null,
+  h text not null,
+  player_id uuid not null references players on delete cascade,
+  joined_at timestamptz not null default now(),
+  primary key (day, k, h)
+);
+alter table party_players enable row level security;
+
+-- who: the member's player_id, or 'bot:hank' and friends, the regulars who fill the empty places. More is better (v);
+-- feet: Knockout's rounds, how far each shot finished from the pin
+create table if not exists party_scores (
+  day date not null,
+  game int not null check (game between 0 and 3),
+  who text not null,
+  v numeric not null,
+  label text not null,
+  feet jsonb,
+  at timestamptz not null default now(),
+  primary key (day, game, who)
+);
+alter table party_scores enable row level security;
+
+-- the night's clock: doors, start, and the show's lengths as in src/party/night.ts (INTRO, SLOT, SPIN + RULES, FINALE_AT)
+create or replace function party_start(p_day date) returns timestamptz
+language sql immutable as $$ select (p_day + time '21:05') at time zone 'America/New_York' $$;
+
+-- each game's points by place (10, 7, 5, 4, 3, 2, then 1; a tie shares the better), added up. As pointsFor and standings
+-- in src/party/night.ts
+create or replace function party_points(p_day date) returns table (who text, points int, last int)
+language sql stable security definer set search_path = public, extensions as $$
+  with placed as (
+    select s.who, s.game, coalesce((array[10, 7, 5, 4, 3, 2])[(rank() over (partition by s.game order by s.v desc))::int], 1) as pts
+    from party_scores s where s.day = p_day
+  )
+  select p.who, sum(p.pts)::int, coalesce(sum(p.pts) filter (where p.game = 3), 0)::int from placed p group by p.who
+$$;
+revoke all on function party_points(date) from public, anon, authenticated;
+
+-- crown the winner of any night that's over and hasn't one: the member with the most points (a regular can top the table
+-- but not win), $100 for every member who played. One row a night, so it pays once however many phones ask.
+create or replace function party_settle() returns void
+language plpgsql security definer set search_path = public, extensions as $$
+begin
+  insert into party_results (day, k, h, player_id, name, points, field, amount)
+  select distinct on (d.day) d.day, pp.k, pp.h, pp.player_id, pl.name, t.points, d.n, 100 * d.n
+  from (
+    select s.day, count(distinct s.who)::int as n from party_scores s
+    where s.who not like 'bot:%' and now() >= party_start(s.day) + interval '554 seconds'
+      and not exists (select 1 from party_results r where r.day = s.day)
+    group by s.day
+  ) d
+  cross join lateral party_points(d.day) t
+  join party_players pp on pp.day = d.day and pp.player_id::text = t.who
+  join players pl on pl.id = pp.player_id
+  order by d.day, t.points desc, t.last desc, pl.name
+  on conflict (day) do nothing;
+end $$;
+revoke all on function party_settle() from public, anon, authenticated;
+
+-- everything a phone needs: the server's clock, who's in tonight, the scores, and who wears the crown
+create or replace function party_state(p_token uuid) returns json
+language plpgsql security definer set search_path = public, extensions as $$
+declare me players := player_for(p_token); d date := game_today(); c party_results;
+begin
+  perform party_settle();
+  select * into c from party_results order by day desc limit 1;
+  return json_build_object(
+    'now', (extract(epoch from clock_timestamp()) * 1000)::bigint,
+    'day', d,
+    'players', coalesce((select json_agg(json_build_object('id', p.id, 'name', p.name, 'avatar', p.avatar, 'mine', x.k = lower(me.name) and x.h = me.pin_hash) order by x.joined_at, p.id)
+      from party_players x join players p on p.id = x.player_id where x.day = d), '[]'),
+    'scores', coalesce((select json_agg(json_build_object('game', s.game, 'who', s.who, 'v', s.v, 'label', s.label, 'feet', s.feet) order by s.game, s.who)
+      from party_scores s where s.day = d), '[]'),
+    'crown', case when c.day is null then null else json_build_object(
+      'day', c.day, 'name', c.name, 'id', c.player_id, 'amount', c.amount, 'points', c.points,
+      'avatar', (select avatar from players where id = c.player_id),
+      'mine', c.k = lower(me.name) and c.h = me.pin_hash,
+      -- nights won in a row, party to party (a night nobody came doesn't break it)
+      'streak', (select count(*) from party_results r where r.day > coalesce((select max(o.day) from party_results o where (o.k, o.h) <> (c.k, c.h)), '2000-01-01'))) end
+  );
+end $$;
+grant execute on function party_state(uuid) to anon;
+
+-- take a place: from 9:00 to 9:05 PM Eastern, once a person whichever club they're in
+create or replace function party_join(p_token uuid) returns void
+language plpgsql security definer set search_path = public, extensions as $$
+declare me players := play_seat(player_for(p_token)); d date := game_today();
+begin
+  if now() < party_start(d) - interval '5 minutes' then raise exception 'Doors open at 9:00 PM Eastern.'; end if;
+  if now() >= party_start(d) then raise exception 'The doors are shut. Back tomorrow at 9:00 PM Eastern.'; end if;
+  insert into party_players (day, k, h, player_id) values (d, lower(me.name), me.pin_hash, me.id) on conflict do nothing;
+end $$;
+grant execute on function party_join(uuid) to anon;
+
+-- a score, sent again as it improves; only while its own game is on (and until the next wheel stops). p_who: a regular's,
+-- which any phone may send and the first one keeps
+create or replace function party_score(p_token uuid, p_game int, p_v numeric, p_label text, p_feet jsonb default null, p_who text default null) returns void
+language plpgsql security definer set search_path = public, extensions as $$
+declare me players := player_for(p_token); d date := game_today(); mine uuid; t numeric := extract(epoch from now() - party_start(d));
+begin
+  select x.player_id into mine from party_players x where x.day = d and x.k = lower(me.name) and x.h = me.pin_hash;
+  if mine is null then raise exception 'You''re not in tonight''s party.'; end if;
+  if p_game not between 0 and 3 or p_v is null or p_v < 0 or p_v > 200000 then raise exception 'That score doesn''t look right.'; end if;
+  -- the intro is 24 seconds, a game's slot 132: 19 of wheel and rules, 100 of play, 13 of scores
+  if t < 24 + p_game * 132 + 19 or t > 24 + (p_game + 1) * 132 then raise exception 'That game is over.'; end if;
+  if p_who is not null then
+    if p_who not in ('bot:hank', 'bot:daisy', 'bot:mo') then raise exception 'Who''s that?'; end if;
+    insert into party_scores (day, game, who, v, label) values (d, p_game, p_who, p_v, left(p_label, 40)) on conflict do nothing;
+    return;
+  end if;
+  if pg_column_size(p_feet) > 400 then raise exception 'That score doesn''t look right.'; end if;
+  insert into party_scores (day, game, who, v, label, feet) values (d, p_game, mine::text, p_v, left(p_label, 40), p_feet)
+  on conflict (day, game, who) do update set v = excluded.v, label = excluded.label, feet = coalesce(excluded.feet, party_scores.feet), at = now();
+end $$;
+grant execute on function party_score(uuid, int, numeric, text, jsonb, text) to anon;

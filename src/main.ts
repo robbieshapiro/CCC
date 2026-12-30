@@ -15,6 +15,7 @@ import { membersDuel, barRound, targetRound, watchReplay, closeRound, dailyRound
 import { liveGo, liveLobby, liveSetup } from './screens/liveround';
 import { playoff } from './screens/playoff';
 import { poleOff, poleWatch } from './screens/polePlayoff';
+import { leaveParty, party } from './screens/party';
 import { book } from './screens/book';
 import { clubhouse, isAboutPart, isClubhouseTab } from './screens/clubhouse';
 import { designDesk } from './screens/design';
@@ -52,7 +53,7 @@ let route = '';
 let routing = false; // the router draws the page itself; the refresh hook mustn't draw it a second time
 
 // the routes that open a course (3D)
-const COURSE = new Set(['round', 'practice', 'rehearse', 'preview', 'classic', 'daily', 'playoff', 'replay', 'northpole']);
+const COURSE = new Set(['round', 'practice', 'rehearse', 'preview', 'classic', 'daily', 'playoff', 'replay', 'northpole', 'party']);
 // where a tap is headed, in members' words, for the loading card
 function placeFor(page = '', arg = ''): string {
   if (page === 'round') return arg === 'practice' ? 'the practice round' : 'the first tee';
@@ -61,6 +62,7 @@ function placeFor(page = '', arg = ''): string {
   if (page === 'playoff') return 'the playoff';
   if (page === 'replay') return 'the replay';
   if (page === 'northpole') return 'the North Pole';
+  if (page === 'party') return 'Party Night';
   if (page === 'bar')
     return ({ ace: 'the Ace Pot', targets: 'the Target Range', drive: 'the long drive', midway: 'the Midway', members: 'the Members’ Course', book: 'Mo’s Book' } as Record<string, string>)[arg] ?? 'the bar';
   if (page === 'facility') return arg === 'range' ? 'the range' : arg === 'shortgame' ? 'the short game area' : 'the practice facility';
@@ -80,6 +82,7 @@ async function router() {
 
 async function routeTo() {
   closeRound();
+  leaveParty();
   leaveCard();
   leaveShop();
   leaveGolfer();
@@ -126,6 +129,8 @@ async function routeTo() {
     if (page === 'round') return arg === 'practice' ? round(s, { course: courseFor(s.month), practice: true }) : round(s);
     // live rounds with friends (Dec 1)
     if (page === 'live') return !arg ? liveSetup(s) : extra === 'go' ? liveGo(s, Number(arg)) : liveLobby(s, Number(arg));
+    // Party Night (Dec 30): the lobby and the show; #/party/rehearse, the Committee's run-through
+    if (page === 'party') return party(s, arg === 'rehearse');
     if (page === 'daily') return dailyRound(s);
     if (page === 'playoff') return playoff(s);
     // blackjack, Pop-a-Shot, 8-ball and Ultimate Texas Hold'em are off for now (Nov 17): their screens stay in

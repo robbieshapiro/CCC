@@ -1,6 +1,6 @@
 import type { ReplayData } from '../replay';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
-import type { LiveCourse, DuelResult, AdminKpis, AdminToday, CourseRecord, Season, TrophyProgress, GolferCard, FieldRow, AdminOverview, AdminShoutout, Shoutout, Api, HoleReport, CardToday, BarBoard, Chronicle, ClubRow, Design, MembersHole, DailyCrown, DailyDay, DailyState, ShotBoard, ShotResult, Honors, Feedback, Invite, InvitePeek, MemberActivity, Notice, OpenChampion, OpenRow, PoleState, PoleRow, PolePlayoff, PlayoffState, PracticeReport, Session, TrendDay, Snapshot, PowerupState, LandedCurse, MyNomination, AdminNominations, Nominated, CoursePlanner, CourseRequest, AgentNote, LiveInvite } from './types';
+import type { LiveCourse, DuelResult, AdminKpis, AdminToday, CourseRecord, Season, TrophyProgress, GolferCard, FieldRow, AdminOverview, AdminShoutout, Shoutout, Api, HoleReport, CardToday, BarBoard, Chronicle, ClubRow, Design, MembersHole, DailyCrown, DailyDay, DailyState, ShotBoard, ShotResult, Honors, Feedback, Invite, InvitePeek, MemberActivity, Notice, OpenChampion, OpenRow, PartyState, PoleState, PoleRow, PolePlayoff, PlayoffState, PracticeReport, Session, TrendDay, Snapshot, PowerupState, LandedCurse, MyNomination, AdminNominations, Nominated, CoursePlanner, CourseRequest, AgentNote, LiveInvite } from './types';
 import type { Tweaks } from '../golf3d/tweaks';
 
 // Forgive common paste slips in the env vars: quotes, spaces, a missing https://,
@@ -195,6 +195,13 @@ export const supabaseApi: Api = {
       send: (m) => (ready ? void ch.send({ type: 'broadcast', event: 'm', payload: m }) : void queue.push(m)),
       close: () => void db().removeChannel(ch),
     };
+  },
+  partyState: (s) => rpc<PartyState>('party_state', { p_token: s.token }),
+  partyJoin: async (s) => {
+    await rpc('party_join', { p_token: s.token });
+  },
+  partyScore: async (s, game, v, label, feet, who) => {
+    await rpc('party_score', { p_token: s.token, p_game: game, p_v: v, p_label: label, p_feet: feet ?? null, p_who: who ?? null });
   },
   agentNoteDone: (s, id) => rpc<void>('agent_note_done', { p_token: s.token, p_id: id }),
   addCourseRequest: (s, course, hole, body) => rpc<number>('course_request_add', { p_token: s.token, p_course: course, p_hole: hole, p_body: body }),

@@ -219,6 +219,14 @@ export type ShotResult = { holed: boolean; payout: number; pot: number; played: 
 // The Nineteenth Hole's weekly contests (see bar.ts): best score of the week, higher is better
 export type BarBoard = { week: string; board: { playerId?: string; avatar?: Avatar; name: string; score: number; mine: boolean }[]; mine: number | null; players: number; playedToday?: boolean };
 // done: rounds finished, of three; now: the one in progress (strokes on each finished hole, and on the next)
+export type PartyCrown = { day: string; name: string; id: string | null; avatar: Avatar | null; amount: number; points: number; mine: boolean; streak: number };
+export type PartyState = {
+  now: number; // the server's clock, ms
+  day: string;
+  players: { id: string; name: string; avatar: Avatar; mine: boolean }[];
+  scores: { game: number; who: string; v: number; label: string; feet?: Record<string, number> | null }[];
+  crown: PartyCrown | null;
+};
 export type PoleState = { done: number; now: { id: number; holes: number[]; shots: number } | null };
 // the North Pole's running board: score is minus strokes, null until a round is in; out: in the middle of one
 export type PoleRow = { playerId: string; avatar?: Avatar; name: string; score: number | null; rounds: number; out: boolean; mine: boolean; holes?: number[] };
@@ -388,6 +396,11 @@ export interface Api {
   liveMine(session: Session): Promise<LiveInvite[]>;
   liveStart(session: Session, id: number): Promise<void>;
   liveLink(id: number, onMessage: (msg: unknown) => void): LiveLink;
+  // Party Night (src/party/night.ts): who's in tonight, the scores, the server's clock, and who wears the crown
+  partyState(session: Session): Promise<PartyState>;
+  partyJoin(session: Session): Promise<void>;
+  // who: one of the club regulars, else your own score
+  partyScore(session: Session, game: number, v: number, label: string, feet?: Record<string, number>, who?: string): Promise<void>;
   addCourseRequest(session: Session, course: string, hole: number | null, body: string): Promise<number>;
   courseRequestDone(session: Session, id: number, done: boolean): Promise<void>;
   periodHonors(session: Session, period: string): Promise<Honors>;
