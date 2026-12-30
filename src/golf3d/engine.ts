@@ -396,6 +396,8 @@ export class Course3D {
   private drill: Drill | null = null;
   // practice of any kind: the Leave button says so and doesn't ask
   leaveText = '';
+  // Party Night's Speed Hole: no flyover, and every ball hurries to its rest
+  rush = false;
   // which how-to card this game shows (first time, then on the ? button)
   // a course's notes on what's new, shown once in the how-to card on the first tee (the practice before it opens)
   whatsNew: WhatsNew | null = null;
@@ -575,6 +577,17 @@ export class Course3D {
   }
   get ready() {
     return this.mode === 'aim';
+  }
+  // a practice game puts the ball somewhere else (Party Night's Knockout, when the clock beat you to the last shot)
+  moveTo(at: V2) {
+    if (!this.drill || this.mode !== 'aim') return;
+    this.pos = { ...at };
+    this.aim = Math.atan2(this.hole.cup.x - at.x, this.hole.cup.y - at.y);
+    const name = this.overlay.querySelector('[data-station-name]');
+    if (name) name.textContent = this.drill.stations[this.drill.at].name;
+    this.placeBall();
+    this.toAim();
+    this.snapCamera();
   }
   // someone else's go, for people watching (the North Pole's playoff): their golfer over the ball where it lies. Call it
   // when ready, then playScripted
@@ -922,7 +935,7 @@ export class Course3D {
     }
     this.startFlyover();
     // the practice areas skip the flyover and get straight to it
-    if (this.drill) this.endFlyover();
+    if (this.drill || this.rush) this.endFlyover();
     return new Promise((res) => (this.resolve = res));
   }
 
@@ -4022,6 +4035,7 @@ export class Course3D {
     // or a gate is still where the shot met it
     const rolling = this.mode === 'roll' && !!this.shot;
     if (!rolling) this.hurrying = false;
+    else if (this.rush) this.hurrying = true;
     this.rate = rolling ? this.rate + ((this.hurrying ? HURRY : 1) - this.rate) * Math.min(1, dt * 12) : 1;
     this.showHurry(rolling);
     if (this.mode !== 'meter') this.still.end();

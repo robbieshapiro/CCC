@@ -724,10 +724,15 @@ const WRIST = { x: 0.07, y: 0.1, z: -0.05 };
 const GRIP = -2.05; // the hands' place below the chest
 const bump = (t: number, a: number, b: number) => (t <= a || t >= b ? 0 : Math.sin(((t - a) / (b - a)) * Math.PI));
 
+// a turn of someone's own (Party Night's host, src/party/acts.ts): where the body and the hands go, at this moment
+export type Free = { x: number; y: number; z: number; open: boolean };
+export type Act = { bend?: number; twist?: number; headTilt?: number; headTurn?: number; knee?: number; lift?: number; sway?: number; trail?: Free; lead?: Free };
+
 export class Golfer {
   readonly group = new THREE.Group();
   stride: number | null = null; // walking: how far through the steps they are, in radians (null: standing)
   mate: Golfer | null = null; // your caddie, if you have one
+  act: ((t: number) => Act) | null = null; // plays in place of the pose while it's set, t in seconds
   private hips = new THREE.Group();
   private spine = new THREE.Group();
   private head = new THREE.Group();
@@ -1558,7 +1563,6 @@ export class Golfer {
     const putting = this.clubId === 'putter';
     const T = this.t;
     // where a hand goes when it's off the club: a place by the body (the spine's space), and how it's held
-    type Free = { x: number; y: number; z: number; open: boolean };
     let trailTo: Free | null = null;
     let leadTo: Free | null = null;
     let sway = 0; // the whole body, side to side
@@ -1688,6 +1692,19 @@ export class Golfer {
         }
       }
       if (t > REACT_FOR[k]) this.state = { pose: 'idle' };
+    }
+    const act = !rc && !this.state.swing ? this.act?.(T) : undefined;
+    if (act) {
+      target.tilt = -0.16;
+      target.bend = act.bend ?? 0;
+      target.twist = act.twist ?? 0;
+      target.headTilt = act.headTilt ?? 0;
+      target.knee = act.knee ?? 0;
+      lift += act.lift ?? 0;
+      sway = act.sway ?? 0;
+      shake = act.headTurn ?? 0;
+      trailTo = act.trail ?? { x: -0.76, y: -0.5, z: 0.2, open: true };
+      leadTo = act.lead ?? (this.clubId ? null : { x: 0.76, y: -0.5, z: 0.2, open: true });
     }
     // on a broom: sat on it and floating while standing about or lining up, down to the ground for the swing
     const aloft = !!this.broom && !rc && !this.state.swing && !this.state.held && this.state.hold === undefined && (p === 'idle' || p === 'address' || p === 'clasp');
