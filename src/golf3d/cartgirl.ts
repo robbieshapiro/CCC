@@ -18,6 +18,7 @@ export interface Visitor {
   closeUp(aspect: number): { pos: THREE.Vector3; look: THREE.Vector3 } | null;
   arrive(at: V2, aim: number, card: HTMLElement): void;
   update(dt: number): void;
+  readonly moving: boolean; // driving or walking up, or away again
   dispose(): void;
 }
 // what you had, and a word from them as you take it
@@ -216,6 +217,9 @@ export class CartGirl implements Visitor {
     this.t = 0;
   }
 
+  get moving() {
+    return this.phase === 'in' || this.phase === 'out' || !!this.step;
+  }
   update(dt: number) {
     if (this.step) {
       const st = this.step;

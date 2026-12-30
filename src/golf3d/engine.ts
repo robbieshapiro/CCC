@@ -28,6 +28,7 @@ import { skyDome, skyEnvironment, skyUniforms, type SkyUniforms } from './hd/sky
 import { gradAt, heightAt, inPoly, surfaceAt, wetIn } from './terrain';
 import { accuracyError, drive, goldHalf, meterPos, NUKE, NUKE_FROM, OVERSWING, PURE, returnSpeed, stretched, strikeWord, windGrows, type MeterStyle } from './swing';
 import { curveAt, curveSecs, fillCurve } from './meter';
+import { Still } from './still';
 import type { Hole, Shot, ShotType, Surface, V2 } from './types';
 import { KITS, nightFor, type Kit } from './kits';
 import { gallery } from './looks/chicago';
@@ -305,6 +306,8 @@ export class Course3D {
   private slow = 0; // seconds spent below a smooth frame rate, for the automatic quality drop
   private easeOff = false; // this swing: the phone's struggling, so the course is drawn less often behind the meter
   private lastDraw = 0;
+  private still!: Still; // the course held as a picture behind the meter (still.ts)
+  private fading = false; // a tree is part way to see-through, or back
   private shadowTurn = 0;
   private frameAvg = 1 / 60; // a running average of frame time, in seconds
 
@@ -440,6 +443,7 @@ export class Course3D {
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.08;
+    this.still = new Still(this.renderer);
     host.appendChild(this.renderer.domElement);
     this.overlay = html(`<div class="g3-ui"></div>`);
     host.appendChild(this.overlay);
@@ -460,6 +464,7 @@ export class Course3D {
       clearTimeout(darkTimer);
       this.glLost = false;
       dark.hidden = true;
+      this.still.end();
       // the shadow map is rebuilt with everything else
       this.sun.shadow.map?.dispose();
       this.sun.shadow.map = null;
@@ -541,6 +546,7 @@ export class Course3D {
     this.cart?.dispose();
     this.clearGhosts();
     this.clearRead();
+    this.still.dispose();
     this.renderer.dispose();
     this.renderer.forceContextLoss();
     this.host.innerHTML = '';
@@ -1275,6 +1281,7 @@ export class Course3D {
   private resize() {
     const w = this.host.clientWidth || window.innerWidth;
     const h = this.host.clientHeight || window.innerHeight;
+    this.still.end(); // its picture is the old size
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
     this.camera.fov = w < h ? 66 : 52;
@@ -3643,6 +3650,7 @@ export class Course3D {
           }
         }
       }
+    this.fading = false;
     for (const o of occ) {
       const cur = this.faded.get(o.obj) ?? 1;
       const goal = want.has(o.obj) ? 0.14 : 1;
@@ -3650,6 +3658,7 @@ export class Course3D {
       const next = cur + (goal - cur) * Math.min(1, dt * 8);
       const v = Math.abs(next - goal) < 0.02 ? goal : next;
       this.faded.set(o.obj, v);
+      if (v !== goal) this.fading = true;
       o.obj.traverse((m) => {
         const mm = (m as THREE.Mesh).material as THREE.Material | undefined;
         if (!mm) return;
@@ -3966,18 +3975,35 @@ export class Course3D {
 
   // ---------- frame loop ----------
 
-  private loop = () => {
+  // Can the course be held still for this swing? Not until the camera and the trees have settled, and never on a hole with
+  // something on it you'd be timing (a gate, a lift, a geyser, a big tide), or while a cart or another ball is on the move.
+  // (A tide of inches is fine: the hole's clock waits with the picture, so the water you see is the water the shot meets.)
+  private canHold() {
+    const h = this.hole;
+    if (this.still.broken) return false;
+    if (h.movers.length || h.pushes.length || h.lift || h.water.some((w) => (w.tide?.amp ?? 0) > 1) || this.look === 'tempest') return false;
+    if (this.fading || this.sparks.length || this.bursts.length || this.cart?.moving) return false;
+    for (const g of this.ghostBalls.values()) if (g.frames.length && g.t < g.frames[g.frames.length - 1].t) return false;
+    if (this.camera.position.distanceTo(this.camPos) > 0.05) return false;
+    const want = this.camLook.clone().sub(this.camera.position).normalize();
+    return this.camera.getWorldDirection(new THREE.Vector3()).dot(want) > 0.999999;
+  }
+
+  // at: when this frame is for, from the browser. Frames are evenly spaced by it, where the clock when the code gets to
+  // run is a few ms early or late, which showed as a wobble in the meter's line.
+  private loop = (at = performance.now()) => {
     this.raf = requestAnimationFrame(this.loop);
     if (this.glLost) return;
-    const now = performance.now();
+    const now = Math.max(at, this.last);
     const raw = (now - this.last) / 1000;
     const dt = Math.min(0.05, raw);
     this.last = now;
     if (!this.hole) return;
-    // drop the pixel ratio if the device is struggling: when the running average falls below about 48 frames a second
+    // drop the pixel ratio if the device is struggling: when the running average falls below about 54 frames a second
     // for two seconds (a one-off hitch, or a stretch in a background tab, doesn't count)
-    if (raw < 0.25) this.frameAvg += (raw - this.frameAvg) * 0.1;
-    this.slow = this.frameAvg > 1 / 48 ? this.slow + Math.min(raw, 0.1) : Math.max(0, this.slow - raw);
+    // (held frames are cheap, and say nothing about how the course itself is running)
+    if (raw < 0.25 && !this.still.stage) this.frameAvg += (raw - this.frameAvg) * 0.1;
+    this.slow = this.frameAvg > 1 / 54 ? this.slow + Math.min(raw, 0.1) : Math.max(0, this.slow - raw);
     // in half steps, so a struggling phone gets a little softer, not suddenly blurry
     // (never mid-swing: changing it is itself a hitch)
     const swinging = this.mode === 'meter' || this.mode === 'swing';
@@ -3996,17 +4022,20 @@ export class Course3D {
     if (!rolling) this.hurrying = false;
     this.rate = rolling ? this.rate + ((this.hurrying ? HURRY : 1) - this.rate) * Math.min(1, dt * 12) : 1;
     this.showHurry(rolling);
-    const go = dt * this.rate;
-    this.clock += go;
-    this.world?.update(this.clock, go);
-    this.stepBursts(now);
-    this.stepGhost(dt);
-    for (const a of this.showcaseAnim) a(this.clock, dt);
-    this.stepSparks(dt);
-    this.shimmer(now / 1000);
-    if (this.replay) this.stepReplay(dt);
-    this.cart?.update(dt);
-
+    if (this.mode !== 'meter') this.still.end();
+    // held behind the meter, the hole's clock waits with it, so everything carries on from where it was
+    const go = this.still.stage ? 0 : dt * this.rate;
+    if (!this.still.stage) {
+      this.clock += go;
+      this.world?.update(this.clock, go);
+      this.stepBursts(now);
+      this.stepGhost(dt);
+      for (const a of this.showcaseAnim) a(this.clock, dt);
+      this.stepSparks(dt);
+      this.shimmer(now / 1000);
+      if (this.replay) this.stepReplay(dt);
+      this.cart?.update(dt);
+    }
 
     // nothing but the meter and the ball while a swing's on; the news waits
     const busy = this.mode === 'meter' || this.mode === 'swing' || this.mode === 'roll';
@@ -4038,6 +4067,14 @@ export class Course3D {
         else this.tapSwing();
       }
     }
+
+    if (this.mode === 'meter' && this.still.stage) {
+      this.golfer.update(dt);
+      this.effects(dt);
+      this.drawHeld();
+      return;
+    }
+    this.still.end(); // (the strike came in this very frame)
 
     if (this.mode === 'fly' && this.fly) {
       this.fly.t += dt / this.fly.dur;
@@ -4101,9 +4138,12 @@ export class Course3D {
       const dir = this.camera.getWorldDirection(new THREE.Vector3());
       this.world?.turf?.update(this.clock, this.camera.position, dir, this.ball.position, this.wind?.accel ?? { x: 0, y: 0 });
     }
-    // behind the meter only the golfer moves: the shadows are drawn every third frame, and a struggling phone draws the
+    // behind the meter, when the course can't be held: the shadows are drawn every third frame, and a struggling phone draws the
     // course every other one, so the needle has the room it needs
     const meter = this.mode === 'meter';
+    if (this.mode === 'aim') this.still.fit();
+    if (meter && this.canHold()) return this.drawHeld();
+    // (only on a hole that can't be held)
     if (meter && this.easeOff && now - this.lastDraw < 28) return;
     this.lastDraw = now;
     this.shadowTurn = meter ? (this.shadowTurn + 1) % 3 : 0;
@@ -4114,6 +4154,10 @@ export class Course3D {
       window.dispatchEvent(new Event('g3:frame'));
     }
   };
+
+  private drawHeld() {
+    this.still.draw(this.scene, this.camera, [this.golfer.group, this.rain, this.snow, this.petals]);
+  }
 
   private effects(dt: number) {
     for (const c of this.clouds) {

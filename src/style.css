@@ -777,7 +777,7 @@ td.who > div { display: flex; align-items: center; gap: 10px; }
 .g3-swing.clear { transition: opacity 0.3s; }
 .g3-swing.clear.fade { opacity: 0; }
 /* swinging into the overswing: the red zone throbs */
-.g3-swing.clear.over .g3-swing-bar .over { box-shadow: 0 0 20px 6px rgba(255, 90, 60, 0.95); filter: brightness(1.45); animation: over-throb 0.45s ease-in-out infinite alternate; }
+.g3-swing.clear.over .g3-swing-bar .over { box-shadow: 0 0 20px 6px rgba(255, 90, 60, 0.95); background: repeating-linear-gradient(135deg, #ff2e44, #ff2e44 6px, #ff5466 6px, #ff5466 12px); animation: over-throb 0.45s ease-in-out infinite alternate; }
 @keyframes over-throb { from { opacity: 0.6; } to { opacity: 1; } }
 /* past 100%: red hot up the bar, and the number glows */
 .g3-swing.clear.overpow .g3-swing-pct { color: #ffd2c8; border-color: #ff5a4a; box-shadow: 0 0 14px 3px rgba(255, 80, 60, 0.8); }
@@ -3134,6 +3134,12 @@ button.btn.np-hat { width: 100%; margin: 4px 0 10px; background: #c4202a; color:
 .g3-ui { --glass: rgba(14, 20, 18, 0.62); }
 .g3-ui.g3-ui.g3-ui :is(.g3-menu, .g3-title, .g3-dist, .g3-score, .g3-wind, .g3-view, .g3-news, .g3-drink, .g3-land, .g3-read, .g3-hint, .g3-type, .g3-bag, .g3-tap, .g3-bottom > .g3-pill, .g3-strike > b) { background: var(--glass); border: 0; -webkit-backdrop-filter: blur(14px) saturate(1.3); backdrop-filter: blur(14px) saturate(1.3); }
 .g3-ui.g3-ui.g3-ui .g3-mini { background: var(--glass); }
+/* on a phone the same glass without the blur: over a live 3D picture the phone blurs it all again every frame, for every
+   pill (Dec 30). A touch darker, so the words read as well */
+@media (pointer: coarse) {
+  .g3-ui { --glass: rgba(14, 20, 18, 0.7); }
+  .g3-ui.g3-ui.g3-ui :is(.g3-menu, .g3-title, .g3-dist, .g3-score, .g3-wind, .g3-view, .g3-news, .g3-drink, .g3-land, .g3-read, .g3-hint, .g3-type, .g3-bag, .g3-tap, .g3-bottom > .g3-pill, .g3-strike > b, .g3-intro) { -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
 .g3-title b { font: 700 16px/1.25 var(--font); }
 .g3-title small { font-size: 12px; letter-spacing: 0; text-transform: none; font-weight: 600; color: rgba(255, 255, 255, 0.75); }
 .g3-ui :is(.g3-dist, .g3-score) span, .g3-dist b small, .g3-wind span { color: rgba(255, 255, 255, 0.75); }
