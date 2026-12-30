@@ -852,6 +852,8 @@ export class Course3D {
     const look = this.lookOf(hole);
     if (this.look !== look || this.hdLook !== this.hd) this.setLook(look);
     if (this.hdSky) this.hdBlow.value.set(this.wind.accel.x * 0.4 || 0.6, -this.wind.accel.y * 0.4 || 0.3);
+    // the clouds too, a little quicker on a breezy day
+    if (this.hdSky && this.wind.mph) this.hdSky.u.uDrift.value.set(Math.sin(this.wind.toward), -Math.cos(this.wind.toward)).multiplyScalar(0.0005 + 0.00015 * this.wind.mph);
     this.world = buildWorld(hole, number, this.hdSky ? this.hdScene() : undefined);
     this.scene.add(this.world.root);
     window.dispatchEvent(new Event('g3:built'));

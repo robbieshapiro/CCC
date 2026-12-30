@@ -239,7 +239,13 @@ function offRoof(h: Hole, roof: { poly: V2[] }, p: V2, clock: number): V2 | null
 
 // How a surface takes a landing ball on this hole: a green by its firmness, thick rough and soft fairways by the
 // course's own turf, and rain softens everything
-const HOP = 0.6; // on a green the first bounce only half grabs: the ball hops on, bites on the next one, then zips back
+const HOP = 0.6; // on a green the first bounce only half grabs
+// The way it looks on tour (Dec 30, Robbie: "not landing and bouncing first then pulling back like pros"): however much
+// backspin is on it, the first bounce goes on, never back. It keeps at least HOP_ON of the pace it came down with, and the
+// pitch mark takes some of the spin (SPIN_KEPT is what's left); then it bites on the second bounce and draws back.
+const HOP_ON = 0.18;
+const SPIN_KEPT = 0.85;
+const HOP_UP = 0.75; // and it stays low: about knee high off a firm green
 const SKID = 0.5; // a ball skidding along the ground is gripped about half as hard as one coming down on it
 const turfs = new WeakMap<Hole, Partial<Record<Surface, { mu: number; up: number; keep: number }>>>();
 export function turfOf(h: Hole, s: Surface) {
@@ -538,21 +544,35 @@ export function simulate(h: Hole, from: V2, shot: Shot, keepFrames = true): Resu
           // it digs in: softer ground and a steeper fall take more of its pace
           const steep = Math.min(1, -vzRel / (Math.hypot(vx, vy) + 1e-6));
           const dig = (1 - (1 - g.keep) * (0.8 + 0.2 * steep) * hard) * (flying && shot.club === 'chip' ? (h.chipRoll ?? 1) : 1);
+          const pace = Math.hypot(vx, vy);
           vx *= dig;
           vy *= dig;
           // the turf grabs its underside: backspin is spent holding it, topspin throws it on
           const slip = Math.hypot(vx + sx, vy + sy);
           if (slip > 1e-6) {
-            const grab = Math.min(g.mu * (1 + g.up) * -vzRel * (flying && surf === 'green' && !h.plainLook ? HOP : 1), (2 / 7) * slip) / slip;
+            let grab = Math.min(g.mu * (1 + g.up) * -vzRel * (flying && surf === 'green' && !h.plainLook ? HOP : 1), (2 / 7) * slip) / slip;
+            const hops = flying && real.spin > 0 && !h.plainLook && (surf === 'green' || surf === 'fringe' || surf === 'fairway');
+            if (hops) {
+              // the most it can grab and still leave the ball going on
+              const dx = vx / dig / (pace || 1);
+              const dy = vy / dig / (pace || 1);
+              const spare = vx * dx + vy * dy - HOP_ON * pace;
+              const pull = (vx + sx) * dx + (vy + sy) * dy;
+              if (pull > 0) grab = Math.max(0, Math.min(grab, spare / pull));
+            }
             const jx = grab * (vx + sx);
             const jy = grab * (vy + sy);
             vx -= jx;
             vy -= jy;
             sx -= 2.5 * jx;
             sy -= 2.5 * jy;
+            if (hops) {
+              sx *= SPIN_KEPT;
+              sy *= SPIN_KEPT;
+            }
           }
           rolling = false;
-          up = g.up;
+          up = g.up * (flying && real.spin > 0 && !h.plainLook && surf === 'green' ? HOP_UP : 1);
         } else {
           const spin = shot.spin ?? 0;
           // a firm green lets a plain shot skip on; backspin is what holds it

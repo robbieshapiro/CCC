@@ -40,9 +40,10 @@ export function waterMaterial(l: WaterLook, sky: SkyUniforms, ground: Ground['un
       }
       void main() {
         vec3 toEye = cameraPosition - vP; float dist = length(toEye); vec3 v = toEye / dist;
+        // (a pattern looked up at p - blow runs the way the wind does)
         vec2 p = vP.xz; vec2 blow = uBlow * uSkyT;
         float calm = 1. / (1. + dist * 0.006);
-        vec2 n = slopeAt(p / 95. + blow * 0.006, 0.006) * 1.0 + slopeAt(p.yx / 38. - blow.yx * 0.011, 0.008) * 0.8 + slopeAt(p / 13. + blow * 0.03, 0.012) * 0.5 * calm;
+        vec2 n = slopeAt(p / 95. - blow * 0.006, 0.006) * 1.0 + slopeAt(p.yx / 38. - blow.yx * 0.011, 0.008) * 0.8 + slopeAt(p / 13. - blow * 0.03, 0.012) * 0.5 * calm;
         vec3 N = normalize(vec3(n.x, 1.6 / (0.55 + uSwell * 1.6), n.y));
         // looking flat across it, the ripples even out
         N = normalize(mix(N, vec3(0., 1., 0.), smoothstep(120., 1400., dist) * 0.75));
@@ -60,7 +61,7 @@ export function waterMaterial(l: WaterLook, sky: SkyUniforms, ground: Ground['un
         vec3 c = mix(body, sky, clamp(fres, 0., 0.68));
         float sp = max(dot(normalize(uSun + v), N), 0.);
         c += uSunCol * uGlow * (pow(sp, 420.) * 5. + pow(sp, 60.) * 0.16);
-        float lace = texture2D(uDet, p / 9. + blow * 0.01).a;
+        float lace = texture2D(uDet, p / 9. - blow * 0.01).a;
         float beat = 0.5 + 0.5 * sin(uSkyT * 0.8 + p.x * 0.05 + p.y * 0.04);
         float foam = on ? smoothstep(0.3 + beat * 0.35, 0.04, depth) * smoothstep(0.42, 0.62, lace) : 0.;
         c = mix(c, vec3(0.93, 0.96, 0.95), foam * 0.75);
