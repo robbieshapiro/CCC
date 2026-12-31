@@ -18,8 +18,8 @@ const ease = (k: number) => {
   const c = Math.max(0, Math.min(1, k));
   return c * c * (3 - 2 * c);
 };
-const LAP = 14; // ft from one nose to the next
-const LANE = 8.5; // ft between one ring and the next, at its widest
+const LAP = 13; // ft from one nose to the next
+const LANE = 8; // ft between one ring and the next, at its widest
 
 // what shows of one swimming: the ridge of its back, its snout and its eyes. The rest is under, so it isn't drawn
 let swimming: THREE.BufferGeometry | null = null;

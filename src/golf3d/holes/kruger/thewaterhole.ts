@@ -4,7 +4,7 @@
 // The play: an iron at the fat of the green, whatever the pin. It's in two halves, the right one a step up.
 // The trouble: off the green is off the island. The bank is shaved, so a ball that trickles over keeps going, and a
 // crocodile comes up and takes it (safari.ts, 'crocs').
-// The bail-out: there isn't one. The drop is always short right, for a pitch over the water, even off the back.
+// The bail-out: there isn't one. The drop is always on the near bank, a full wedge from the middle, even off the back.
 // Hidden: a sundowner is laid out under the thorn tree right of the tee. Tap it.
 import { blob, rect } from '../../terrain';
 import type { Hole, V2 } from '../../types';
@@ -15,7 +15,7 @@ const BASE = 12.5;
 const LEVEL = 7;
 const BOUNDS = { x0: -190, y0: -104, x1: 190, y1: 340 };
 // all the way round it
-const POOL: V2[] = blob(0, 206, 128, 88, 2, 0.07);
+const POOL: V2[] = blob(0, 214, 128, 80, 2, 0.05);
 const cake = cupcake(GREEN, BASE, 0, [-0.8, -0.6], 1, [[6, -40, 40, 40, 0.5]], 1, false, 1.5);
 
 export const thewaterhole: Hole = {
@@ -36,11 +36,11 @@ export const thewaterhole: Hole = {
   base: 'rough',
   regions: [
     { poly: rect(-13, -23, 13, 3), surface: 'fairway' },
-    { poly: blob(40, 98, 13, 10, 2, 0.06), surface: 'fairway' },
+    { poly: blob(26, 120, 14, 9, 2, 0.06), surface: 'fairway' },
     ...cake.regions,
   ],
   water: [{ poly: POOL, level: LEVEL, look: 'lake' }],
-  drop: { x: 40, y: 98 },
+  drop: { x: 24, y: 125 },
   dropAcross: true,
   apres: { x: 62, y: 40 },
   terrain: [
@@ -83,8 +83,8 @@ export const thewaterhole: Hole = {
     { kind: 'beasts', label: 'rhino', x: -112, y: 110, rot: 1.4 },
     { kind: 'beasts', label: 'impala', x: 158, y: 180, rot: 3.2, size: [5, 26, 0] },
     { kind: 'crocs', x: GREEN.x, y: GREEN.y, size: [260, GREEN.rx + 12, GREEN.ry + 12] },
-    { kind: 'beasts', label: 'crocodile', x: 66, y: 112, rot: 1.2 },
-    { kind: 'beasts', label: 'crocodile', x: -20, y: 108, rot: 1.9 },
+    { kind: 'beasts', label: 'crocodile', x: 66, y: 134, rot: 1.2 },
+    { kind: 'beasts', label: 'crocodile', x: -20, y: 128, rot: 1.9 },
     { kind: 'baobab', x: -168, y: 300, scale: 44 },
   ],
 };
