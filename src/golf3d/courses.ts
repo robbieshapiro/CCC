@@ -380,14 +380,15 @@ const COURSES: Course[] = ([
     // the Kruger, South Africa (Dec 31, Robbie: the Cape Peninsula "isn't different enough from this week", so "way more of
     // a South African safari experience", with all the animals, and hard: the club was going 10 under). Six holes in the
     // lowveld at sundown, in its own look (looks/safari.ts, bushbeasts.ts, bushtrees.ts). The big animals walk about on the
-    // holes and are in play: a ball comes off them.
+    // holes and are in play: a ball comes off them. Later that day, also Robbie: par 4s nobody needs two drivers on, narrow
+    // winding fairways that turn, cupcake greens, and an island green ringed by hundreds of crocodiles (looks/crocs.ts).
     opens: '2027-01-03',
-    whatsNew: ['The animals are in play. Balls bounce off.', 'Long gold grass off the fairway. It grabs.', 'Hard. Level par could win this week.'],
+    whatsNew: ['Cupcake greens. A miss rolls off the side.', 'Hole 5 is an island. The crocodiles are hungry.', 'The animals are in play. Balls bounce off.'],
     name: 'The Kruger Safari',
-    tagline: 'Six holes in the South African bush at sundown: giraffes, hippos, an elephant river, a leopard’s rock, a waterhole and a pride of lions. Hard.',
+    tagline: 'Six holes in the South African bush at sundown: giraffes, hippos, an elephant river, a leopard’s rock, an island of crocodiles and a pride of lions. Hard.',
     holes: [giraffecrossing, hippopool, elephantriver, leopardrock, thewaterhole, priderock],
     par: par([giraffecrossing, hippopool, elephantriver, leopardrock, thewaterhole, priderock]),
-    playoff: { hole: priderock, from: { x: 40, y: 580 }, label: 'Over the lions to Pride Rock' },
+    playoff: { hole: priderock, from: { x: -26, y: 440 }, label: 'Over the lions to Pride Rock' },
   },
   {
     id: 'izusprings',

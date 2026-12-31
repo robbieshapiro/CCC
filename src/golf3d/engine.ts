@@ -32,6 +32,7 @@ import { Still } from './still';
 import type { Hole, Shot, ShotType, Surface, V2 } from './types';
 import { KITS, nightFor, type Kit } from './kits';
 import { gallery } from './looks/chicago';
+import { BITE } from './looks/crocs';
 
 export const MAX_OVER = 3; // pick up at par + 3
 const TRAIL = 60;
@@ -377,6 +378,7 @@ export class Course3D {
     practice: boolean;
     clock: number;
     settle: number;
+    bite?: { t: number; level: number; heard?: boolean; shut?: boolean }; // taken by a crocodile, from this moment
     slow: { from: number; to: number } | null;
     flier?: boolean; // it jumped out of the rough
     marked?: boolean; // its pitch mark is on the green
@@ -2636,7 +2638,12 @@ export class Course3D {
       } else if (k === 'splash') {
         const lava = wetIn(this.hole, { x: this.ball.position.x, y: -this.ball.position.z }, this.shot!.clock)?.look === 'lava';
         sfx(lava ? 'fire' : 'swish');
-        this.splash(this.ball.position, lava);
+        const level = this.world?.bite?.(this.ball.position, this.follow);
+        if (level != null) {
+          // Crocodile Island: the shot isn't over until they've had it
+          s.bite = { t: s.t, level };
+          s.settle = Math.max(s.settle, s.t + BITE.over - 0.3);
+        } else this.splash(this.ball.position, lava);
       } else if (k === 'lip') {
         sfx('doink');
         this.callout('Lipped out', '', 1000);
@@ -2653,7 +2660,7 @@ export class Course3D {
     }
     // down a tunnel: out of sight until it rolls out of the far end
     const tunnel = s.r.sounds.find((x) => x.s === 'portal');
-    this.ball.visible = !tunnel || s.t < tunnel.t || s.t >= s.r.duration;
+    this.ball.visible = (!tunnel || s.t < tunnel.t || s.t >= s.r.duration) && !(s.bite && s.t > s.bite.t + BITE.snap);
     let i = 0;
     while (i < f.length - 1 && f[i + 1].t < s.t) i++;
     const a = f[i];
@@ -2669,6 +2676,20 @@ export class Course3D {
       if (tk) {
         tk.hidden = false;
         tk.textContent = this.drill.ticker(s.from, { x, y });
+      }
+    }
+    if (s.bite) {
+      // bobbing there, for a moment
+      const k = s.t - s.bite.t;
+      this.ball.position.y = s.bite.level + 0.2 + Math.sin(k * 11) * 0.18;
+      if (!s.bite.heard && k > BITE.up - 0.05) {
+        s.bite.heard = true;
+        sfx('chomp');
+      }
+      if (!s.bite.shut && k > BITE.snap) {
+        s.bite.shut = true;
+        this.bombShake = 0.55;
+        buzz([60, 40, 90]);
       }
     }
     this.ballSink = 0;
@@ -2756,6 +2777,7 @@ export class Course3D {
   private endShot() {
     const s = this.shot!;
     this.shot = null;
+    if (s.bite) this.ball.visible = true;
     const tk = this.overlay.querySelector('[data-ticker]') as HTMLElement | null;
     if (tk) tk.hidden = true;
     const r = s.r;
@@ -2818,7 +2840,7 @@ export class Course3D {
       // tour courses: drop beside where it went in, as the real game does; classic courses play it again
       const drop = this.hole.tour && !roof ? dropPoint(this.hole, r.frames, s.from) : null;
       if (drop) this.pos = drop;
-      this.callout(roof ? 'On the roof' : this.lost(last, s.clock + r.duration), drop ? (this.hole.drops?.some((d) => d.x === drop.x && d.y === drop.y) ? 'Penalty stroke. Drop on the island.' : 'Penalty stroke. Drop where it went in.') : 'Penalty stroke. Play it again.', 1800);
+      this.callout(roof ? 'On the roof' : s.bite ? 'Eaten by a crocodile' : this.lost(last, s.clock + r.duration), drop ? (this.hole.drops?.some((d) => d.x === drop.x && d.y === drop.y) ? 'Penalty stroke. Drop on the island.' : this.hole.dropAcross ? (drop.x === this.hole.drop?.x ? 'Penalty stroke. Drop on the bank.' : 'Penalty stroke. Play it again.') : 'Penalty stroke. Drop where it went in.') : 'Penalty stroke. Play it again.', 1800);
       sfx('sad');
       this.golfer.setPose('groan');
     } else this.pos = r.end;
@@ -3924,6 +3946,15 @@ export class Course3D {
       const dir = new THREE.Vector3(Math.sin(this.aim), 0, -Math.cos(this.aim));
       this.camPos.copy(c).addScaledVector(dir, -14).add(new THREE.Vector3(6, 7, 0));
       this.camLook.copy(c).add(new THREE.Vector3(0, 3, 0));
+      return;
+    }
+    if (this.mode === 'roll' && this.shot?.bite) {
+      // down low and close for the crocodile, with the whole of it in frame
+      const tall = this.camera.aspect < 1;
+      const at = this.ball.position.clone().setY(this.shot.bite.level);
+      this.camPos.copy(at).addScaledVector(this.follow, tall ? -34 : -27).add(new THREE.Vector3(0, 9, 0));
+      this.camPos.y = Math.max(this.camPos.y, heightAt(this.hole, this.camPos.x, -this.camPos.z) + 3.5);
+      this.camLook.copy(at).add(new THREE.Vector3(0, 3.5, 0));
       return;
     }
     const flying = this.mode === 'roll' && this.shot && this.shot.club !== 'putter';

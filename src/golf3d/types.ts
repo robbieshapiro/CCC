@@ -98,6 +98,7 @@ export type Hole = {
   summit?: boolean; // the long drive's mountain: its own country round it (looks/drivepeak.ts), and clear air to see it all
   downView?: boolean; // the tee camera looks down the drop even with the pin far off (the long drive's mountain, Dec 3)
   outside?: string; // the colour of the ground beyond the border (the Double Black's cliffs: dark rock, not snow)
+  cupcake?: boolean; // the green sits up on a shaved mound that falls away all round, by request (the Kruger Safari)
   islandGreen?: boolean; // the green is meant to fall away on all sides (the Iceberg): the ledge check leaves it be
   apres?: { x: number; y: number }; // a hidden après-ski deck (the Powder Bowl): tap it between shots, once a hole, for Reginald's tray. Drawn by its decor ('apresdeck')
   noCart?: boolean; // nowhere for the beverage cart to drive up (a tee on a crater rim, or an island in the sky)
@@ -139,6 +140,7 @@ export type Hole = {
   secret: { name: string; zone: string; hint: string };
   // a drop zone, as on an island green: a ball in the hazard is dropped here if that's nearer the hole than where it went in
   drop?: V2;
+  dropAcross?: boolean; // always dropped at `drop`, wherever it went in (or played again, by a ball already past it)
   // an island hole's drop spots, one on each landing: a ball in the sea is dropped on the one furthest on that isn't
   // past where it went in, so a drive that just misses an island doesn't go all the way back to the tee
   drops?: V2[];

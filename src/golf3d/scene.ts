@@ -1,4 +1,5 @@
 // Builds the 3D world for one hole from its data: terrain mesh, water, walls, props and moving parts.
+import type { Bite } from './looks/crocs';
 import * as THREE from 'three';
 import { tempestOn } from './conditions';
 import { makeRng } from '../seed';
@@ -54,6 +55,7 @@ export type World = {
   occluders: Occluder[];
   update: (clock: number, dt: number) => void;
   dispose: () => void;
+  bite?: Bite; // something in the water that takes a ball that lands in it (looks/crocs.ts)
   // the grass round the camera (the realistic look only)
   turf?: ReturnType<typeof grass>;
 };
@@ -699,6 +701,7 @@ export function buildWorld(h: Hole, number: number, hd?: HdScene): World {
   }
 
   // decor
+  let bite: Bite | undefined;
   for (const d of h.decor) {
     // the haunted props (lanterns, the big pumpkin, dead trees) can turn up on any member's hole
     let o: THREE.Object3D | null = hauntedDecor(d, anim);
@@ -712,6 +715,7 @@ export function buildWorld(h: Hole, number: number, hd?: HdScene): World {
     const made = kit?.decor?.(h, d, anim);
     if (made) {
       root.add(at(made, d.x, d.y));
+      bite ??= made.userData.bite as Bite | undefined;
       if (d.rot) made.rotation.y = d.rot;
       continue;
     }
@@ -1106,6 +1110,7 @@ export function buildWorld(h: Hole, number: number, hd?: HdScene): World {
   return {
     root,
     occluders,
+    bite,
     turf,
     update: (clock, dt) => anim.forEach((f) => f(clock, dt)),
     // Let go of everything the hole drew with, textures included. The ground alone can be a 4096 px image, and

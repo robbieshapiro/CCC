@@ -1,14 +1,14 @@
-// Hole 2, the Hippo Pool (par 3, 235 yd as shown): over a pool of hippos to a green on a tongue of land, water in front
-// and all down the right.
+// Hole 2, the Hippo Pool (par 3, 235 yd as shown): over a pool of hippos to a cupcake green on a tongue of land, water in
+// front and all down the right.
 // The play: a wood at the middle of the green. The right pins hang over the water.
 // The bail-out: short and left there's a strip of fairway, dry all the way, for a pitch along the green.
 // The secret: Hippo Back. They're dry land while they're up. Skip a low one off a hippo and it kicks on toward the green.
-import { band, blob, rect } from '../../terrain';
+import { band, rect } from '../../terrain';
 import type { Hole, V2 } from '../../types';
 import { greenside } from '../woods';
-import { BUSH, acacias, edgeOf, hippoAt, koppies, mounds, pinsOn, profile, scrub, shelfGreen, thorns } from './common';
+import { BUSH, SIDE, acacias, cupcake, edgeOf, hippoAt, koppies, mounds, pinsOn, profile, scrub, thorns } from './common';
 
-const GREEN = { x: 6, y: 308, rx: 24, ry: 11.5 };
+const GREEN = { x: 6, y: 308, rx: 16, ry: 12 };
 const BASE = 6.2;
 const BOUNDS = { x0: -170, y0: -110, x1: 200, y1: 410 };
 const POOL: V2[] = [
@@ -27,7 +27,8 @@ const POOL: V2[] = [
   { x: -30, y: 278 },
   { x: -50, y: 180 },
 ];
-const traps = [greenside(GREEN, -24, 308, 6, 11, 2, 3.8, 0), greenside(GREEN, 0, 329, 19, 6, 4, 4, 0)];
+const cake = cupcake(GREEN, BASE, 5, [0.6, -0.7], 1.2, [[-40, -40, -2, 40, 0.5]], 3);
+const traps = [greenside(GREEN, 0, 340, 17, 6, 4, 3.4, 0, SIDE)];
 
 export const hippopool: Hole = {
   ...BUSH,
@@ -38,8 +39,8 @@ export const hippopool: Hole = {
   blurb: 'All carry over the hippos. Water short and all down the right. There’s dry land short left if you want it.',
   teeTip: 'A full wood. Short is hippos, right is hippos. Left is dry.',
   tee: { x: 0, y: -16 },
-  cup: pinsOn(GREEN, [[18, -2]])[0],
-  pins: pinsOn(GREEN, [[18, -2], [-17, -3], [-15, 5], [16, 4]]),
+  cup: pinsOn(GREEN, [[9, -3]])[0],
+  pins: pinsOn(GREEN, [[9, -3], [-9, -3], [-8, 5], [8, 5]]),
   aim: 0.02,
   bounds: BOUNDS,
   border: edgeOf(BOUNDS),
@@ -47,10 +48,7 @@ export const hippopool: Hole = {
   regions: [
     { poly: rect(-13, -29, 13, -3), surface: 'fairway' },
     { poly: band([{ x: -78, y: 214 }, { x: -58, y: 262 }, { x: -44, y: 292 }], 15), surface: 'fairway' },
-    // mown down to the water, so you can see what you're hitting at, and a short one trickles back in
-    { poly: blob(4, 299, 20, 9, 2, 0.05), surface: 'fairway' },
-    { poly: blob(GREEN.x, GREEN.y, GREEN.rx + 3, GREEN.ry + 3, 3, 0.05), surface: 'fringe' },
-    { poly: blob(GREEN.x, GREEN.y, GREEN.rx, GREEN.ry, 3, 0.05), surface: 'green' },
+    ...cake.regions,
     ...traps.map((t) => t.region),
   ],
   water: [{ poly: POOL, level: 4, look: 'lake' }],
@@ -68,7 +66,7 @@ export const hippopool: Hole = {
     { kind: 'disc', x: 0, y: -16, r: 16, h: 34, edge: 8, op: 'set' },
     // the pool's bed
     { kind: 'hill', x: -120, y: 230, r: 70, h: 12 },
-    ...shelfGreen(GREEN, BASE, [0.7, -0.7], 2.6, [[-40, -40, -2, 40, 0.8]]),
+    ...cake.pieces,
     { kind: 'pond', poly: POOL, h: -5, edge: 7, op: 'set' },
     ...traps.flatMap((t) => t.pieces),
   ],

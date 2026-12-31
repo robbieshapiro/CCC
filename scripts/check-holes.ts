@@ -255,9 +255,9 @@ const SECRET_FROM: Record<string, { from: V2; clubs: ClubId[]; angles: [number, 
   // shell road, up the lifeguard ramp
   // the Kruger Safari
   // (it's a way over the river, so what counts is getting across: a wedge or a long pitch from there)
-  elephantriver: { from: { x: -66, y: 632 }, clubs: ['putter', 'chip'], angles: [-4, 24], near: 200 },
-  leopardrock: { from: { x: 30, y: 384 }, clubs: ['putter', 'chip', 'shortiron'], angles: [0, 30] },
-  priderock: { from: { x: -40, y: 530 }, clubs: ['putter', 'chip'], angles: [0, 40] },
+  elephantriver: { from: { x: -57, y: 653 }, clubs: ['putter', 'chip'], angles: [-4, 24], near: 200 },
+  leopardrock: { from: { x: 52, y: 340 }, clubs: ['putter', 'chip', 'shortiron'], angles: [-20, 20] },
+  priderock: { from: { x: -62, y: 440 }, clubs: ['putter', 'chip'], angles: [0, 50] },
   sugarsand: { from: { x: 110, y: 432 }, clubs: ['putter', 'chip'], angles: [-34, -14] },
   gatorslough: { from: { x: 10, y: 440 }, clubs: ['wood', 'longiron', 'iron'], angles: [-40, -24] },
   pelicanpoint: { from: { x: 0, y: -26 }, clubs: ['iron', 'longiron', 'wood'], angles: [-4, 4], spin: 1 },
@@ -776,7 +776,7 @@ if (mode === 'all' || mode === 'basic') {
   // hole is an island by design (islandGreen)
   if ((course.opens ?? '') >= '2026-11-29')
     for (const h of course.holes) {
-      if (h.islandGreen) continue;
+      if (h.islandGreen && !h.cupcake) continue;
       let low = 0;
       const drops: string[] = [];
       for (let k = 0; k < 8; k++) {
@@ -794,7 +794,9 @@ if (mode === 'all' || mode === 'basic') {
         if (min < -2.5) low++;
         drops.push(min === Infinity ? '-' : min.toFixed(1));
       }
-      ok(low <= 2, `${h.name}: the green sits level with its surroundings, no cupcake (${drops.join(' ')})`);
+      // (unless he asked for one: the Kruger Safari's all are, Dec 31, and then it has to fall away or stop at sand or water)
+      if (h.cupcake) ok(low + drops.filter((d) => d === '-').length >= 5, `${h.name}: a cupcake green, falling away all round (${drops.join(' ')})`);
+      else ok(low <= 2, `${h.name}: the green sits level with its surroundings, no cupcake (${drops.join(' ')})`);
     }
   // a working chairlift (lift.ts): a putt rolled across the station when a chair comes through rides to the green;
   // the same putt a moment off doesn't

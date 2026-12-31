@@ -1,63 +1,77 @@
-// Hole 4, Leopard Rock (par 4, 460 yd as shown), the hard one: 58 ft up a koppie to a green on a shelf near the top.
-// The play: a driver up the gut between the boulders onto the terrace, then a mid iron up the hill with a club more than
-// it looks. Short of the green comes back down 40 ft.
-// The trouble: the left edge is the lip of a gorge, out of bounds. Right is boulders. Over the green is sand.
-// The bail-out: the right of the green, on the bank, which feeds a ball gently down.
+// Hole 4, Leopard Rock (par 4, 355 yd as shown), the hard one: a dogleg left round a gorge and 58 ft up a koppie, to a
+// cupcake green on a shelf near the top.
+// The play: a driver or a wood out to the right, up the snaking fairway to the terrace, then an iron up the hill with a
+// club more than it looks. Short of the green comes back down 40 ft.
+// The bold line: straight at the flag, over the corner of the gorge. It has to be all of a driver.
+// The trouble: all down the left is the lip of the gorge, out of bounds. Right is boulders. Over the green is sand.
 // The secret: the Leopard's Ledge. A smooth shelf of granite runs up the right of the hill. A low one along it climbs to
 // the green.
 import { band, blob, rect } from '../../terrain';
 import type { Hole, V2 } from '../../types';
 import { bunker, greenside } from '../woods';
-import { BUSH, acacias, koppies, mounds, pinsOn, profile, scrub, shelfGreen, thorns, walker } from './common';
+import { BUSH, SIDE, acacias, cupcake, koppies, mounds, pinsOn, profile, scrub, thorns, walker, winding } from './common';
 
-const GREEN = { x: 2, y: 588, rx: 20, ry: 13 };
-const TOP = 72;
-const BOUNDS = { x0: -230, y0: -126, x1: 190, y1: 710 };
+const GREEN = { x: -2, y: 478, rx: 14, ry: 11.5 };
+const TOP = 70;
+const BOUNDS = { x0: -230, y0: -126, x1: 190, y1: 630 };
 // the lip of the gorge, down the left
 const LIP: V2[] = [
   { x: -96, y: -122 },
-  { x: -80, y: 160 },
-  { x: -34, y: 280 },
-  { x: -31, y: 430 },
-  { x: -24, y: 588 },
-  { x: -60, y: 706 },
+  { x: -80, y: 120 },
+  { x: -22, y: 196 },
+  { x: 6, y: 260 },
+  { x: 8, y: 330 },
+  { x: -14, y: 390 },
+  { x: -25, y: 440 },
+  { x: -25, y: 510 },
+  { x: -70, y: 626 },
 ];
 const LEDGE: V2[] = [
-  { x: 34, y: 400 },
-  { x: 50, y: 460 },
-  { x: 44, y: 530 },
-  { x: 36, y: 560 },
-  { x: 18, y: 582 },
+  { x: 58, y: 340 },
+  { x: 64, y: 384 },
+  { x: 52, y: 428 },
+  { x: 36, y: 458 },
+  { x: 13, y: 475 },
 ];
-const traps = [greenside(GREEN, 2, 611, 18, 5.5, 3, 3.8, 0), greenside(GREEN, 30, 594, 6, 9, 5, 4, 0), greenside(GREEN, 2, 566, 19, 5.5, 4, 4, 0)];
-const cross = bunker(26, 330, 9, 14, 2, 3, 0);
-const left = bunker(24, 372, 7, 12, 4, 3, 0);
+// the fairway, snaking up between the gorge and the boulders
+const LINE: V2[] = [
+  { x: -6, y: 120 },
+  { x: 26, y: 170 },
+  { x: 26, y: 216 },
+  { x: 46, y: 262 },
+  { x: 32, y: 312 },
+  { x: 34, y: 362 },
+];
+const cake = cupcake(GREEN, TOP, 5, [0.1, -1], 1.2, [[-40, 1, 40, 40, 0.6]], 5);
+const traps = [greenside(GREEN, -2, 510, 17, 6, 3, 3.8, 0, SIDE - 2), greenside(GREEN, -2, 446, 15, 5.5, 4, 3.8, 0, SIDE - 2)];
+const cross = bunker(62, 296, 8, 15, 2, 3.2, 0);
+const left = bunker(12, 322, 6, 14, 4, 3.2, 0);
 
 export const leopardrock: Hole = {
   ...BUSH,
   id: 'leopardrock',
   name: 'Leopard Rock',
   par: 4,
-  yards: 460,
-  blurb: 'Straight up the koppie. Left is over the edge. Come up short of the green and it rolls all the way back.',
-  teeTip: 'Driver up the middle. Take a club more than you think for the second.',
-  tee: { x: 0, y: -36 },
-  cup: pinsOn(GREEN, [[-13, 5]])[0],
-  pins: pinsOn(GREEN, [[-13, -4], [-4, 7], [-14, 4], [12, 6]]),
-  aim: 0,
+  yards: 355,
+  blurb: 'Round the gorge and up the koppie. Left is over the edge. Come up short of the green and it rolls all the way back.',
+  teeTip: 'Aim right, away from the gorge. Take a club more than you think for the second.',
+  tee: { x: 0, y: -6 },
+  cup: pinsOn(GREEN, [[-7, 3]])[0],
+  pins: pinsOn(GREEN, [[-7, -3], [-2, 6], [-7, 3], [7, 4]]),
+  aim: 0.1,
   bounds: BOUNDS,
-  border: [...LIP, { x: 186, y: 706 }, { x: 186, y: -122 }],
+  border: [...LIP, { x: 186, y: 626 }, { x: 186, y: -122 }],
   islandGreen: true, // (a ledge: the gorge is on its left by design. Right and behind are level)
   base: 'rough',
   outside: '#a5805e',
   regions: [
-    { poly: rect(-13, -49, 13, -23), surface: 'fairway' },
-    { poly: band([{ x: -4, y: 196 }, { x: -6, y: 300 }, { x: -4, y: 414 }], 18), surface: 'fairway' },
+    { poly: rect(-13, -19, 13, 7), surface: 'fairway' },
+    { poly: band(winding(LINE), 13.5), surface: 'fairway' },
     // the false front, mown tight
-    { poly: blob(6, 548, 32, 22, 2, 0.05), surface: 'fairway' },
+    { poly: blob(6, 428, 26, 18, 2, 0.05), surface: 'fairway' },
+    cake.regions[0],
     { poly: band(LEDGE, 8), surface: 'path' },
-    { poly: blob(GREEN.x, GREEN.y, GREEN.rx + 3, GREEN.ry + 3, 5, 0.05), surface: 'fringe' },
-    { poly: blob(GREEN.x, GREEN.y, GREEN.rx, GREEN.ry, 5, 0.05), surface: 'green' },
+    ...cake.regions.slice(1),
     cross.region,
     left.region,
     ...traps.map((t) => t.region),
@@ -66,51 +80,51 @@ export const leopardrock: Hole = {
   terrain: [
     ...profile(BOUNDS.x0, BOUNDS.x1, [
       [-90, 14],
-      [150, 15],
-      [230, 22],
-      [330, 38],
+      [130, 15],
+      [200, 23],
+      [286, 37],
       // the terrace a good drive stops on
-      [412, 42],
-      [480, 51],
-      [570, TOP - 0.6],
-      [626, TOP],
-      [710, TOP + 14],
+      [352, 41],
+      [394, 49],
+      [462, TOP - 0.6],
+      [520, TOP],
+      [630, TOP + 14],
     ]),
-    { kind: 'disc', x: 0, y: -36, r: 16, h: 17, edge: 8, op: 'set' },
+    { kind: 'disc', x: 0, y: -6, r: 16, h: 17, edge: 8, op: 'set' },
     // the koppie's shoulder on the right
     { kind: 'hill', x: 130, y: 360, r: 110, h: 24 },
-    { kind: 'hill', x: -6, y: 250, r: 26, h: 1.3 },
-    { kind: 'disc', x: 22, y: 602, r: 46, h: TOP - 0.4, edge: 30, op: 'set' },
-    ...shelfGreen(GREEN, TOP, [0.1, -1], 2.7, [[-40, 1, 40, 40, 0.8], [-40, -40, -4, 40, 0.5]]),
+    { kind: 'hill', x: 36, y: 230, r: 24, h: 1.3 },
+    { kind: 'disc', x: 20, y: 494, r: 44, h: TOP - 0.4, edge: 30, op: 'set' },
+    ...cake.pieces,
     ...traps.flatMap((t) => t.pieces),
     ...cross.pieces,
     ...left.pieces,
-    { kind: 'embankment', pts: LEDGE, h: [44, 54, 65, 70, TOP + 0.6], width: 9, edge: 9 },
+    { kind: 'embankment', pts: LEDGE, h: [42, 50, 63, 70, TOP + 5.6], width: 9, edge: 9 },
     { kind: 'channel', pts: LEDGE, width: 8, depth: 0.7 },
     // the gorge
     { kind: 'embankment', pts: LIP.map((p) => ({ x: p.x - 126, y: p.y })), h: LIP.map(() => -26), width: 112, edge: 14 },
   ],
   walls: [],
   posts: [
-    ...koppies([[58, 250, 18], [72, 282, 14], [66, 350, 20], [84, 400, 24], [70, 610, 20], [34, 628, 14], [84, 500, 16]]),
-    ...thorns([{ x: 54, y: 60 }, { x: 44, y: 210 }], 36, 'lr-r', -1, 2),
-    ...acacias([[-48, 150, 26], [-24, 634, 24], [100, 560, 26]]),
-    ...scrub([[36, 236], [30, 440], [62, 546]]),
-    ...mounds([[34, 262, 7]]),
+    ...koppies([[82, 232, 18], [90, 290, 14], [88, 334, 20], [96, 384, 24], [70, 506, 20], [34, 536, 14], [88, 440, 16]]),
+    ...thorns([{ x: 54, y: 50 }, { x: 60, y: 190 }], 36, 'lr-r', -1, 2),
+    ...acacias([[-52, 110, 26], [-24, 546, 24], [100, 490, 26]]),
+    ...scrub([[60, 218], [38, 398], [62, 470]]),
+    ...mounds([[-8, 176, 7]]),
   ],
-  movers: [walker('warthog-1', 'warthog', 0, 440, 40, 8, 20, 0, 0), walker('warthog-2', 'warthog', 0, 440, 40, 8, 20, 0.95, 0, 0.8), walker('warthog-3', 'warthog', 0, 440, 40, 8, 20, 0.91, 0, 0.6)],
+  movers: [walker('warthog-1', 'warthog', 26, 386, 24, 7, 15, 0, 0), walker('warthog-2', 'warthog', 26, 386, 24, 7, 15, 0.93, 0, 0.8), walker('warthog-3', 'warthog', 26, 386, 24, 7, 15, 0.87, 0, 0.6)],
   pushes: [],
   zones: [{ id: 'ledge', poly: band(LEDGE, 8) }],
   secret: { name: 'The Leopard’s Ledge', zone: 'ledge', hint: 'A smooth shelf of granite climbs the right of the hill to the green. Run a low one up it.' },
-  flyover: [{ x: 0, y: -60 }, { x: -4, y: 240 }, { x: 0, y: 430 }, { x: GREEN.x, y: GREEN.y }],
+  flyover: [{ x: 0, y: -30 }, { x: 20, y: 200 }, { x: 36, y: 350 }, { x: GREEN.x, y: GREEN.y }],
   decor: [
-    { kind: 'teebox', x: 0, y: -36 },
-    { kind: 'sign', x: 22, y: -48, rot: 0 },
-    { kind: 'crossing', x: -20, y: -26, label: 'LOOK UP|Leopard' },
-    { kind: 'leopardrock', x: 50, y: 600, rot: 3.6 },
-    { kind: 'baboon', x: 58, y: 300, rot: 2.4 },
-    { kind: 'baboon', x: 50, y: 312, rot: 3.4 },
-    { kind: 'baboon', x: 98, y: 440, rot: 2 },
+    { kind: 'teebox', x: 0, y: -6 },
+    { kind: 'sign', x: 22, y: -18, rot: 0 },
+    { kind: 'crossing', x: -20, y: 4, label: 'LOOK UP|Leopard' },
+    { kind: 'leopardrock', x: 48, y: 510, rot: 3.6 },
+    { kind: 'baboon', x: 74, y: 300, rot: 2.4 },
+    { kind: 'baboon', x: 68, y: 312, rot: 3.4 },
+    { kind: 'baboon', x: 98, y: 412, rot: 2 },
     { kind: 'beasts', label: 'rhino', x: 120, y: 90, rot: 2.6, size: [2, 24, 0] },
     { kind: 'beasts', label: 'zebra', x: 134, y: 190, rot: 3.4, size: [5, 40, 0] },
   ],

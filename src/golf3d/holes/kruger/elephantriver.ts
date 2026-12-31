@@ -1,16 +1,16 @@
 // Hole 3, Elephant River (par 5, 700 yd as shown): the river crosses it twice, and the herd uses the same fairway.
 // The play: a driver short of the first crossing, a wood over it to the left of the baobab, and an iron over the second
-// to a narrow green on the far bank. Nobody gets home in two.
+// to a cupcake green on the far bank. The fairway snakes the whole way. Nobody gets home in two.
 // The trouble: the river runs up the right of the drive as well. The second landing pinches between the baobab and the sand.
 // The bail-out: the second landing is widest short of the baobab, but that leaves a long iron over the water.
 // The secret: the Drift. The elephants' old ford is hard stone just under a skin of water at the second crossing, left of
 // the green. A ball run along it goes over dry.
-import { band, blob, rect } from '../../terrain';
+import { band, rect } from '../../terrain';
 import type { Hole, V2 } from '../../types';
 import { bunker, greenside } from '../woods';
-import { BUSH, acacias, baobab, koppies, mounds, pinsOn, profile, scrub, shelfGreen, thorns, walker } from './common';
+import { BUSH, SIDE, acacias, baobab, cupcake, koppies, mounds, pinsOn, profile, scrub, thorns, walker, winding } from './common';
 
-const GREEN = { x: 44, y: 952, rx: 18, ry: 14 };
+const GREEN = { x: 44, y: 952, rx: 15, ry: 12 };
 const BASE = 14;
 const LEVEL = 4;
 const BOUNDS = { x0: -230, y0: -90, x1: 220, y1: 1070 };
@@ -38,8 +38,9 @@ const DRIFT: V2[] = [
   { x: -20, y: 766 },
   { x: 4, y: 838 },
 ];
-const traps = [greenside(GREEN, 16, 954, 6, 11, 5, 4, 0), greenside(GREEN, 44, 928, 16, 5.5, 2, 4, 0), greenside(GREEN, 44, 976, 15, 5, 4, 4, 0)];
-const pinch = bunker(-4, 580, 10, 17, 2, 2.8, 0.1);
+const cake = cupcake(GREEN, BASE + 2, 4.5, [0.5, -0.9], 1.2, [[-40, 0, 40, 40, 0.6]], 4, true, 1);
+const traps = [greenside(GREEN, 16, 950, 6, 11, 5, 3.6, 0, SIDE), greenside(GREEN, 44, 984, 14, 5.5, 4, 3.6, 0, SIDE)];
+const pinch = bunker(2, 578, 9, 16, 2, 2.8, 0.1);
 const first = bunker(-40, 290, 7, 14, 4, 2.8, 0);
 
 export const elephantriver: Hole = {
@@ -51,8 +52,8 @@ export const elephantriver: Hole = {
   blurb: 'Three shots, two rivers and a herd of elephants. Short of the first, over it past the baobab, then over the second.',
   teeTip: 'A wood is plenty: the river crosses at 250 yards and runs up the right.',
   tee: { x: 0, y: 0 },
-  cup: pinsOn(GREEN, [[12, -5]])[0],
-  pins: pinsOn(GREEN, [[13, -5], [-12, -5], [-6, 8], [13, 5]]),
+  cup: pinsOn(GREEN, [[8, -4]])[0],
+  pins: pinsOn(GREEN, [[8, -4], [-8, -3], [-4, 6], [8, 4]]),
   aim: -0.02,
   maxTime: 30,
   bounds: BOUNDS,
@@ -61,12 +62,11 @@ export const elephantriver: Hole = {
   base: 'rough',
   regions: [
     { poly: rect(-13, -13, 13, 13), surface: 'fairway' },
-    { poly: band([{ x: -6, y: 200 }, { x: -8, y: 280 }, { x: -14, y: 344 }], 23), surface: 'fairway' },
-    { poly: band([{ x: -50, y: 464 }, { x: -58, y: 540 }, { x: -52, y: 600 }, { x: -46, y: 646 }], 26), surface: 'fairway' },
-    { poly: band([{ x: -6, y: 780 }, { x: 8, y: 850 }], 17), surface: 'fairway' },
+    { poly: band(winding([{ x: -26, y: 150 }, { x: 8, y: 204 }, { x: -18, y: 262 }, { x: 0, y: 310 }, { x: -16, y: 350 }]), 15), surface: 'fairway' },
+    { poly: band(winding([{ x: -66, y: 456 }, { x: -34, y: 510 }, { x: -36, y: 566 }, { x: -26, y: 610 }, { x: -52, y: 652 }]), 17), surface: 'fairway' },
+    { poly: band(winding([{ x: -6, y: 780 }, { x: 24, y: 822 }, { x: 4, y: 872 }, { x: 24, y: 908 }]), 13), surface: 'fairway' },
     { poly: band(DRIFT, 8), surface: 'stone' },
-    { poly: blob(GREEN.x, GREEN.y, GREEN.rx + 3, GREEN.ry + 3, 4, 0.05), surface: 'fringe' },
-    { poly: blob(GREEN.x, GREEN.y, GREEN.rx, GREEN.ry, 4, 0.05), surface: 'green' },
+    ...cake.regions,
     first.region,
     pinch.region,
     ...traps.map((t) => t.region),
@@ -92,13 +92,13 @@ export const elephantriver: Hole = {
     { kind: 'hill', x: 130, y: 580, r: 110, h: 20 },
     { kind: 'hill', x: -10, y: 260, r: 26, h: 1.4 },
     { kind: 'hill', x: -54, y: 540, r: 28, h: 1.5 },
-    ...shelfGreen(GREEN, BASE + 2, [0.5, -0.9], 2.8, [[-40, 0, 40, 40, 0.85]]),
+    ...cake.pieces,
     { kind: 'pond', poly: band(RIVER, 24), h: -3, edge: 9, op: 'set' },
     ...traps.flatMap((t) => t.pieces),
     ...first.pieces,
     ...pinch.pieces,
     // the drift: a flat stone sill a hand's breadth out of the water
-    { kind: 'embankment', pts: DRIFT, h: [11.4, LEVEL + 3, LEVEL + 3.4, LEVEL + 3], width: 9, edge: 5 },
+    { kind: 'embankment', pts: DRIFT, h: [14, LEVEL + 5, LEVEL + 3.6, LEVEL + 2.6], width: 9, edge: 5 },
     { kind: 'channel', pts: DRIFT, width: 8, depth: 0.5 },
   ],
   walls: [],
