@@ -253,6 +253,11 @@ const SECRET_FROM: Record<string, { from: V2; clubs: ClubId[]; angles: [number, 
   thearch: { from: { x: 0, y: 0 }, clubs: ['driver'], angles: [-8, -3], near: 340 },
   // the Emerald Coast: down the blowout, the tram road over the slough, off the shell bank, over the footbridge, up the
   // shell road, up the lifeguard ramp
+  // the Kruger Safari
+  // (it's a way over the river, so what counts is getting across: a wedge or a long pitch from there)
+  elephantriver: { from: { x: -66, y: 632 }, clubs: ['putter', 'chip'], angles: [-4, 24], near: 200 },
+  leopardrock: { from: { x: 30, y: 384 }, clubs: ['putter', 'chip', 'shortiron'], angles: [0, 30] },
+  priderock: { from: { x: -40, y: 530 }, clubs: ['putter', 'chip'], angles: [0, 40] },
   sugarsand: { from: { x: 110, y: 432 }, clubs: ['putter', 'chip'], angles: [-34, -14] },
   gatorslough: { from: { x: 10, y: 440 }, clubs: ['wood', 'longiron', 'iron'], angles: [-40, -24] },
   pelicanpoint: { from: { x: 0, y: -26 }, clubs: ['iron', 'longiron', 'wood'], angles: [-4, 4], spin: 1 },
@@ -395,7 +400,15 @@ function novice(base: Hole, seed: string, tally?: { putts: number }) {
 // quarter of drives pure, half the irons, nearly every wedge). Emerald Coast comes out at about -0.5 a hole, half of them birdies, against -0.30 and 42% on the
 // real cards: a little generous, most of all on par 3s, so read it against that. It doesn't see a green's slope.
 const CLUB_STRIKE: Partial<Record<ClubId, [number, number]>> = { driver: [0.26, 0.13], wood: [0.44, 0.08], longiron: [0.42, 0.08], shortiron: [0.53, 0.08], iron: [0.5, 0.08], wedge: [0.94, 0.08], chip: [0.98, 0.05] };
-const CLUB_PUTTS = (d: number) => 1 + Math.min(0.65, Math.max(0, d - 4) / Number(process.env.PUTT ?? 40));
+// putts from this far, as the club really putts (306 putts in the week of Dec 27: 100% inside 5 ft, 90% from 5 to 10, 45%
+// from 10 to 20, 12% from further). They chip in a third of the time, so grass round a green costs them little; sand does.
+const PUTT_AT = [[0, 1], [4, 1.01], [7, 1.1], [13, 1.54], [25, 1.9], [45, 2.05]];
+const CLUB_PUTTS = (d: number) => {
+  const i = PUTT_AT.findIndex(([x]) => x >= d);
+  if (i <= 0) return i ? 2.05 : 1;
+  const [[x0, y0], [x1, y1]] = [PUTT_AT[i - 1], PUTT_AT[i]];
+  return y0 + ((y1 - y0) * (d - x0)) / (x1 - x0);
+};
 function clubPlay(base: Hole, seed: string) {
   const today = conditionsFor(base, `club:${seed}`);
   const h = withPin(base, today);
@@ -476,13 +489,13 @@ function clubPlay(base: Hole, seed: string) {
     }
     const r = hit(pos, strike(best.shot, pos, () => rng.next(), gauss));
     s += r.pen ? 2 : 1;
-    log.push(`${best.shot.club}${r.pen ? 'x' : ''}(${d.toFixed(0)})`);
+    log.push(`${best.shot.club}${r.pen ? 'x' : ''}(${d.toFixed(0)})>${r.end.x.toFixed(0)},${r.end.y.toFixed(0)}${surfaceAt(h, r.end)[0]}`);
     if (r.holed) break;
     pos = r.end;
     const on = surfaceAt(h, pos);
     if (on === 'green' || on === 'fringe') {
       const p = CLUB_PUTTS(far(pos));
-      s += 1 + (rng.next() < p - 1 ? 1 : 0);
+      s += p; // (the average, not a roll of the dice: fewer seeds tell you more)
       log.push(`on ${far(pos).toFixed(0)}`);
       break;
     }
@@ -685,7 +698,7 @@ if (mode === 'all' || mode === 'basic') {
   // a course opens on the first day of a period (never Dec 6, the middle of the Powder Bowl's two weeks)
   ok(tourCourses().every((c) => c.opens.length !== 10 || periodOf(c.opens) === c.opens), 'every course opens at the start of a period');
   ok(periodOf('2026-11-29') === '2026-11-29' && periodOf('2026-12-06') === '2026-11-29' && periodOf('2026-12-12') === '2026-11-29' && periodOf('2026-12-13') === '2026-12-13' && periodClosesAt('2026-11-29').toISOString() === '2026-12-13T05:00:00.000Z', "the Powder Bowl's two weeks are one period, Nov 29 to Dec 12, then weekly again");
-  ok(courseFor('2026-10').id === 'highlands' && courseFor('2026-10-30').id === 'caldera' && courseFor('2026-10-30').holes.length === 6 && courseFor('2026-11-08').id === 'westernreserve' && courseFor('2026-11-15').id === 'windycity' && courseFor('2026-11-29').id === 'powderbowl' && courseFor('2026-12-13').id === 'powderbowl' && courseFor('2026-12-20').id === 'emeraldcoast' && courseFor('2026-12-27').id === 'southernlakes' && !!courseById('izusprings')?.draft, 'October is the Highlands, the Caldera challenge is all six holes, the Western Reserve from Nov 8, then the Windy City from Nov 15, the Powder Bowl from Nov 29 (two weeks, then carrying on: the Red Rock Canyons is a draft, played Dec 13 by Robbie\'s pick), the Emerald Coast from Dec 20, and the Southern Lakes from Dec 27 (the Cape Peninsula and the Izu Springs are drafts)');
+  ok(courseFor('2026-10').id === 'highlands' && courseFor('2026-10-30').id === 'caldera' && courseFor('2026-10-30').holes.length === 6 && courseFor('2026-11-08').id === 'westernreserve' && courseFor('2026-11-15').id === 'windycity' && courseFor('2026-11-29').id === 'powderbowl' && courseFor('2026-12-13').id === 'powderbowl' && courseFor('2026-12-20').id === 'emeraldcoast' && courseFor('2026-12-27').id === 'southernlakes' && courseFor('2027-01-03').id === 'krugersafari' && !!courseById('capepeninsula')?.draft && !!courseById('izusprings')?.draft, 'October is the Highlands, the Caldera challenge is all six holes, the Western Reserve from Nov 8, then the Windy City from Nov 15, the Powder Bowl from Nov 29 (two weeks, then carrying on: the Red Rock Canyons is a draft, played Dec 13 by Robbie\'s pick), the Emerald Coast from Dec 20, the Southern Lakes from Dec 27 and the Kruger Safari from Jan 3 (the Cape Peninsula and the Izu Springs are drafts)');
   // every weekly course from Nov 22 has its own look on home (CourseLook), and no two weeks in a row look alike
   {
     const weekly = tourCourses().filter((c) => !c.lab && c.opens >= '2026-11-22');
@@ -905,7 +918,7 @@ if (mode === 'club') {
   for (const h of holes) {
     const d = Array.from({ length: seeds }, (_, i) => clubPlay(h, `${h.id}:${i}`) - h.par);
     const share = (f: (x: number) => boolean) => `${Math.round((d.filter(f).length / seeds) * 100)}%`;
-    console.log(`CLUB ${h.id} par ${h.par} to-par ${(d.reduce((a, b) => a + b, 0) / seeds).toFixed(2)} birdies ${share((x) => x < 0)} eagles ${share((x) => x < -1)} doubles ${share((x) => x > 1)}`);
+    console.log(`CLUB ${h.id} par ${h.par} to-par ${(d.reduce((a, b) => a + b, 0) / seeds).toFixed(2)} birdies ${share((x) => x <= -0.5)} eagles ${share((x) => x <= -1.5)} doubles ${share((x) => x >= 1.5)}`);
   }
 }
 // The CCC Rating and Slope (npm run check-holes -- rate, with QUICK=1 for speed): the robot plays every hole at member

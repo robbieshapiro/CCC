@@ -3983,7 +3983,7 @@ export class Course3D {
   private canHold() {
     const h = this.hole;
     if (this.still.broken) return false;
-    if (h.movers.length || h.pushes.length || h.lift || h.water.some((w) => (w.tide?.amp ?? 0) > 1) || this.look === 'tempest') return false;
+    if (h.movers.some((m) => !m.calm) || h.pushes.length || h.lift || h.water.some((w) => (w.tide?.amp ?? 0) > 1) || this.look === 'tempest') return false;
     if (this.fading || this.sparks.length || this.bursts.length || this.cart?.moving) return false;
     for (const g of this.ghostBalls.values()) if (g.frames.length && g.t < g.frames[g.frames.length - 1].t) return false;
     if (this.camera.position.distanceTo(this.camPos) > 0.05) return false;

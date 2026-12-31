@@ -815,6 +815,11 @@ export function buildWorld(h: Hole, number: number, hd?: HdScene): World {
   // movers
   for (const m of h.movers) {
     if (hauntedMover(h, m, root, anim)) continue;
+    const beast = kit?.mover?.(h, m, anim);
+    if (beast) {
+      root.add(beast);
+      continue;
+    }
     const o = m.look === 'swan' ? props.swan() : (zooAnimal(m.look) ?? props.cart());
     root.add(o);
     anim.push((clock) => {

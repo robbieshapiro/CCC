@@ -15,6 +15,7 @@ import { SCALE } from '../clubs';
 import { snowFir } from './alpine';
 import { compose, instanced } from './aotearoa';
 import { stonePine } from './cape';
+import { acacia, baobab } from './bushtrees';
 import { loose } from './izutrees';
 import { beech, lupin, LUPINS, tussock } from './southisland';
 
@@ -41,6 +42,7 @@ const DRY: Place = { snow: 9999, rock: '#a8593a', low: '#a5805a', white: 0, wate
 const PLACES: Record<string, Place> = {
   lakes: { snow: 690, rock: '#64788a', low: '#7f9760', white: 0.6, water: '#2fabb8', tree: [(i) => beech(i + 1), (i) => beech(i + 4), (i) => beech(i + 7), () => beech(3, true)], flowers: true },
   cape: { snow: 9999, rock: '#8b867c', low: '#7d8a58', white: 0, water: '#1f7594', tree: [(i) => stonePine(34, i), (i) => stonePine(28, i + 3)] },
+  safari: { snow: 9999, rock: '#86716a', low: '#a59a52', white: 0, water: '#6f8a72', tree: [(i) => acacia(30, i), (i) => acacia(24, i + 3), () => baobab(34, 1)] },
   izu: { snow: 9999, rock: '#5f6f74', low: '#57784a', white: 0, water: '#2b7f96', tree: [() => loose('sakura', 1), () => loose('sugi', 2), () => loose('sakura', 4), () => loose('matsu', 3)], fuji: true },
   alpine: SNOWY,
   northpole: SNOWY,
@@ -64,7 +66,7 @@ const LAKE = 212;
 
 // a lot of the same tree in a few draws, [x, height, z, size]: every ball of leaves one shape, scaled (as the realistic
 // look wants it), and each other piece its own
-function grove(shape: THREE.Object3D, spots: [number, number, number, number][]) {
+export function grove(shape: THREE.Object3D, spots: [number, number, number, number][]) {
   const root = new THREE.Group();
   shape.updateMatrixWorld(true);
   const kinds = new Map<string, { geo: THREE.BufferGeometry; m: THREE.Material; at: THREE.Matrix4[] }>();

@@ -21,6 +21,8 @@ export function extend(h: Hole, at: number, by: number): Hole {
         return { ...p, y0: y(p.y0), y1: y(p.y1) };
       case 'swell':
         return p;
+      case 'pond':
+        return { ...p, poly: pts(p.poly) };
       case 'channel':
       case 'embankment':
         return { ...p, pts: pts(p.pts) };

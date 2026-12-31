@@ -72,6 +72,12 @@ import { chapmans } from './holes/cape/chapmans';
 import { constantia } from './holes/cape/constantia';
 import { muizenberg } from './holes/cape/muizenberg';
 import { capepoint } from './holes/cape/capepoint';
+import { giraffecrossing } from './holes/kruger/giraffecrossing';
+import { hippopool } from './holes/kruger/hippopool';
+import { elephantriver } from './holes/kruger/elephantriver';
+import { leopardrock } from './holes/kruger/leopardrock';
+import { thewaterhole } from './holes/kruger/thewaterhole';
+import { priderock } from './holes/kruger/priderock';
 import { sakura } from './holes/izu/sakura';
 import { teaterraces } from './holes/izu/teaterraces';
 import { hotspring } from './holes/izu/hotspring';
@@ -353,7 +359,7 @@ const COURSES: Course[] = ([
     // road, an old wine farm, the beach huts and a green on the very tip of the point under the lighthouse. Penguins,
     // baboons, ostriches, dassies and seals about, kitesurfers in the wind, and a fish and chips shack to find.
     opens: '2027-01-03',
-    // a draft for now (Dec 20, the Architect): it rated a member +1.03 a hole, under the +1.2 floor. Playable from
+    // its week went to the Kruger Safari (Dec 31, Robbie: too like New Zealand, and too easy). Still a draft, playable from
     // Admin; on the calendar only once Robbie puts it on a week (a pick plays even a draft)
     draft: true,
     whatsNew: [
@@ -366,6 +372,22 @@ const COURSES: Course[] = ([
     holes: [apostles, bouldersbeach, chapmans, constantia, muizenberg, capepoint],
     par: par([apostles, bouldersbeach, chapmans, constantia, muizenberg, capepoint]),
     playoff: { hole: capepoint, from: { x: -40, y: 640 }, label: 'Out along the point' },
+  },
+  {
+    id: 'krugersafari',
+    // the last light on the bush: dark umber into red earth and gold, a lion-gold button, and rolling plains along the foot
+    look: { colors: ['#2b1710', '#9a3f1e', '#efa83c'], glow: 'rgba(255, 196, 110, 0.55)', accent: '#ffc22e', ink: '#2b1710', soft: '#ffeed2', icon: '🦁', pattern: 'dunes' },
+    // the Kruger, South Africa (Dec 31, Robbie: the Cape Peninsula "isn't different enough from this week", so "way more of
+    // a South African safari experience", with all the animals, and hard: the club was going 10 under). Six holes in the
+    // lowveld at sundown, in its own look (looks/safari.ts, bushbeasts.ts, bushtrees.ts). The big animals walk about on the
+    // holes and are in play: a ball comes off them.
+    opens: '2027-01-03',
+    whatsNew: ['The animals are in play. Balls bounce off.', 'Long gold grass off the fairway. It grabs.', 'Hard. Level par could win this week.'],
+    name: 'The Kruger Safari',
+    tagline: 'Six holes in the South African bush at sundown: giraffes, hippos, an elephant river, a leopard’s rock, a waterhole and a pride of lions. Hard.',
+    holes: [giraffecrossing, hippopool, elephantriver, leopardrock, thewaterhole, priderock],
+    par: par([giraffecrossing, hippopool, elephantriver, leopardrock, thewaterhole, priderock]),
+    playoff: { hole: priderock, from: { x: 40, y: 580 }, label: 'Over the lions to Pride Rock' },
   },
   {
     id: 'izusprings',

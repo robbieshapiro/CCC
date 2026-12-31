@@ -2655,6 +2655,9 @@ on conflict (course) do update set pars = excluded.pars;
 -- the Cape Peninsula, from Jan 3: six holes round Cape Town in high summer (the Architect)
 insert into course_pars (course, pars) values ('capepeninsula', '{4,3,5,4,3,5}')
 on conflict (course) do update set pars = excluded.pars;
+-- the Kruger Safari, from Jan 3: six holes in the South African bush
+insert into course_pars (course, pars) values ('krugersafari', '{4,3,5,4,3,4}')
+on conflict (course) do update set pars = excluded.pars;
 -- the Izu Springs, from Jan 10: seven holes in Japan under Mount Fuji (the Architect)
 insert into course_pars (course, pars) values ('izusprings', '{4,5,3,4,4,3,5}')
 on conflict (course) do update set pars = excluded.pars;
