@@ -13,7 +13,7 @@ import { bunker, greenComplex, greenside } from '../woods';
 import { FYNBOS_TURF, boulders, bush, pines, profile, seabed, slope } from './common';
 
 const TOP = 42;
-const GREEN = { x: 20, y: 696, rx: 23, ry: 20 };
+const GREEN = { x: 20, y: 696, rx: 21, ry: 18 };
 const BASE = 7.4;
 // the water's edge, down the right
 const SHORE: V2[] = [
@@ -50,7 +50,7 @@ export const apostles: Hole = {
   teeTip: 'Driver up the left half. It will lean right, toward the sea.',
   tee: { x: 0, y: -40 },
   cup: { x: 20, y: 700 },
-  pins: [{ x: 20, y: 700 }, { x: 32, y: 690 }, { x: 8, y: 708 }, { x: 22, y: 714 }],
+  pins: [{ x: 20, y: 700 }, { x: 31, y: 691 }, { x: 9, y: 707 }, { x: 22, y: 712 }],
   aim: -0.02,
   bounds: { x0: -200, y0: -100, x1: 240, y1: 860 },
   border: [
@@ -94,7 +94,7 @@ export const apostles: Hole = {
     // rollers in the landing
     { kind: 'hill', x: 12, y: 330, r: 24, h: 1.2 },
     { kind: 'hill', x: -14, y: 560, r: 22, h: 1 },
-    ...greenComplex(GREEN, BASE, { lift: 0.3, edge: 16, tilt: slope(GREEN, 16, [0.7, -0.6], 2.2), rolls: [[10, -6, 10, 0.3], [-11, 7, 9, -0.3]] }),
+    ...greenComplex(GREEN, BASE, { lift: 0.3, edge: 16, tilt: slope(GREEN, 16, [0.7, -0.6], 2.6), rolls: [[10, -6, 10, 0.3], [-11, 7, 9, -0.3]] }),
     ...crest.pieces,
     ...traps.flatMap((t) => t.pieces),
     // the sea bed: the beach falls away under the water

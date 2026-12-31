@@ -16,7 +16,7 @@ import { FYNBOS_TURF, bush, pines, profile, slope } from './common';
 const TOP = 30;
 const FLOOR = 8;
 const BENCH = 16;
-const GREEN = { x: -170, y: 640, rx: 20, ry: 17 };
+const GREEN = { x: -170, y: 640, rx: 18, ry: 15 };
 // the estate wall: out of bounds beyond it
 const WALL = 50;
 // the avenue, through the gap in the pines
@@ -49,7 +49,7 @@ export const constantia: Hole = {
   teeTip: 'Driver to the corner, short of the pines. Or over the end of them.',
   tee: { x: 0, y: 0 },
   cup: { x: -170, y: 642 },
-  pins: [{ x: -170, y: 642 }, { x: -156, y: 634 }, { x: -184, y: 648 }, { x: -172, y: 654 }],
+  pins: [{ x: -170, y: 642 }, { x: -157, y: 635 }, { x: -183, y: 647 }, { x: -172, y: 653 }],
   aim: -0.03,
   bounds: { x0: -300, y0: -120, x1: 220, y1: 760 },
   border: [
@@ -93,7 +93,7 @@ export const constantia: Hole = {
     { kind: 'hill', x: 14, y: 440, r: 22, h: 1 },
     // the dam, dug into the bench
     { kind: 'disc', x: DAM.x, y: DAM.y, r: DAM.rx, h: BENCH - 7, edge: 10, op: 'set' },
-    ...greenComplex(GREEN, BENCH + 0.6, { lift: 0.3, edge: 16, tilt: slope(GREEN, 16, [0.5, -0.8], 2.2), rolls: [[10, -6, 10, 0.3], [-11, 7, 9, -0.3]] }),
+    ...greenComplex(GREEN, BENCH + 0.6, { lift: 0.3, edge: 16, tilt: slope(GREEN, 16, [0.5, -0.8], 2.6), rolls: [[10, -6, 10, 0.3], [-11, 7, 9, -0.3]] }),
     ...corner.pieces,
     ...traps.flatMap((t) => t.pieces),
   ],

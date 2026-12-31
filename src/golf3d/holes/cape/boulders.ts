@@ -13,7 +13,7 @@ import { FYNBOS_TURF, boulders, bush, pines, profile, slope } from './common';
 
 const TOP = 24;
 const LAND = 8;
-const GREEN = { x: -4, y: 258, rx: 21, ry: 18 };
+const GREEN = { x: -4, y: 258, rx: 19, ry: 16 };
 // the cove, between the tee and the point
 const COVE: V2[] = [
   { x: 260, y: 120 },
@@ -57,7 +57,7 @@ export const bouldersbeach: Hole = {
   teeTip: 'A mid iron at the middle. Short is the cove; right and long are the sea.',
   tee: { x: 0, y: -50 },
   cup: { x: -4, y: 260 },
-  pins: [{ x: -4, y: 260 }, { x: 10, y: 252 }, { x: -16, y: 266 }, { x: 0, y: 272 }],
+  pins: [{ x: -4, y: 260 }, { x: 9, y: 253 }, { x: -15, y: 265 }, { x: 0, y: 271 }],
   aim: 0,
   bounds: { x0: -200, y0: -140, x1: 200, y1: 400 },
   border: [
@@ -99,7 +99,7 @@ export const bouldersbeach: Hole = {
     { kind: 'disc', x: 0, y: -50, r: 16, h: TOP + 1, edge: 8, op: 'set' },
     // the cove, cut in from the sea on the right and running out to nothing at the shore on the left
     { kind: 'channel', pts: COVE, width: 46, depth: 16, taper: 40 },
-    ...greenComplex(GREEN, LAND + 0.4, { lift: 0.25, edge: 16, tilt: slope(GREEN, 16, [-0.6, -0.8], 1.8), rolls: [[9, -6, 10, 0.3], [-12, 6, 9, -0.25]] }),
+    ...greenComplex(GREEN, LAND + 0.4, { lift: 0.25, edge: 16, tilt: slope(GREEN, 16, [-0.6, -0.8], 2.2), rolls: [[9, -6, 10, 0.3], [-12, 6, 9, -0.25]] }),
     ...traps.flatMap((t) => t.pieces),
     // the sea bed round the point
     { kind: 'box', x0: 40, y0: 168, x1: 700, y1: 900, h: -8, edge: 30, op: 'set' },
