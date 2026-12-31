@@ -16,6 +16,8 @@ export type Piece =
   // a level shelf on a green: up `h` inside a box round the green's middle (x0..y1 are from x, y), with a curving bank `bank`
   // ft wide inside the box's edge; like a lean, it eases off round the green's rim
   | { kind: 'shelf'; x: number; y: number; r: number; edge: number; x0: number; y0: number; x1: number; y1: number; h: number; bank: number; op?: 'add' }
+  // the bed of a pond, dug to its own outline: down to h, over `edge` ft of bank inside it
+  | { kind: 'pond'; poly: V2[]; h: number; edge: number; op: 'set' }
   | { kind: 'swell'; of: Hole } // the lie of the land over a whole hole (contour.ts)
   | { kind: 'channel'; pts: V2[]; width: number; depth: number; taper?: number } // taper: ft over which the far end fades out
   // a raised bed along a line (a road or a causeway): heights at each point, flat for `width` either side, then `edge` of bank
@@ -26,7 +28,7 @@ export type Piece =
 export type Wall = { a: V2; b: V2; h: number; bounce?: number; look?: 'hedge' | 'stone' | 'wood' | 'rail' | 'cart' | 'iron' | 'crypt' | 'blade' | 'teeth' | 'barn' | 'hidden' };
 // soft: a tree crown. A ball flies through it, slowed and knocked about, and now and then it's caught and drops; only
 // the trunk (the lowest few feet) is solid.
-export type Post = { x: number; y: number; r: number; h: number; e?: number; soft?: boolean; look?: 'pine' | 'post' | 'wicket' | 'croquet' | 'column' | 'tree' | 'oak' | 'cypress' | 'rock' | 'palm' | 'tomb' | 'deadtree' | 'cauldron' | 'ghost' | 'cactus' | 'gorse' | 'maple' | 'monterey' | 'torrey' | 'lighthouse' | 'sabal' | 'cypressknee' | 'snowpine' | 'hoodoo' | 'tower' | 'streetlight' | 'beech' | 'poplar' | 'fynbos' | 'stonepine' | 'ponga' | 'tikouka' | 'nikau' | 'sakura' | 'matsu' | 'sugi' | 'bamboo' | 'torii' };
+export type Post = { x: number; y: number; r: number; h: number; e?: number; soft?: boolean; look?: 'pine' | 'post' | 'wicket' | 'croquet' | 'column' | 'tree' | 'oak' | 'cypress' | 'rock' | 'palm' | 'tomb' | 'deadtree' | 'cauldron' | 'ghost' | 'cactus' | 'gorse' | 'maple' | 'monterey' | 'torrey' | 'lighthouse' | 'sabal' | 'cypressknee' | 'snowpine' | 'hoodoo' | 'tower' | 'streetlight' | 'beech' | 'poplar' | 'fynbos' | 'stonepine' | 'ponga' | 'tikouka' | 'nikau' | 'sakura' | 'matsu' | 'sugi' | 'bamboo' | 'torii' | 'acacia' | 'baobab' | 'thornbush' | 'termite' };
 // foot: where a ball that lands on it comes down, on a hole whose roofs give the ball back (else the nearest wall's
 // foot); a function takes where it landed
 export type Roof = { poly: V2[]; h: number; top?: number; foot?: V2 | ((p: V2) => V2) };
@@ -38,7 +40,9 @@ export type Water = { poly: V2[]; level: number; look?: 'lake' | 'sea' | 'lava' 
 export type Zone = { id: string; poly: V2[] };
 
 // Things that move on the hole clock. `at(t)` returns their collision shapes at time t.
-export type Mover = { id: string; look: 'swan' | 'cart' | 'scythe' | 'ghost' | 'jaw' | 'giraffe' | 'elephant' | 'zebra' | 'flamingo'; at: (t: number) => { walls: Wall[]; posts: Post[]; pos: V2; heading: number; open?: number } };
+// calm: it only wanders, so there's nothing to time a swing against: the course can hold still behind the meter, and
+// it waits where it stands. pace: how fast it's walking (ft a second), for its legs.
+export type Mover = { id: string; calm?: boolean; pace?: number; look: 'swan' | 'cart' | 'scythe' | 'ghost' | 'jaw' | 'giraffe' | 'elephant' | 'zebra' | 'flamingo' | 'hippo' | 'rhino' | 'buffalo' | 'lion' | 'lioness' | 'warthog'; at: (t: number) => { walls: Wall[]; posts: Post[]; pos: V2; heading: number; open?: number } };
 // `erupt` (geysers and blowholes): while it returns a velocity, a ball rolling over the vent is thrown with it.
 export type Push = {
   id: string;
@@ -97,7 +101,7 @@ export type Hole = {
   islandGreen?: boolean; // the green is meant to fall away on all sides (the Iceberg): the ledge check leaves it be
   apres?: { x: number; y: number }; // a hidden après-ski deck (the Powder Bowl): tap it between shots, once a hole, for Reginald's tray. Drawn by its decor ('apresdeck')
   noCart?: boolean; // nowhere for the beverage cart to drive up (a tee on a crater rim, or an island in the sky)
-  theme?: 'highland' | 'volcanic' | 'haunted' | 'links' | 'desert' | 'autumn' | 'coastal' | 'florida' | 'city' | 'canyon' | 'alpine' | 'linksland' | 'chicago' | 'carnival' | 'arena' | 'lakes' | 'cape' | 'izu' | 'northpole' | `member:${string}`; // member: a member's own world (src/golf3d/looks/member.ts)
+  theme?: 'highland' | 'volcanic' | 'haunted' | 'links' | 'desert' | 'autumn' | 'coastal' | 'florida' | 'city' | 'canyon' | 'alpine' | 'linksland' | 'chicago' | 'carnival' | 'arena' | 'lakes' | 'cape' | 'izu' | 'safari' | 'northpole' | `member:${string}`; // member: a member's own world (src/golf3d/looks/member.ts)
   blurb?: string; // a line for the hole's intro card during the flyover
   teeTip?: string; // what Hank says on this tee: the club the hole wants
   yards?: number; // the length shown on the intro card, if not the straight line from tee to cup

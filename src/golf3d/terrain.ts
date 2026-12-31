@@ -75,6 +75,12 @@ function piece(p: Piece, x: number, y: number): [number, number] {
       const w = smooth((wide + p.edge - best) / p.edge);
       return [at, w];
     }
+    case 'pond': {
+      if (!inPoly({ x, y }, p.poly)) return [0, 0];
+      let d = Infinity;
+      for (let i = 0; i < p.poly.length; i++) d = Math.min(d, segDist({ x, y }, p.poly[i], p.poly[(i + 1) % p.poly.length]));
+      return [p.h, smooth(Math.min(1, d / p.edge))];
+    }
     case 'channel': {
       let d = Infinity;
       let along = 0; // how far along the line the nearest point is
@@ -153,6 +159,8 @@ function reachOf(p: Piece): [number, number, number, number] | null {
     case 'box':
     case 'ramp':
       return [p.x0, p.y0, p.x1, p.y1];
+    case 'pond':
+      return [Math.min(...p.poly.map((q) => q.x)), Math.min(...p.poly.map((q) => q.y)), Math.max(...p.poly.map((q) => q.x)), Math.max(...p.poly.map((q) => q.y))];
     case 'embankment':
     case 'channel': {
       const w = p.kind === 'channel' ? p.width : p.width + Math.abs(p.wobble ?? 0) + p.edge;
