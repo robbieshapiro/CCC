@@ -13,7 +13,7 @@ import { bunker, greenComplex, greenside } from '../woods';
 import { FYNBOS_TURF, boulders, bush, pines, profile, slope } from './common';
 
 const TOP = 72;
-const GREEN = { x: -86, y: 872, rx: 21, ry: 18 };
+const GREEN = { x: -86, y: 872, rx: 19, ry: 16 };
 const BASE = 24;
 // the cliff's lip, down the left, closing in at the landing: over it is out of bounds
 const LIP: V2[] = [
@@ -58,7 +58,7 @@ export const chapmans: Hole = {
   teeTip: 'Driver up the right half. The mountain leans everything left, toward the edge.',
   tee: { x: 0, y: -120 },
   cup: { x: -86, y: 874 },
-  pins: [{ x: -86, y: 874 }, { x: -100, y: 866 }, { x: -72, y: 882 }, { x: -88, y: 888 }],
+  pins: [{ x: -86, y: 874 }, { x: -99, y: 867 }, { x: -73, y: 881 }, { x: -88, y: 886 }],
   aim: -0.03,
   maxTime: 30,
   bounds: { x0: -420, y0: -200, x1: 260, y1: 1040 },
@@ -110,7 +110,7 @@ export const chapmans: Hole = {
     // rollers
     { kind: 'hill', x: 20, y: 360, r: 24, h: 1.2 },
     { kind: 'hill', x: -10, y: 520, r: 22, h: 1 },
-    ...greenComplex(GREEN, BASE, { lift: 0.3, edge: 16, tilt: slope(GREEN, 16, [0.6, -0.8], 2.2), rolls: [[-10, -8, 10, 0.35], [12, 8, 9, -0.3]] }),
+    ...greenComplex(GREEN, BASE, { lift: 0.3, edge: 16, tilt: slope(GREEN, 16, [0.6, -0.8], 2.6), rolls: [[-10, -8, 10, 0.35], [12, 8, 9, -0.3]] }),
     ...traps.flatMap((t) => t.pieces),
     ...corner.pieces,
     ...right.pieces,

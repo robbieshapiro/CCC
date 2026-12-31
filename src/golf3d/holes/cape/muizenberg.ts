@@ -12,7 +12,7 @@ import { FYNBOS_TURF, bush, pines, profile, slope } from './common';
 
 const TOP = 70;
 const FLOOR = 8;
-const GREEN = { x: 4, y: 236, rx: 30, ry: 26 };
+const GREEN = { x: 4, y: 236, rx: 27, ry: 23 };
 // the sandboard run, down the left of the dune toward the green
 const RUN: V2[] = [
   { x: 80, y: 180 },
@@ -39,7 +39,7 @@ export const muizenberg: Hole = {
   teeTip: 'Two clubs less for the drop. Short is fine; long is the beach.',
   tee: { x: 0, y: 0 },
   cup: { x: 4, y: 234 },
-  pins: [{ x: 4, y: 234 }, { x: 18, y: 226 }, { x: -12, y: 240 }, { x: 6, y: 248 }],
+  pins: [{ x: 4, y: 234 }, { x: 17, y: 227 }, { x: -10, y: 240 }, { x: 6, y: 247 }],
   aim: 0,
   bounds: { x0: -200, y0: -60, x1: 200, y1: 420 },
   border: [
@@ -82,7 +82,7 @@ export const muizenberg: Hole = {
     { kind: 'hill', x: 78, y: 206, r: 44, h: 6 },
     { kind: 'hill', x: -110, y: 200, r: 70, h: 12 },
     { kind: 'hill', x: -78, y: 206, r: 44, h: 6 },
-    ...greenComplex(GREEN, FLOOR + 0.4, { lift: 0.2, edge: 14, tilt: slope(GREEN, 14, [-0.5, -0.8], 1.2), rolls: [[10, -6, 10, 0.25], [-11, 7, 9, -0.2]] }),
+    ...greenComplex(GREEN, FLOOR + 0.4, { lift: 0.2, edge: 14, tilt: slope(GREEN, 14, [-0.5, -0.8], 1.6), rolls: [[10, -6, 10, 0.25], [-11, 7, 9, -0.2]] }),
     ...traps.flatMap((t) => t.pieces),
   ],
   walls: [],

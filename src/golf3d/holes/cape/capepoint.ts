@@ -14,7 +14,7 @@ import { greenComplex, greenside } from '../woods';
 import { FYNBOS_TURF, boulders, bush, pines, profile, slope } from './common';
 
 const TOP = 60;
-const GREEN = { x: -24, y: 880, rx: 21, ry: 18 };
+const GREEN = { x: -24, y: 880, rx: 19, ry: 16 };
 // the chasm, across in front of the tee
 const CHASM: V2[] = [
   { x: -300, y: 164 },
@@ -55,7 +55,7 @@ export const capepoint: Hole = {
   teeTip: 'Driver over the chasm. Then a wood over the rock band, or lay up short of it.',
   tee: { x: 0, y: -100 },
   cup: { x: -24, y: 882 },
-  pins: [{ x: -24, y: 882 }, { x: -10, y: 874 }, { x: -38, y: 888 }, { x: -22, y: 894 }],
+  pins: [{ x: -24, y: 882 }, { x: -11, y: 875 }, { x: -37, y: 887 }, { x: -22, y: 893 }],
   aim: 0,
   bounds: { x0: -280, y0: -180, x1: 260, y1: 1020 },
   border: [
@@ -113,7 +113,7 @@ export const capepoint: Hole = {
     // the spine leans toward the bay
     { kind: 'hill', x: -300, y: 560, r: 170, h: 18 },
     { kind: 'hill', x: 20, y: 400, r: 26, h: 1.2 },
-    ...greenComplex(GREEN, 19.4, { lift: 0.3, edge: 16, tilt: slope(GREEN, 16, [-0.6, -0.8], 2.2), rolls: [[10, -8, 10, 0.35], [-12, 8, 9, -0.3]] }),
+    ...greenComplex(GREEN, 19.4, { lift: 0.3, edge: 16, tilt: slope(GREEN, 16, [-0.6, -0.8], 2.6), rolls: [[10, -8, 10, 0.35], [-12, 8, 9, -0.3]] }),
     ...traps.flatMap((t) => t.pieces),
     // the sea bed round the tip, and off the cliff on the left
     { kind: 'box', x0: 62, y0: 380, x1: 900, y1: 1400, h: -8, edge: 30, op: 'set' },
