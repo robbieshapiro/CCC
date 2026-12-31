@@ -479,6 +479,50 @@ export function crocodile(seed = 0): Beast {
   return { g, walk: () => {}, idle: (t) => (g.rotation.z = Math.sin(t * 0.4 + seed) * 0.004) };
 }
 
+// the one that takes your ball (looks/crocs.ts): the same animal with a mouth that opens. The jaws meet at x 3.6 to 6.5
+export function snapper() {
+  const top = C('#6d7348');
+  const under = C('#c9bf96');
+  const gum = C('#e79a8c');
+  const hidePaint: Paint = (x, y, z) => mix(under, mix(top, C('#4f5536'), Math.sin(x * 4) * 0.6 + Math.abs(z)), (y - 0.25) * 4);
+  const g = new THREE.Group();
+  g.userData.hd = 'keep';
+  const trunk = both(melt(0.4, egg(0, 0.7, 0, 3, 0.68, 1.02), rod(v(2.2, 0.7), v(3.7, 0.72), 0.66, 0.6), rod(v(1.6, 0.5, 0.8), v(2.3, 0.05, 1.8), 0.27, 0.16), rod(v(-1.7, 0.5, 0.8), v(-1.9, 0.05, 1.7), 0.29, 0.17)));
+  g.add(piece(skin('snap', (x, y, z) => trunk(x, y, z) - (y > 0.75 ? 0.1 * Math.max(0, Math.sin(x * 9)) * Math.max(0, Math.cos(z * 7)) : 0), [-3.5, -0.3, -2.2, 4.6, 1.7, 2.2], 0.17, hidePaint), wet));
+  const tail = new THREE.Group();
+  tail.position.set(-2.3, 0.65, 0);
+  tail.add(piece(skin('snaptail', both(melt(0.3, rod(v(0.3, 0), v(-4.8, -0.35), 0.72, 0.12))), [-5.3, -1, -1, 1.3, 1, 1], 0.17, (x, y, z) => hidePaint(x - 2.3, y + 0.65, z)), wet));
+  g.add(tail);
+  const jaws = [1, -1].map((s) => {
+    const j = new THREE.Group();
+    j.position.set(3.5, 0.72, 0);
+    const f = s > 0 ? both(melt(0.25, rod(v(0, 0.16), v(2.9, 0.1), 0.52, 0.3), egg(2.8, 0.2, 0, 0.36, 0.22, 0.34), egg(0.7, 0.62, 0.32, 0.24, 0.22, 0.18))) : both(melt(0.25, rod(v(0, -0.14), v(2.8, -0.1), 0.46, 0.25)));
+    j.add(piece(skin(`snapjaw${s}`, (x, y, z) => Math.max(f(x, y, z), -s * y), [-0.8, -0.8, -0.8, 3.5, 1.1, 0.8], 0.12, (x, y, z) => (s * y < 0.06 && x > 0.1 ? gum : s > 0 ? hidePaint(x, y + 0.7, z) : under)), wet));
+    // teeth, both sides and round the front
+    for (let i = 0; i < 9; i++)
+      for (const side of [-1, 1]) {
+        const t = piece(TOOTH, IVORY);
+        const x = 0.75 + i * 0.27;
+        t.position.set(x, -s * 0.1, side * (0.44 - x * 0.075));
+        t.rotation.x = s > 0 ? Math.PI : 0;
+        t.scale.setScalar(i % 3 ? 0.8 : 1.25);
+        j.add(t);
+      }
+    if (s > 0) eyes(j, 0.86, 0.72, 0.42, 0.11);
+    g.add(j);
+    return j;
+  });
+  return {
+    g,
+    open: (k: number) => {
+      jaws[0].rotation.z = k * 0.85;
+      jaws[1].rotation.z = -k * 0.5;
+    },
+    thrash: (t: number) => (tail.rotation.y = Math.sin(t * 13) * 0.45),
+  };
+}
+const TOOTH = new THREE.ConeGeometry(0.07, 0.3, 5);
+
 // ---------- a herd, far off: one still shape drawn many times ----------
 
 // one standing off the line of play: cut from bigger cells, a third of the triangles

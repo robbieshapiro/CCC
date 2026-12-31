@@ -156,6 +156,14 @@ const SFX = {
     hiss('lowpass', 260, 0.8, { at: 0.08, dur: 3.2, attack: 0.3, peak: 0.6 }, 60);
     tone('sine', 55, 32, { at: 0.1, dur: 2.6, attack: 0.25, peak: 0.25 });
   },
+  // a crocodile's jaws: a rush of water, the crack of them shutting, and a low growl
+  chomp: () => {
+    hiss('lowpass', 900, 0.8, { dur: 0.5, attack: 0.05, peak: 0.4 }, 200);
+    hiss('highpass', 1500, 0.7, { at: 0.3, dur: 0.09, attack: 0.002, peak: 0.5 }, 500);
+    tone('square', 190, 60, { at: 0.3, dur: 0.12, attack: 0.002, peak: 0.25 });
+    tone('sawtooth', 74, 46, { at: 0.38, dur: 0.7, attack: 0.06, peak: 0.14 });
+    hiss('lowpass', 700, 0.7, { at: 1.1, dur: 0.7, attack: 0.02, peak: 0.35 }, 150);
+  },
   sad: () => {
     tone('triangle', 392, 370, { dur: 0.25, peak: 0.12 });
     tone('triangle', 370, 349, { at: 0.25, dur: 0.25, peak: 0.12 });

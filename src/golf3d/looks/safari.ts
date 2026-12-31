@@ -13,6 +13,7 @@ import { compose, instanced } from './aotearoa';
 import { buffalo, cat, crocodile, elephant, giraffe, herd, hippo, impala, lighter, linger, rhino, warthog, wildebeest, zebra, type Beast } from './bushbeasts';
 import { acacia, baobab, koppie, termite, thornbush } from './bushtrees';
 import { baboon, ostrich, person } from './capelife';
+import { crocPack } from './crocs';
 import { grove } from './drivepeak';
 import { spot } from './mountainlife';
 import { tussock } from './southisland';
@@ -385,6 +386,7 @@ export const safari: Kit = {
   decor(h, d, anim) {
     const seed = Math.abs(Math.round(d.x + d.y));
     if (d.kind === 'beasts') return beasts(h, d, anim);
+    if (d.kind === 'crocs') return crocPack(h, d, anim);
     if (d.kind === 'priderock') return prideRock(anim);
     if (d.kind === 'leopardrock') return leopardPerch(anim);
     if (d.kind === 'lodge') return lodge(anim);

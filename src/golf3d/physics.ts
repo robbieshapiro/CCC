@@ -65,6 +65,8 @@ export type Result = {
 // crossed dry ground in bounds, a few feet back toward where it was hit from, on ground that stays dry at high tide and
 // isn't a cliff face. Null if there's nowhere sensible: then it's played again from where it was.
 export function dropPoint(h: Hole, frames: Frame[], from: V2): V2 | null {
+  // Crocodile Island: never on the island, or a miss over the back would be a drop by the pin. Off it from on it: again
+  if (h.dropAcross && h.drop) return { ...(Math.hypot(from.x - h.cup.x, from.y - h.cup.y) < Math.hypot(h.drop.x - h.cup.x, h.drop.y - h.cup.y) ? from : h.drop) };
   let p = entryDrop(h, frames, from);
   const toCup = (q: V2) => Math.hypot(q.x - h.cup.x, q.y - h.cup.y);
   if (h.drops && frames.length) {
