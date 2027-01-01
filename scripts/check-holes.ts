@@ -409,7 +409,8 @@ const CLUB_PUTTS = (d: number) => {
   const [[x0, y0], [x1, y1]] = [PUTT_AT[i - 1], PUTT_AT[i]];
   return y0 + ((y1 - y0) * (d - x0)) / (x1 - x0);
 };
-function clubPlay(base: Hole, seed: string) {
+type Hit = { club: ClubId; from: number; lie: string; pen: boolean };
+function clubPlay(base: Hole, seed: string, card?: Hit[]) {
   const today = conditionsFor(base, `club:${seed}`);
   const h = withPin(base, today);
   const rng = makeRng(`club:${seed}`);
@@ -489,6 +490,7 @@ function clubPlay(base: Hole, seed: string) {
     }
     const r = hit(pos, strike(best.shot, pos, () => rng.next(), gauss));
     s += r.pen ? 2 : 1;
+    card?.push({ club: best.shot.club, from: d, lie: surfaceAt(h, pos), pen: r.pen });
     log.push(`${best.shot.club}${r.pen ? 'x' : ''}(${d.toFixed(0)})>${r.end.x.toFixed(0)},${r.end.y.toFixed(0)}${surfaceAt(h, r.end)[0]}`);
     if (r.holed) break;
     pos = r.end;
@@ -923,6 +925,88 @@ if (mode === 'club') {
     console.log(`CLUB ${h.id} par ${h.par} to-par ${(d.reduce((a, b) => a + b, 0) / seeds).toFixed(2)} birdies ${share((x) => x <= -0.5)} eagles ${share((x) => x <= -1.5)} doubles ${share((x) => x >= 1.5)}`);
   }
 }
+// Normal shots (Jan 1, 2027, Robbie: a hole shouldn't need a driver off the second fairway to get to the green). The club
+// player plays each hole a few times, and this reads which club it takes for the shot into the green in regulation: the
+// tee shot on a par 3, the second on a 4, the third on a 5. In most rounds that has to be an iron or less. (A driver at a
+// par 5 in two is a gamble, not a need, so it doesn't count.) npm run check-holes -- lengths [hole]
+if (mode === 'lengths') {
+  const seeds = Number(process.env.SEEDS ?? 8);
+  for (const h of holes) {
+    const cards = Array.from({ length: seeds }, (_, i) => {
+      const card: Hit[] = [];
+      clubPlay(h, `${h.id}:${i}`, card);
+      return card;
+    });
+    const mid = (v: number[]) => [...v].sort((a, b) => a - b)[v.length >> 1];
+    const words: string[] = [];
+    for (let k = 0; k < h.par - 2; k++) {
+      const at = cards.map((c) => c[k]).filter(Boolean);
+      if (!at.length) continue;
+      const n: Partial<Record<ClubId, number>> = {};
+      for (const a of at) n[a.club] = (n[a.club] ?? 0) + 1;
+      words.push(`${k + 1}. ${Object.entries(n).sort((a, b) => b[1] - a[1]).map(([c, x]) => `${c} ${x}`).join(', ')} (from ${Math.round(mid(at.map((a) => a.from)))} ft)`);
+    }
+    const into = cards.map((c) => c[h.par - 3]).filter(Boolean);
+    const long = into.filter((a) => a.club === 'driver' || a.club === 'wood').length / Math.max(1, into.length);
+    const ok = long <= 0.5;
+    console.log(`${ok ? 'PASS' : 'FAIL'} ${h.name} par ${h.par}, ${h.yards} yd: ${words.join(' | ')}${ok ? '' : ' <- too long a shot into the green'}`);
+    if (!ok) process.exitCode = 1;
+  }
+}
+
+// How hard the greens putt (Jan 1, 2027, Robbie: "Some greens are too hard"), which the club player can't see: it putts by
+// distance alone. A player who reads every putt well but strikes it like a person, from all round each pin, 8 and 13 ft
+// away. New Zealand's greens take about 1.9 putts from 13 ft; over 2.1 is a green nobody enjoys.
+// npm run check-holes -- putts [hole]
+if (mode === 'putts') {
+  for (const base of holes) {
+    const rng = makeRng(`putts:${base.id}`);
+    const g = () => Math.sqrt(-2 * Math.log(rng.next() || 1e-9)) * Math.cos(2 * Math.PI * rng.next());
+    const took: Record<number, number[]> = { 8: [], 13: [] };
+    for (const cup of base.pins ?? [base.cup]) {
+      const h = { ...base, cup };
+      if (QUICK) bake(h);
+      const roll = (p: V2, angle: number, w: number) => simulate(h, p, { angle, power: Math.max(0.03, Math.min(1, w)), club: 'putter', error: 0, clock: 0, spin: 0, boost: 1 }, false);
+      const read = (p: V2) => {
+        const to = Math.atan2(cup.x - p.x, cup.y - p.y);
+        const pace = Math.sqrt(Math.hypot(cup.x - p.x, cup.y - p.y)) * 0.06;
+        let b = { a: to, w: pace, d: Infinity };
+        const go = (as: number[], ws: number[]) => {
+          for (const a of as)
+            for (const w of ws) {
+              const r = roll(p, a, w);
+              const d = r.holed ? w - 1 : r.penalty ? 99 : Math.hypot(r.end.x - cup.x, r.end.y - cup.y);
+              if (d < b.d) b = { a, w, d };
+            }
+        };
+        go([-0.4, -0.25, -0.12, 0, 0.12, 0.25, 0.4].map((k) => to + k), [0.5, 0.7, 0.9, 1.1, 1.4, 1.8].map((k) => k * pace));
+        for (const f of [0.05, 0.02]) {
+          const { a, w } = b;
+          go([-2, -1, 0, 1, 2].map((k) => a + k * f), [-2, -1, 0, 1, 2].map((k) => w * (1 + k * f * 1.5)));
+        }
+        return b;
+      };
+      const play = (p: V2, n = 1, first?: ReturnType<typeof read>): number => {
+        if (n > 3) return 4;
+        const b = first ?? read(p);
+        const r = roll(p, b.a + g() * 0.02, b.w * (1 + g() * 0.09));
+        return r.holed ? n : play(r.end, n + 1);
+      };
+      for (const d of [8, 13])
+        for (let k = 0; k < 8; k++) {
+          const p = { x: cup.x + Math.sin((k * Math.PI) / 4) * d, y: cup.y + Math.cos((k * Math.PI) / 4) * d };
+          if (surfaceAt(h, p) !== 'green') continue;
+          const first = read(p);
+          for (let i = 0; i < 6; i++) took[d].push(play(p, 1, first));
+        }
+    }
+    const avg = (v: number[]) => v.reduce((a, b) => a + b, 0) / Math.max(1, v.length);
+    const ok = avg(took[13]) <= 2.1;
+    console.log(`${ok ? 'PASS' : 'FAIL'} ${base.name}: ${avg(took[8]).toFixed(2)} putts from 8 ft, ${avg(took[13]).toFixed(2)} from 13 ft (${took[13].length} tries)${ok ? '' : ' <- too hard'}`);
+    if (!ok) process.exitCode = 1;
+  }
+}
+
 // The CCC Rating and Slope (npm run check-holes -- rate, with QUICK=1 for speed): the robot plays every hole at member
 // skill (SKILL 1.15, what members swing like) and as a strong player (0.6), counting 1.5 putts a hole (members average
 // 1.3; the robot putts far worse). Prints one JSON line for src/golf3d/ratings.ts.

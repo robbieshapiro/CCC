@@ -53,6 +53,8 @@ Always pick the course with `COURSE=<id>` (e.g. `atlanticlinks`, `windycity`, `p
 | `greens <hole>` | putts every green from all round every pin | part of quick |
 | `member <hole>` | plays a hole at members' skill; prints `MEMBER ... to-par` | ~10 min a hole at the default 12 seeds; use `SEEDS=4` (~3 to 5 min) |
 | `club [hole]` | plays a hole the way the club really does (aims well, strikes it as the week of Dec 20's cards say): average and share of birdies. Members score far better than `member` says, so tune difficulty to this one. `QUICK=1 SEEDS=24` | about a minute a hole |
+| `lengths [hole]` | which club the club player takes for each normal shot; fails a hole whose shot into the green is a wood or driver in most rounds. Run it on every new or changed hole. `QUICK=1` | about half a minute a hole |
+| `putts [hole]` | putts from 8 and 13 ft by a player who reads them well; fails a green over 2.1 from 13 ft (too hard). `QUICK=1` | about half a minute a hole |
 | `rate` | the CCC Rating and Slope line for `src/golf3d/ratings.ts` (`QUICK=1` for speed) | long |
 | `daily` | the Daily Shot: Desk checks, greens, and a shot sim. `DAYS`, `SHOTS`, `FROM`, `NO_SIM=1`, `NO_GREENS=1` | 5 to 30 min |
 

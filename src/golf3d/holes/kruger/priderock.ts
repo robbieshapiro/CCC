@@ -11,7 +11,7 @@ import { bunker, greenside } from '../woods';
 import { BUSH, SIDE, acacias, baobab, cupcake, edgeOf, koppies, mounds, pinsOn, profile, scrub, thorns, walker, winding } from './common';
 
 const TOP = 96;
-const GREEN = { x: 96, y: 560, rx: 14, ry: 11.5 };
+const GREEN = { x: 96, y: 560, rx: 16, ry: 12.5 };
 const BASE = 22;
 const BOUNDS = { x0: -190, y0: -100, x1: 260, y1: 690 };
 const GORGE: V2[] = [
@@ -37,13 +37,13 @@ const ROAD: V2[] = [
   { x: -62, y: 420 },
   { x: -64, y: 480 },
   { x: -26, y: 532 },
-  { x: 28, y: 556 },
-  { x: 76, y: 562 },
+  { x: 26, y: 556 },
+  { x: 71, y: 562 },
 ];
 // the den, two pits of it: where a long drive would run to, one across the front of the green
-const den = [bunker(16, 442, 17, 13, 2, 4.8, 0.2), bunker(64, 446, 24, 14, 4, 4.8, 0.2), bunker(52, 408, 22, 13, 3, 4.6, 0.4), bunker(96, 420, 12, 17, 6, 4.6, -0.5), bunker(76, 526, 18, 9, 2, 5, 0), bunker(110, 527, 16, 9, 6, 5, 0)];
-const cake = cupcake(GREEN, BASE, 5.5, [0.4, -0.85], 1.2, [[-40, 0, 40, 40, 0.6]], 2);
-const traps = [greenside(GREEN, 98, 590, 18, 6, 5, 3.8, 0, SIDE - 2), greenside(GREEN, 130, 562, 6, 12, 3, 3.8, 0, SIDE - 2)];
+const den = [bunker(16, 442, 17, 13, 2, 4.8, 0.2), bunker(64, 446, 24, 14, 4, 4.8, 0.2), bunker(52, 408, 22, 13, 3, 4.6, 0.4), bunker(96, 420, 12, 17, 6, 4.6, -0.5), bunker(74, 523, 18, 9, 2, 5, 0), bunker(112, 523, 16, 9, 6, 5, 0)];
+const cake = cupcake(GREEN, BASE, 4.6, [0.4, -0.85], 1, [[-40, 0, 40, 40, 0.4]], 2);
+const traps = [greenside(GREEN, 98, 594, 18, 6, 5, 3.8, 0, SIDE - 2), greenside(GREEN, 135, 562, 6, 12, 3, 3.8, 0, SIDE - 2)];
 const wing = bunker(-66, 398, 8, 17, 5, 3.4, -0.1);
 
 export const priderock: Hole = {
@@ -55,8 +55,8 @@ export const priderock: Hole = {
   blurb: 'Off the top of the escarpment, over the gorge, then over the lions. The lodge is behind the green. Enjoy the walk.',
   teeTip: 'A driver or a wood at the left half leaves an iron. Hit it too well and you’re in with the lions.',
   tee: { x: 0, y: -10 },
-  cup: pinsOn(GREEN, [[-7, 3]])[0],
-  pins: pinsOn(GREEN, [[-7, -4], [7, -4], [-7, 4], [6, 5]]),
+  cup: pinsOn(GREEN, [[-10, 4]])[0],
+  pins: pinsOn(GREEN, [[-10, -4], [10, -4], [-10, 5], [9, 6]]),
   aim: -0.09,
   maxTime: 30,
   noCart: true,

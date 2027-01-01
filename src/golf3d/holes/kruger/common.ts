@@ -3,7 +3,10 @@
 // check-holes, who had scored New Zealand as the real cards did, so that level par should win the week.
 // Reworked the same day (Robbie: "Par 4s too long shouldn't need to go driver driver. Make fairways more narrow windy and
 // dog leggy instead, cupcake greens"). The greens are crowned, so they're harder than the club player shows: it putts by
-// distance alone, and can't see a slope. Count about a quarter of a stroke a hole more.
+// distance alone, and can't see a slope. `check-holes putts` can.
+// And on Jan 1 (Robbie: "Some holes don't make sense length wise, like 3 needing to hit driver from second fairway",
+// "Some greens are too hard"): every shot into a green is a long iron or less (`check-holes lengths`), and the greens are
+// about a quarter bigger, flatter on top and putt like New Zealand's.
 // Off the grass is thatch: gold, knee high and grabby. The fairways bake hard and run; the greens are firm; the bunkers
 // are river sand, heavy and red.
 import { blob } from '../../terrain';
@@ -13,17 +16,17 @@ import { treeLine } from '../woods';
 
 type Piece = Hole['terrain'][number];
 
-export const THATCH_TURF: NonNullable<Hole['turf']> = { roughKeep: 0.18, roughDrag: 2, roughLie: 0.5, roughScatter: 0.36, fairwayRoll: 0.82, greenRoll: 0.92, sandLie: 0.6, sandScatter: 0.42 };
+export const THATCH_TURF: NonNullable<Hole['turf']> = { roughKeep: 0.18, roughDrag: 2, roughLie: 0.6, roughScatter: 0.36, fairwayRoll: 0.82, greenRoll: 0.92, sandLie: 0.6, sandScatter: 0.42 };
 
 // what every hole here has. The cup is cut a touch smaller, and a ball has to be dying to drop: this club chips in a
 // third of the time, and holes 92% from inside 10 ft
-export const BUSH: Pick<Hole, 'theme' | 'tour' | 'turf' | 'cupcake' | 'windByHeight' | 'chipDrop' | 'greenFirm' | 'cupScale' | 'cupEase'> = { theme: 'safari', tour: true, cupcake: true, turf: THATCH_TURF, windByHeight: true, chipDrop: 0.7, greenFirm: 0.78, cupScale: 0.9, cupEase: 0.82 };
+export const BUSH: Pick<Hole, 'theme' | 'tour' | 'turf' | 'cupcake' | 'windByHeight' | 'chipDrop' | 'greenFirm' | 'cupEase'> = { theme: 'safari', tour: true, cupcake: true, turf: THATCH_TURF, windByHeight: true, chipDrop: 0.7, greenFirm: 0.75, cupEase: 0.92 };
 
 // A cupcake (Dec 31, Robbie: "cupcake greens"): the green sits `lift` ft up on a mound shaved tight all the way round, so a
 // ball that misses, or lands too hot, runs off it to the bottom. The top is domed a
-// little too (`crown`, ft): past about 1.5 a 12 ft putt starts to take three. The rest is as shelfGreen: its lean, its shelves.
+// little too (`crown`, ft): past about 1 a 13 ft putt starts to take three. The rest is as shelfGreen: its lean, its shelves.
 export const SIDE = 9; // ft of bank
-export function cupcake(g: { x: number; y: number; rx: number; ry: number }, base: number, lift: number, lean: [number, number], deg: number, shelves: [number, number, number, number, number][], seed: number, level = true, crown = 1.25): { regions: Region[]; pieces: Piece[] } {
+export function cupcake(g: { x: number; y: number; rx: number; ry: number }, base: number, lift: number, lean: [number, number], deg: number, shelves: [number, number, number, number, number][], seed: number, level = true, crown = 0.6): { regions: Region[]; pieces: Piece[] } {
   const grown = (d: number) => blob(g.x, g.y, g.rx + d, g.ry + d, seed, 0.05);
   const [land, ...shape] = shelfGreen(g, base, lean, deg, shelves);
   return {

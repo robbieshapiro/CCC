@@ -10,13 +10,13 @@ import { blob, rect } from '../../terrain';
 import type { Hole, V2 } from '../../types';
 import { BUSH, acacias, cupcake, edgeOf, koppies, mounds, pinsOn, profile, scrub, thorns, walker } from './common';
 
-const GREEN = { x: 4, y: 206, rx: 14, ry: 11 };
+const GREEN = { x: 4, y: 206, rx: 17, ry: 13 };
 const BASE = 12.5;
 const LEVEL = 7;
 const BOUNDS = { x0: -190, y0: -104, x1: 190, y1: 340 };
 // all the way round it
 const POOL: V2[] = blob(0, 214, 128, 80, 2, 0.05);
-const cake = cupcake(GREEN, BASE, 0, [-0.8, -0.6], 1, [[6, -40, 40, 40, 0.5]], 1, false, 1.5);
+const cake = cupcake(GREEN, BASE, 0, [-0.8, -0.6], 1, [[6, -40, 40, 40, 0.4]], 1, false, 0.7);
 
 export const thewaterhole: Hole = {
   ...BUSH,
@@ -27,8 +27,8 @@ export const thewaterhole: Hole = {
   blurb: 'Down the hill to an island green. Miss it and you’re in the water, and they’re hungry.',
   teeTip: 'Aim at the middle, whatever the pin. There’s no dry miss.',
   tee: { x: 0, y: -10 },
-  cup: pinsOn(GREEN, [[7, -3]])[0],
-  pins: pinsOn(GREEN, [[-7, -3], [7, -3], [-5, 4], [6, 4]]),
+  cup: pinsOn(GREEN, [[9, -4]])[0],
+  pins: pinsOn(GREEN, [[-9, -4], [9, -4], [-7, 5], [8, 5]]),
   aim: 0.04,
   bounds: BOUNDS,
   border: edgeOf(BOUNDS),
