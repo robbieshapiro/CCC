@@ -29,6 +29,9 @@ export type Kit = {
   // and how much the environment shows in shiny things
   light: { sky: string; ground: string; hemi: number; sunColor: string; sun: number; fog: string; near: number; far: number; env: number };
   skyColors: [string, string, string]; // overhead, mid, horizon
+  // steep banks and cliffs (grey rock if not given), and what the tops of the swells dry out to (pale straw)
+  cliff?: string;
+  crest?: string;
   sun?: { color: string; at: [number, number, number]; size: number; glow?: string };
   pinFlag?: (hole: number) => THREE.Texture; // the flag on the pin, if not the club's own
   clouds?: boolean;

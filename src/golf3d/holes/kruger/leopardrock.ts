@@ -63,7 +63,7 @@ export const leopardrock: Hole = {
   border: [...LIP, { x: 186, y: 626 }, { x: 186, y: -122 }],
   islandGreen: true, // (a ledge: the gorge is on its left by design. Right and behind are level)
   base: 'rough',
-  outside: '#a5805e',
+  outside: '#96583a',
   regions: [
     { poly: rect(-13, -11, 13, 15), surface: 'fairway' },
     { poly: band(winding(LINE), 13.5), surface: 'fairway' },

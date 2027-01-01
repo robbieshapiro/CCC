@@ -258,7 +258,8 @@ function terrainMesh(h: Hole, hd: boolean) {
   const bed = new THREE.Color('#58705a');
   const beds: Record<string, THREE.Color> = { lake: bed, sea: h.theme === 'coastal' ? PACIFIC_BED : h.theme === 'lakes' ? SILT : new THREE.Color('#2f5560'), lava: new THREE.Color('#1a0d09'), slime: new THREE.Color('#244a16') };
   // the cliffs: basalt on the island, sandstone on the California coast, grey scree in the mountains
-  const cliff = h.theme === 'volcanic' ? BASALT : h.theme === 'coastal' ? SANDSTONE : h.theme === 'lakes' ? SCHIST : ROCK;
+  const cliff = h.theme === 'volcanic' ? BASALT : h.theme === 'coastal' ? SANDSTONE : h.theme === 'lakes' ? SCHIST : new THREE.Color((!h.summit && kitOf(h)?.cliff) || ROCK);
+  const crest = new THREE.Color(kitOf(h)?.crest ?? CREST);
   for (let j = 0; j < ny; j++)
     for (let i = 0; i < nx; i++) {
       const k = (j * nx + i) * 3;
@@ -288,7 +289,7 @@ function terrainMesh(h: Hole, hd: boolean) {
           const at = (a: number, b: number) => pos[(Math.max(0, Math.min(ny - 1, j + b)) * nx + Math.max(0, Math.min(nx - 1, i + a))) * 3 + 1];
           const dip = ((at(n, 0) + at(-n, 0) + at(0, n) + at(0, -n)) / 4 - at(0, 0)) * (s === 'green' ? 3.2 : 1);
           // (not on a bank or a lip, where the ground's own shape does the work)
-          if (Math.abs(dip) > 0.02 && Math.abs(dip) < 0.7) paint(p.x, p.y, S, dip > 0 ? HOLLOW : CREST, Math.min(dip > 0 ? 0.42 : 0.3, Math.abs(dip) * 0.9));
+          if (Math.abs(dip) > 0.02 && Math.abs(dip) < 0.7) paint(p.x, p.y, S, dip > 0 ? HOLLOW : crest, Math.min(dip > 0 ? 0.42 : 0.3, Math.abs(dip) * 0.9));
         }
         if (s !== 'rough' && s !== 'fringe') continue;
         const g = gradAt(h, p.x, p.y);

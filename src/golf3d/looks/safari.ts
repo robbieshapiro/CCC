@@ -1,5 +1,6 @@
-// The Kruger (Jan 3): the South African lowveld at the end of a summer's day. Red earth, gold grass, umbrella thorns and
-// baobabs, round granite koppies, brown rivers, and the great wall of the Drakensberg behind, all in low sun. Its animals
+// The Kruger (Jan 3): the South African lowveld on a clear summer's day after rain (Jan 1, Robbie: "Course is too yellow").
+// Green fairways, olive bush grass, red earth, blue sky: keep those four well apart. Umbrella thorns and
+// baobabs, round granite koppies, rivers, and the great wall of the Drakensberg behind. Its animals
 // are in bushbeasts.ts and its trees and rock in bushtrees.ts. The ones a hole has as movers walk about on it and a ball
 // comes off them; everything else is scenery, and a ball goes straight through.
 import * as THREE from 'three';
@@ -328,13 +329,15 @@ function crossingSign(label: string) {
 }
 
 export const safari: Kit = {
-  surface: { green: '#5fa84c', fairway: '#7fae48', fringe: '#6f9c44', rough: '#bd9c50', sand: '#e6b98c', path: '#b8683f', rock: '#a5805e' },
-  floor: '#b08d49',
+  surface: { green: '#86cf5c', fairway: '#448f35', fringe: '#35762c', rough: '#867a4c', sand: '#ecd9ba', path: '#a5502f', rock: '#9a6a50' },
+  floor: '#96583a',
+  cliff: '#8f4c32',
+  crest: '#8fa35a',
   // rivers brown and green after the rains
-  lake: '#6b7f5c',
-  light: { sky: '#ffe6c8', ground: '#a06a3a', hemi: 1.15, sunColor: '#ffc98a', sun: 3.2, fog: '#efcfa4', near: 800, far: 3400, env: 0.95 },
-  skyColors: ['#3b73b4', '#e8b98e', '#ffd598'],
-  sun: { color: '#fff0c8', at: [-1300, 420, -700], size: 62, glow: '#ffb45e' },
+  lake: '#3f7f86',
+  light: { sky: '#dcebf7', ground: '#7a5a44', hemi: 1.15, sunColor: '#fff0d6', sun: 3.1, fog: '#c3d6e4', near: 900, far: 3600, env: 1 },
+  skyColors: ['#1f63b5', '#7fb4e0', '#dfeaf0'],
+  sun: { color: '#fffaf0', at: [-1300, 640, -700], size: 52, glow: '#ffe6b8' },
   clouds: true,
   // dust and grass seed hanging in the light
   drift: { colors: ['#f2d49a', '#e8b880', '#fff0cc'], size: 0.16, fall: 0.25, count: 130 },
@@ -491,7 +494,7 @@ export const safari: Kit = {
       const wide = 380 + rng.next() * 150;
       const o = mesh(new THREE.ConeGeometry(wide, tall, 8, 1), mat('#a07858'), false);
       o.position.set(cx + Math.sin(a) * r, floor + tall / 2 - 40, -(cy + Math.cos(a) * r));
-      o.userData.peak = { h: tall, r: wide, seed: i + 21, rock: '#86716a', low: '#8b9150', snow: 0, mesa: i % 5 === 1, base: -tall / 2 };
+      o.userData.peak = { h: tall, r: wide, seed: i + 21, rock: '#6f6f88', low: '#4f7a48', snow: 0, mesa: i % 5 === 1, base: -tall / 2 };
       root.add(o);
     }
     for (let i = 0; i < 9; i++) {
@@ -501,7 +504,7 @@ export const safari: Kit = {
       const r = 1500 + rng.next() * 300;
       const o = mesh(new THREE.ConeGeometry(wide, tall, 8, 1), mat('#9a8a58'), false);
       o.position.set(cx + Math.sin(a) * r, floor + tall / 2 - 16, -(cy + Math.cos(a) * r));
-      o.userData.peak = { h: tall, r: wide, seed: i + 41, rock: '#a58a62', low: '#94884e', snow: 0, base: -tall / 2 };
+      o.userData.peak = { h: tall, r: wide, seed: i + 41, rock: '#8a7068', low: '#5f7d48', snow: 0, base: -tall / 2 };
       root.add(o);
     }
   },
