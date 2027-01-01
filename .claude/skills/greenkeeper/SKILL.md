@@ -80,7 +80,7 @@ Small steps: no more than three kinds of change in a week, so next Thursday's da
 
 ## 4. Check and open the PR
 
-- `npm run build`, then `COURSE=<id> npm run check-holes -- quick` (it must pass, greens sweep included).
+- `npm run build`, then `COURSE=<id> npm run check-holes -- quick` (it must pass, greens sweep included), and `-- lengths` and `-- putts` for any hole you changed.
 - Look at each hole you changed with the `browser-check` skill and read the screenshot.
 - One PR (not a draft) from a branch named `claude/greenkeeper-<course>-<date>`, titled as a plain sentence about what members get. In the description: the table above filled in for this week, the robot's before and after on each hole, and exactly what you changed. End with "Robbie to do: Nothing".
 - Add a line to the plan's Shipped table and update "Last updated".
