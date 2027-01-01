@@ -63,7 +63,7 @@ export const RATINGS: Record<string, Rated> = {
     at: "2027-01-01",
     seeds: 4,
     holes: [
-      { id: "giraffecrossing", member: 1.5, strong: 1.3 },
+      { id: "giraffecrossing", member: 0.8, strong: 0.9 },
       { id: "hippopool", member: 1.0, strong: 0.5 },
       { id: "elephantriver", member: 0.8, strong: 0.5 },
       { id: "leopardrock", member: 1.8, strong: 0.5 },
