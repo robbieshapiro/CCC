@@ -157,6 +157,39 @@ export function planVisits(n: number, r: () => number = Math.random): (Visit | u
 }
 
 type Look = string;
+// How far this device has had to be eased off (see setEase), kept between visits. tried: the day it last tried a step better
+const EASE = 'ccc-g3-ease';
+const ease: { step: number; tried: string } = { step: 0, tried: '' };
+try {
+  const was = JSON.parse(localStorage.getItem(EASE) ?? '{}');
+  if (was.step >= 0 && was.step <= 6) Object.assign(ease, { step: Math.round(was.step), tried: String(was.tried ?? '') });
+} catch {
+  // (no storage: it works it out afresh)
+}
+const saveEase = () => {
+  try {
+    localStorage.setItem(EASE, JSON.stringify(ease));
+  } catch {
+    // (private browsing)
+  }
+};
+
+// A shadow's soft edge, worked out from 4 points of the shadow map and not 16. On a phone's screen it looks the same, and
+// it's asked of nearly every dot of the ground
+let quick = false;
+function quickShadows() {
+  if (quick) return;
+  quick = true;
+  const k = 'shadowmap_pars_fragment' as const;
+  const src = THREE.ShaderChunk[k];
+  const from = src.indexOf('shadow = (', src.indexOf('SHADOWMAP_TYPE_PCF_SOFT )'));
+  const end = '* ( 1.0 / 9.0 );';
+  const to = src.indexOf(end, from);
+  if (from < 0 || to < 0) return;
+  const c = (at: string) => `texture2DCompare( shadowMap, ${at}, shadowCoord.z )`;
+  THREE.ShaderChunk[k] = src.slice(0, from) + `shadow = mix( mix( ${c('uv')}, ${c('uv + vec2( dx, 0.0 )')}, f.x ), mix( ${c('uv + vec2( 0.0, dy )')}, ${c('uv + texelSize')}, f.x ), f.y );` + src.slice(to + end.length);
+}
+
 // the sky's colours (overhead, mid, horizon) and where its sun is, for the looks that aren't kits (see sky())
 const SKIES: Record<string, [string, string, string]> = { day: ['#3f7fbe', '#a3c8e6', '#e6ecea'], night: ['#05030b', '#1c1033', '#3d2452'], links: ['#7f8f9c', '#aab5bc', '#d9dcd6'], desert: ['#2f7fcf', '#8fc1e8', '#f1dcb4'], autumn: ['#4f86c0', '#9fc0de', '#efd9b0'], coastal: ['#3474ac', '#a6cbe0', '#ffcc8e'], storm: ['#6c7378', '#9aa2a6', '#c3c7c4'], tempest: ['#474c57', '#6c717d', '#86685f'] };
 const SUNS: Record<string, [number, number, number] | undefined> = { day: [-900, 700, 1200], links: [-900, 620, 1200], desert: [-700, 900, 1100], autumn: [-1000, 420, 1100], coastal: [1250, 230, -900] };
@@ -305,6 +338,8 @@ export class Course3D {
   private last = performance.now();
   private clock = 0; // hole clock: drives movers, matches the physics
   private slow = 0; // seconds spent below a smooth frame rate, for the automatic quality drop
+  private smooth = 0; // and seconds at a full one, for trying a step back up
+  private touch = window.matchMedia?.('(pointer: coarse)').matches ?? false;
   private easeOff = false; // this swing: the phone's struggling, so the course is drawn less often behind the meter
   private lastDraw = 0;
   private still!: Still; // the course held as a picture behind the meter (still.ts)
@@ -438,7 +473,9 @@ export class Course3D {
 
   constructor(private host: HTMLElement, avatar: Avatar, private onQuit: () => void) {
     this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    this.renderer.setPixelRatio(this.ratioNow());
+    hdQuality.level = Math.max(0, 2 - ease.step) as 0 | 1 | 2;
+    if (this.touch) quickShadows();
     this.renderer.shadowMap.enabled = true;
     // asking whether each shader built makes the phone stop and wait for it, so only while developing
     this.renderer.debug.checkShaderErrors = !import.meta.env.PROD;
@@ -831,6 +868,10 @@ export class Course3D {
         }
       this.scene.remove(this.world.root);
       this.world.dispose();
+      // three.js sends a shape to the graphics chip at most once a frame, and goes by this number. A shape the last hole and
+      // this one share (an animal's body, a clump of leaves) was let go just now, and would be taken for still there: the
+      // zebras on the safari were only eyes from the second hole on (Jan 2)
+      this.renderer.info.render.frame++;
     }
     this.cart?.dispose();
     this.cart = null;
@@ -1130,14 +1171,30 @@ export class Course3D {
     this.sharp = on;
     // phones and tablets (a touch screen) get the standard shadow detail and never more than 2x resolution: the extra
     // is hard to see on a small screen and costs their graphics chips dearly
-    const touch = window.matchMedia?.('(pointer: coarse)').matches ?? false;
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, on && !touch ? 3 : 2));
-    const size = on && !touch ? 4096 : 2048;
+    this.baseRatio = Math.min(window.devicePixelRatio, on && !this.touch ? 3 : 2);
+    this.renderer.setPixelRatio(this.ratioNow());
+    const size = on && !this.touch ? 4096 : 2048;
     if (this.sun.shadow.mapSize.x !== size) {
       this.sun.shadow.mapSize.set(size, size);
       this.sun.shadow.map?.dispose();
       this.sun.shadow.map = null;
     }
+    this.resize();
+  }
+
+  // How much this device is asked to draw, in steps: 0 everything; 1 and 2 thin the grass; each one after that softens the
+  // picture by half a point. It's remembered, so a phone that needs step 2 starts there, not with ten choppy seconds on
+  // every hole while it finds out again (Jan 2, Robbie: "Game play is very slow right now").
+  private baseRatio = Math.min(window.devicePixelRatio, 2);
+  private ratioNow = () => Math.max(Math.min(1, this.baseRatio), this.baseRatio - 0.5 * Math.max(0, ease.step - 2));
+  private easedFrom?: { step: number; avg: number }; // where it was before it was eased off, until that's seen to work
+  private capped = false; // nothing more to gain this visit
+  private setEase(step: number) {
+    ease.step = step;
+    hdQuality.level = Math.max(0, 2 - step) as 0 | 1 | 2;
+    this.slow = this.smooth = 0;
+    if (this.renderer.getPixelRatio() === this.ratioNow()) return;
+    this.renderer.setPixelRatio(this.ratioNow());
     this.resize();
   }
 
@@ -4040,14 +4097,34 @@ export class Course3D {
     // in half steps, so a struggling phone gets a little softer, not suddenly blurry
     // (never mid-swing: changing it is itself a hitch)
     const swinging = this.mode === 'meter' || this.mode === 'swing';
-    if (!swinging && this.slow > 2 && this.hdSky && hdQuality.level > 0) {
-      // the grass thins out first, then the picture softens
-      hdQuality.level--;
-      this.slow = 0;
-    } else if (!swinging && this.slow > 2 && this.renderer.getPixelRatio() > 1) {
-      this.renderer.setPixelRatio(Math.max(1, this.renderer.getPixelRatio() - 0.5));
-      this.resize();
-      this.slow = 0;
+    // (the grass thins out first, then the picture softens; sooner when it's really struggling)
+    // (the first seconds of a hole are always rough, while it's sent to the graphics chip: they say nothing)
+    if (this.clock < 3) this.slow = 0;
+    if (!swinging && !this.capped && this.slow > (this.frameAvg > 1 / 36 ? 1 : 2)) {
+      const down = this.hdSky && ease.step < 2 ? ease.step + 1 : this.renderer.getPixelRatio() > 1 ? Math.max(2, ease.step) + 1 : 0;
+      this.easedFrom ??= { step: ease.step, avg: this.frameAvg };
+      if (down) this.setEase(down);
+      else {
+        // as far as it goes. If none of it helped, it isn't the drawing: an iPhone saving its battery is held to 30 frames a
+        // second whatever's on the screen. Then it may as well look its best.
+        const { step, avg } = this.easedFrom;
+        this.capped = true;
+        if (this.frameAvg > avg * 0.9) this.setEase(step);
+        else saveEase();
+      }
+    }
+    // remembered only once it's been seen to work
+    if (this.smooth > 4 && this.easedFrom) {
+      this.easedFrom = undefined;
+      saveEase();
+    }
+    // once a day, a device that's been running smoothly for a while tries one step better: it may only have been hot, or
+    // saving its battery
+    this.smooth = !this.still.stage && this.frameAvg < 1 / 57 ? this.smooth + Math.min(raw, 0.1) : this.still.stage ? this.smooth : 0;
+    if (this.mode === 'aim' && ease.step > 0 && this.smooth > 20 && ease.tried !== todayInGameTz()) {
+      ease.tried = todayInGameTz();
+      this.setEase(ease.step - 1);
+      saveEase();
     }
     // speeding up the shot: the ball, the camera after it and everything that moves on the hole go together, so a lift
     // or a gate is still where the shot met it
@@ -4179,7 +4256,9 @@ export class Course3D {
     // (only on a hole that can't be held)
     if (meter && this.easeOff && now - this.lastDraw < 28) return;
     this.lastDraw = now;
-    this.shadowTurn = meter ? (this.shadowTurn + 1) % 3 : 0;
+    // (on a phone, every other frame the rest of the time: nobody can see a shadow move at 30 a second, and it's a whole
+    // second drawing of everything near you)
+    this.shadowTurn = this.firstFrame ? 0 : meter ? (this.shadowTurn + 1) % 3 : this.touch ? (this.shadowTurn + 1) % 2 : 0;
     this.renderer.shadowMap.autoUpdate = this.shadowTurn === 0;
     this.renderer.render(this.scene, this.camera);
     if (this.firstFrame) {

@@ -11,7 +11,7 @@ import { mat, mesh, textTexture } from '../props';
 import { heightAt, inPoly, levelOf } from '../terrain';
 import type { Decor, Hole, Mover, V2 } from '../types';
 import { compose, instanced } from './aotearoa';
-import { buffalo, cat, crocodile, elephant, giraffe, herd, hippo, impala, lighter, linger, rhino, warthog, wildebeest, zebra, type Beast } from './bushbeasts';
+import { buffalo, cat, crocodile, elephant, giraffe, herd, hippo, impala, lighter, linger, rhino, tidy, warthog, wildebeest, zebra, type Beast } from './bushbeasts';
 import { acacia, baobab, koppie, termite, thornbush } from './bushtrees';
 import { baboon, ostrich, person } from './capelife';
 import { crocPack } from './crocs';
@@ -210,6 +210,7 @@ function sundowner(anim: Anim) {
 // an open game drive truck, its rows of seats full of people with cameras. It drives toward +x
 function truck(people = 5) {
   const g = new THREE.Group();
+  g.userData.still = true; // (it drives about in one piece)
   const paint = mat('#5d6b43');
   const dark = mat('#23211e');
   g.add(mesh(new THREE.BoxGeometry(12, 2.2, 5), paint).translateY(3));
@@ -377,7 +378,7 @@ export const safari: Kit = {
     }
     const make = BEASTS[m.look];
     if (!make) return null;
-    const b = make(seed);
+    const b = tidy(make(seed));
     anim.push((clock) => {
       const s = m.at(clock);
       place(b.g, s.pos, heightAt(h, s.pos.x, s.pos.y), s.heading);
@@ -431,6 +432,7 @@ export const safari: Kit = {
       const y = cy + Math.sin(a) * r;
       if (wet(x, y) || busy(x, y, 60)) continue;
       const o = i % 3 === 0 ? baobab(38 + rng.next() * 12, i) : koppie(14 + rng.next() * 22, i + 3);
+      o.userData.still = true;
       o.position.set(x, ground(x, y) - 0.6, -y);
       root.add(o);
     }

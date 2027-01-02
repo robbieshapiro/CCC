@@ -17,6 +17,12 @@ vec3 skyAt(vec3 d, float disc) {
   if (uCloud > 0. && d.y > 0.01) {
     vec2 q = d.xz / (d.y + 0.16);
     vec2 w = -uDrift * uSkyT;
+#ifdef CALM_SKY
+    // (in the water, where the ripples break it up anyway: one look at the clouds, not four)
+    vec4 n1 = texture2D(uSkyTex, q * 0.052 + w);
+    cl = smoothstep(0.66 - uCloud * 0.2, 0.9 - uCloud * 0.12, n1.a * 0.7 + 0.14) * smoothstep(0.01, 0.16, d.y);
+    c = mix(c, mix(uMid * 0.72 + 0.1, vec3(1.) * (0.86 + 0.3 * uSunCol), 0.6), cl * 0.9);
+#else
     vec4 n1 = texture2D(uSkyTex, q * 0.052 + w), n2 = texture2D(uSkyTex, q * 0.17 + w * 1.7), n3 = texture2D(uSkyTex, q.yx * 0.5 + w * 2.4);
     float n = n1.a * 0.55 + n2.a * 0.3 + n3.r * 0.15;
     cl = smoothstep(0.66 - uCloud * 0.2, 0.9 - uCloud * 0.12, n) * smoothstep(0.01, 0.16, d.y);
@@ -24,6 +30,7 @@ vec3 skyAt(vec3 d, float disc) {
     float up = texture2D(uSkyTex, q * 0.052 + w + uSun.xz * 0.012).a;
     vec3 lit = mix(uMid * 0.72 + 0.1, vec3(1.) * (0.86 + 0.3 * uSunCol), clamp(0.55 + (n1.a - up) * 3.2 + pow(s, 8.) * 0.4, 0., 1.));
     c = mix(c, lit, cl * 0.9);
+#endif
   }
   c += uSunCol * disc * smoothstep(0.99955, 0.9998, s) * (1. - cl) * 12.;
   return c;

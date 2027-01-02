@@ -62,6 +62,31 @@ export function detailTex() {
   return detail;
 }
 
+// How that turf slopes, for ripples on water: what took three looks at the texture each now takes one. Close together in
+// r and g, further apart in b and a (slope = (value - 0.5) * 1.25)
+let slopes: THREE.DataTexture | null = null;
+export function slopeTex() {
+  if (slopes) return slopes;
+  const from = detailTex();
+  const N = from.image.width;
+  const src = from.image.data as Uint8Array;
+  const px = new Uint8Array(N * N * 4);
+  const at = (x: number, y: number) => src[((y % N) * N + (x % N)) * 4] / 255;
+  for (let y = 0; y < N; y++)
+    for (let x = 0; x < N; x++) {
+      const a = at(x, y);
+      const k = (y * N + x) * 4;
+      [a - at(x + 3, y), a - at(x, y + 3), a - at(x + 6, y), a - at(x, y + 6)].forEach((d, i) => (px[k + i] = Math.max(0, Math.min(255, Math.round((d * 0.8 + 0.5) * 255)))));
+    }
+  slopes = new THREE.DataTexture(px, N, N, THREE.RGBAFormat);
+  slopes.wrapS = slopes.wrapT = THREE.RepeatWrapping;
+  slopes.magFilter = THREE.LinearFilter;
+  slopes.minFilter = THREE.LinearMipmapLinearFilter;
+  slopes.generateMipmaps = true;
+  slopes.needsUpdate = true;
+  return slopes;
+}
+
 // A spray of leaves (or needles) on a clear ground, for the cards a crown is built from
 const sprays = new Map<string, THREE.CanvasTexture>();
 export function sprayTex(kind: 'leaf' | 'needle') {
