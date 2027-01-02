@@ -418,6 +418,67 @@ export function naturalise(root: THREE.Object3D, fading: Set<THREE.Object3D>) {
   }
 }
 
+// One tree was ten or a dozen draws: every limb, every clump of leaves. This gathers a thing that never moves into two or
+// three that look just the same: clumps of the same leaves as one set of copies, each in its own green, and the plain
+// pieces (limbs, stones, boards) as one shape with their colours painted on. `own`: it fades on its own (see fadeOccluders).
+const packed = new Map<string, THREE.MeshStandardMaterial>();
+export function gather(o: THREE.Object3D, own: boolean) {
+  o.updateMatrixWorld(true);
+  const home = o.matrixWorld.clone().invert();
+  const sets = new Map<string, THREE.Mesh[]>();
+  o.traverse((c) => {
+    const m = c as THREE.Mesh;
+    if (!m.isMesh || (m as THREE.InstancedMesh).isInstancedMesh || !m.visible || m.children.length || m.name || Array.isArray(m.material)) return;
+    for (let p: THREE.Object3D | null = m; p && p !== o.parent; p = p.parent) if (p.userData.hd === 'keep' || !p.visible) return;
+    const t = m.material as THREE.MeshStandardMaterial;
+    const kind = t.customProgramCacheKey();
+    const leaf = kind === 'hd-leaf-false';
+    if (!t.isMeshStandardMaterial || t.transparent || t.vertexColors || t.emissive.getHex() !== 0 || (!leaf && (t.map || !kind.startsWith('hd-grain-')))) return;
+    const key = leaf ? `leaf|${m.geometry.uuid}|${t.map?.uuid}` : `${kind}|${t.roughness}|${t.metalness}|${t.side}`;
+    const k = `${key}|${m.castShadow}|${m.receiveShadow}`;
+    sets.set(k, [...(sets.get(k) ?? []), m]);
+  });
+  for (const [key, list] of sets) {
+    if (list.length < 2) continue;
+    const first = list[0].material as THREE.MeshStandardMaterial;
+    const at = (m: THREE.Mesh) => home.clone().multiply(m.matrixWorld);
+    let one: THREE.Mesh;
+    if (key.startsWith('leaf')) {
+      const all = new THREE.InstancedMesh(list[0].geometry, leafMaterial(WHITE, first.map === sprayTex('needle') ? 'needle' : 'leaf', own, false, true), list.length);
+      list.forEach((m, i) => {
+        all.setMatrixAt(i, at(m));
+        all.setColorAt(i, (m.material as THREE.MeshStandardMaterial).color);
+      });
+      one = all;
+    } else {
+      const flat = list.some((m) => !m.geometry.index);
+      const parts = list.map((m) => {
+        const g = (flat && m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone()).applyMatrix4(at(m));
+        g.userData = {};
+        for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k);
+        const { r, g: gr, b } = (m.material as THREE.MeshStandardMaterial).color;
+        g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 3).map((_, i) => [r, gr, b][i % 3]), 3));
+        return g;
+      });
+      const geo = mergeGeometries(parts, false);
+      if (!geo) continue;
+      const made = () => {
+        const [scale, amount, bump] = first.customProgramCacheKey().slice('hd-grain-'.length).split('-').map(Number);
+        return grain(new THREE.MeshStandardMaterial({ color: '#ffffff', vertexColors: true, roughness: first.roughness, metalness: first.metalness, side: first.side }), scale, amount, bump);
+      };
+      const id = key.split('|').slice(0, 4).join('|');
+      const shared = own ? undefined : packed.get(id);
+      const mm = shared ?? made();
+      if (!own) packed.set(id, mm);
+      one = new THREE.Mesh(geo, mm);
+    }
+    one.castShadow = list[0].castShadow;
+    one.receiveShadow = list[0].receiveShadow;
+    for (const m of list) m.removeFromParent();
+    o.add(one);
+  }
+}
+
 // A hole from before the new look, built after one that had it: the shared materials go back as they were
 export function plain(root: THREE.Object3D) {
   root.traverse((o) => {

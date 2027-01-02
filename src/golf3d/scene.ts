@@ -18,7 +18,7 @@ import type { Hole, Surface, V2, Wall, Water } from './types';
 import { kitOf } from './kits';
 import { drivePeak } from './looks/drivepeak';
 import { grass, groundMaterial, groundUniforms, type Ground, type Grid } from './hd/ground';
-import { leafClock, naturalise, plain } from './hd/nature';
+import { leafClock, gather, naturalise, plain } from './hd/nature';
 import { waterMaterial } from './hd/water';
 import type { SkyUniforms } from './hd/sky';
 
@@ -331,8 +331,35 @@ function terrainMesh(h: Hole, hd: boolean) {
       );
     };
   }
-  const m = new THREE.Mesh(geo, material);
-  m.receiveShadow = true;
+  // drawn in tiles about 110 ft across, sharing the one set of points: what's behind the camera isn't drawn at all, and
+  // the near ground goes down first, so what it hides is never worked out
+  const m = new THREE.Group();
+  const step = Math.max(8, Math.round(110 / S));
+  for (let j0 = 0; j0 < ny - 1; j0 += step)
+    for (let i0 = 0; i0 < nx - 1; i0 += step) {
+      const j1 = Math.min(ny - 1, j0 + step);
+      const i1 = Math.min(nx - 1, i0 + step);
+      const own = new Uint32Array((j1 - j0) * (i1 - i0) * 6);
+      const box = new THREE.Box3();
+      const v = new THREE.Vector3();
+      let n = 0;
+      for (let j = j0; j <= j1; j++)
+        for (let i = i0; i <= i1; i++) {
+          const a = j * nx + i;
+          box.expandByPoint(v.fromArray(pos, a * 3));
+          if (j === j1 || i === i1) continue;
+          own.set([a, a + 1, a + nx, a + 1, a + nx + 1, a + nx], n);
+          n += 6;
+        }
+      const g = new THREE.BufferGeometry();
+      for (const [k, at] of Object.entries(geo.attributes)) g.setAttribute(k, at);
+      g.setIndex(new THREE.BufferAttribute(own, 1));
+      g.boundingBox = box;
+      g.boundingSphere = box.getBoundingSphere(new THREE.Sphere());
+      const t = new THREE.Mesh(g, material);
+      t.receiveShadow = true;
+      m.add(t);
+    }
   let low = Infinity;
   for (let k = 1; k < pos.length; k += 3) low = Math.min(low, pos[k]);
   return { mesh: m, low, ground, map };
@@ -422,11 +449,16 @@ function lavaTextures() {
 function waterMesh(h: Hole, w: Water) {
   const S = 2;
   const verts: number[] = [];
+  // each point once, shared by the squares round it: a sheet of them was six times the work it needed to be
+  const idx: number[] = [];
+  const seen = new Map<string, number>();
   const { poly, level } = w;
   const xs = poly.map((p) => p.x);
   const ys = poly.map((p) => p.y);
   // the sheet covers what the high tide can reach, a little beyond the border so the sea meets the skyline sea
   const reach = (w.tide?.amp ?? 0) + level;
+  const left = Math.min(...xs);
+  const low = Math.min(...ys);
   for (let x = Math.min(...xs) - S; x < Math.max(...xs) + S; x += S)
     for (let y = Math.min(...ys) - S; y < Math.max(...ys) + S; y += S) {
       const mid = { x: x + S / 2, y: y + S / 2 };
@@ -438,12 +470,21 @@ function waterMesh(h: Hole, w: Water) {
         [x + S, y],
         [x + S, y + S],
         [x, y + S],
-      ].map(([a, b]) => [a, level, -b]);
-      verts.push(...q[0], ...q[1], ...q[2], ...q[0], ...q[2], ...q[3]);
+      ].map(([a, b]) => {
+        const key = `${Math.round((a - left) / S)},${Math.round((b - low) / S)}`;
+        let k = seen.get(key);
+        if (k === undefined) {
+          seen.set(key, (k = verts.length / 3));
+          verts.push(a, level, -b);
+        }
+        return k;
+      });
+      idx.push(q[0], q[1], q[2], q[0], q[2], q[3]);
     }
   if (!verts.length) return null;
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
+  geo.setIndex(idx);
   geo.computeVertexNormals();
   const look = w.look ?? 'lake';
   if (look === 'lava') {
@@ -478,7 +519,31 @@ function waterMesh(h: Hole, w: Water) {
   return m;
 }
 
-function wallMesh(h: Hole, w: Wall, group: THREE.Group, occ: Occluder[]) {
+// Every rail and fence post on a hole, in a few draws. One box each, as they used to be, was 1,500 on a hole of the
+// Kruger Safari: three quarters of everything the phone was asked to draw, every frame (Jan 2, Robbie: "Game play is very
+// slow right now"). In blocks about 220 ft across, so the ones out of sight still aren't drawn.
+class Rails {
+  private blocks = new Map<string, THREE.Matrix4[]>();
+  private up = new THREE.Vector3(0, 1, 0);
+  add(at: THREE.Vector3, turn: number, sx: number, sy: number, sz: number) {
+    const key = `${Math.floor(at.x / 220)},${Math.floor(at.z / 220)}`;
+    const list = this.blocks.get(key) ?? [];
+    if (!list.length) this.blocks.set(key, list);
+    list.push(new THREE.Matrix4().compose(at, new THREE.Quaternion().setFromAxisAngle(this.up, turn), new THREE.Vector3(sx, sy, sz)));
+  }
+  into(group: THREE.Group) {
+    const box = new THREE.BoxGeometry(1, 1, 1);
+    const wood = mat(P.wood).clone();
+    for (const list of this.blocks.values()) {
+      const o = new THREE.InstancedMesh(box, wood, list.length);
+      list.forEach((m, i) => o.setMatrixAt(i, m));
+      o.castShadow = o.receiveShadow = true;
+      group.add(o);
+    }
+  }
+}
+
+function wallMesh(h: Hole, w: Wall, group: THREE.Group, occ: Occluder[], rails: Rails) {
   // a building's sides: the kit draws the building itself
   if (w.look === 'hidden') return;
   if (hauntedWall(h, w, group)) return;
@@ -495,13 +560,8 @@ function wallMesh(h: Hole, w: Wall, group: THREE.Group, occ: Occluder[]) {
     const base = heightAt(h, x, y);
     const seg = len / n + (look === 'hedge' ? 0.4 : 0.05);
     if (look === 'rail') {
-      const top = mesh(new THREE.BoxGeometry(seg, 0.22, 0.3), mat(P.wood));
-      top.position.copy(w3(x, y, base + w.h - 0.1));
-      top.rotation.y = ang;
-      group.add(top);
-      const post = mesh(new THREE.BoxGeometry(0.3, w.h, 0.3), mat(P.wood));
-      post.position.copy(w3(w.a.x + (w.b.x - w.a.x) * (i / n), w.a.y + (w.b.y - w.a.y) * (i / n), base + w.h / 2));
-      group.add(post);
+      rails.add(w3(x, y, base + w.h - 0.1), ang, seg, 0.22, 0.3);
+      rails.add(w3(w.a.x + (w.b.x - w.a.x) * (i / n), w.a.y + (w.b.y - w.a.y) * (i / n), base + w.h / 2), 0, 0.3, w.h, 0.3);
       continue;
     }
     const hh = w.h + 0.4;
@@ -650,7 +710,9 @@ export function buildWorld(h: Hole, number: number, hd?: HdScene): World {
   // on the coast the edge of the hole is a cliff-top rail, drawn only where it stands on dry land
   // (New Zealand's islands stand in open sea: there's no edge to draw)
   const edges = coastal ? curbs(h).flatMap((c) => dryRuns(h, c, floor)) : h.theme === 'lakes' || h.summit ? [] : curbs(h);
-  for (const w of [...edges.map((c) => (haunted ? { ...c, look: 'crypt' as const } : lands || coastal || kit?.rail ? { ...c, look: 'rail' as const } : c)), ...h.walls]) wallMesh(h, w, root, occluders);
+  const rails = new Rails();
+  for (const w of [...edges.map((c) => (haunted ? { ...c, look: 'crypt' as const } : lands || coastal || kit?.rail ? { ...c, look: 'rail' as const } : c)), ...h.walls]) wallMesh(h, w, root, occluders, rails);
+  rails.into(root);
 
   // posts
   let wicketPrev: { x: number; y: number } | null = null;
@@ -658,8 +720,10 @@ export function buildWorld(h: Hole, number: number, hd?: HdScene): World {
   for (const p of h.posts) {
     const look = p.look ?? 'post';
     const vary = 0.9 + (Math.abs(p.x * 7 + p.y * 13) % 5) * 0.06;
+    const moves = anim.length;
     const own = kit?.post?.(h, p, anim);
     if (own) {
+      if (anim.length === moves) own.userData.still = true;
       at(own, p.x, p.y, -0.2);
       root.add(own.userData.solid ? own : fadeable(own, p.x, p.y, Math.max(3, p.r * 1.4)));
       continue;
@@ -713,8 +777,10 @@ export function buildWorld(h: Hole, number: number, hd?: HdScene): World {
       root.add(o);
       continue;
     }
+    const moves = anim.length;
     const made = kit?.decor?.(h, d, anim);
     if (made) {
+      if (anim.length === moves) made.userData.still = true;
       root.add(at(made, d.x, d.y));
       bite ??= made.userData.bite as Bite | undefined;
       if (d.rot) made.rotation.y = d.rot;
@@ -1098,7 +1164,12 @@ export function buildWorld(h: Hole, number: number, hd?: HdScene): World {
   // the realistic look: real leaves, stone and peaks in place of the simple shapes, water beyond the grounds, and grass
   let turf: ReturnType<typeof grass> = null;
   if (hd) {
-    naturalise(root, new Set(occluders.map((o) => o.obj)));
+    const fading = new Set(occluders.map((o) => o.obj));
+    naturalise(root, fading);
+    // whatever nothing ever moves, or moves only as one piece (userData.still), is gathered into a few draws
+    const still: THREE.Object3D[] = [];
+    root.traverse((o) => void (o.userData.still && still.push(o)));
+    for (const o of still) gather(o, fading.has(o));
     root.traverse((o) => {
       const open = o.userData.openWater as string | undefined;
       if (open) (o as THREE.Mesh).material = wet(open, 0.2, h.theme !== 'lakes');
@@ -1122,6 +1193,7 @@ export function buildWorld(h: Hole, number: number, hd?: HdScene): World {
       const textures = new Set<THREE.Texture>();
       root.traverse((o) => {
         const m = o as THREE.Mesh;
+        if ((m as THREE.InstancedMesh).isInstancedMesh) (m as THREE.InstancedMesh).dispose();
         m.geometry?.dispose();
         for (const mat of ([] as (THREE.Material | undefined)[]).concat(m.material)) {
           if (!mat) continue;

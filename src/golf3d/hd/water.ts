@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { HEIGHT_GLSL, type Ground } from './ground';
+import { slopeTex } from './noise';
 import { SKY_GLSL, type SkyUniforms } from './sky';
 
 // Water: the sky (and the dark of the hills) in it, more the flatter you look; clear in the shallows and deep in the
@@ -10,6 +11,7 @@ export function waterMaterial(l: WaterLook, sky: SkyUniforms, ground: Ground['un
   const deep = new THREE.Color(l.color);
   return new THREE.ShaderMaterial({
     transparent: true,
+    defines: { CALM_SKY: '' },
     uniforms: {
       ...sky,
       ...ground,
@@ -20,6 +22,7 @@ export function waterMaterial(l: WaterLook, sky: SkyUniforms, ground: Ground['un
       uFogC: { value: fogColor },
       uFogD: reach,
       uBlow: wind,
+      uSlope: { value: slopeTex() },
     },
     vertexShader: /* glsl */ `
       uniform float uSkyT, uSwell; varying vec3 vP;
@@ -31,19 +34,15 @@ export function waterMaterial(l: WaterLook, sky: SkyUniforms, ground: Ground['un
       }`,
     fragmentShader: /* glsl */ `
       precision highp float;
-      varying vec3 vP; uniform sampler2D uDet; uniform vec3 uDeep, uShoal, uFogC; uniform vec2 uFogD, uBlow; uniform float uSwell, uHills; uniform vec4 uBounds;
+      varying vec3 vP; uniform sampler2D uDet, uSlope; uniform vec3 uDeep, uShoal, uFogC; uniform vec2 uFogD, uBlow; uniform float uSwell, uHills; uniform vec4 uBounds;
       ${HEIGHT_GLSL}
       ${SKY_GLSL}
-      vec2 slopeAt(vec2 p, float e) {
-        float a = texture2D(uDet, p).r, b = texture2D(uDet, p + vec2(e, 0.)).r, c = texture2D(uDet, p + vec2(0., e)).r;
-        return vec2(a - b, a - c);
-      }
       void main() {
         vec3 toEye = cameraPosition - vP; float dist = length(toEye); vec3 v = toEye / dist;
         // (a pattern looked up at p - blow runs the way the wind does)
         vec2 p = vP.xz; vec2 blow = uBlow * uSkyT;
         float calm = 1. / (1. + dist * 0.006);
-        vec2 n = slopeAt(p / 95. - blow * 0.006, 0.006) * 1.0 + slopeAt(p.yx / 38. - blow.yx * 0.011, 0.008) * 0.8 + slopeAt(p / 13. - blow * 0.03, 0.012) * 0.5 * calm;
+        vec2 n = ((texture2D(uSlope, p / 95. - blow * 0.006).rg - 0.5) + (texture2D(uSlope, p.yx / 38. - blow.yx * 0.011).rg - 0.5) * 0.95 + (texture2D(uSlope, p / 13. - blow * 0.03).ba - 0.5) * 0.5 * calm) * 1.25;
         vec3 N = normalize(vec3(n.x, 1.6 / (0.55 + uSwell * 1.6), n.y));
         // looking flat across it, the ripples even out
         N = normalize(mix(N, vec3(0., 1., 0.), smoothstep(120., 1400., dist) * 0.75));

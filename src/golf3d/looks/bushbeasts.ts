@@ -569,8 +569,68 @@ export function herd(id: string, make: () => Beast, at: { x: number; y: number; 
   return o;
 }
 
+// An animal was nine or ten draws, and there are dozens. Whatever doesn't move by itself is joined to the part it rides on:
+// eyes and horns always, and the legs of one that only ever stands about (`stands`). What moves is found by watching it.
+const TRIM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.42 });
+export function tidy(b: Beast, stands = false): Beast {
+  const nodes: THREE.Object3D[] = [];
+  b.g.traverse((o) => void nodes.push(o));
+  const where = () => nodes.map((o) => (o.updateMatrix(), o.matrix.elements.join()));
+  const moves = new Set<THREE.Object3D>([b.g]);
+  for (const o of [b.neck, b.tail]) if (o) moves.add(o);
+  nodes.forEach((o) => o.updateMatrix());
+  if (stands) {
+    const first = where();
+    for (let i = 1; i < 40; i++) {
+      b.idle(i * 5.37);
+      where().forEach((m, k) => m !== first[k] && moves.add(nodes[k]));
+    }
+    b.idle(0);
+    nodes.forEach((o) => o.updateMatrix());
+  }
+  const sets = new Map<string, { to: THREE.Object3D; coat: THREE.Material; list: { m: THREE.Mesh; at: THREE.Matrix4 }[] }>();
+  for (const o of nodes) {
+    const m = o as THREE.Mesh;
+    if (!m.isMesh || m.children.length || moves.has(m)) continue;
+    const mm = m.material as THREE.MeshStandardMaterial;
+    const trim = [EYE, HORN, BOSS, IVORY].includes(mm);
+    if (!trim && !(stands && (mm === hide || mm === wet) && m.geometry.attributes.color)) continue;
+    const at = m.matrix.clone();
+    let to = m.parent!;
+    // (walking, only its own joint is known to carry it)
+    while (stands && !moves.has(to) && to !== b.g) {
+      at.premultiply(to.matrix);
+      to = to.parent!;
+    }
+    const key = `${to.id}|${trim ? 'trim' : mm.id}`;
+    const set = sets.get(key) ?? { to, coat: trim ? TRIM : mm, list: [] };
+    set.list.push({ m, at });
+    sets.set(key, set);
+  }
+  for (const { to, coat, list } of sets.values()) {
+    if (list.length < 2) continue;
+    const flat = list.some(({ m }) => !m.geometry.index);
+    const geo = mergeGeometries(
+      list.map(({ m, at }) => {
+        const g = (flat && m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone()).applyMatrix4(at);
+        g.userData = {};
+        for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'color'].includes(k)) g.deleteAttribute(k);
+        if (!g.attributes.color) {
+          const q = (m.material as THREE.MeshStandardMaterial).color;
+          g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 3).map((_, i) => [q.r, q.g, q.b][i % 3]), 3));
+        }
+        return g;
+      }),
+    );
+    if (!geo) continue;
+    for (const { m } of list) m.removeFromParent();
+    to.add(piece(geo, coat));
+  }
+  return b;
+}
+
 // standing about: ears, tails and a slow look round
 export const linger = (b: Beast, anim: Anim) => {
   anim.push((clock) => b.idle(clock));
-  return b.g;
+  return tidy(b, true).g;
 };
